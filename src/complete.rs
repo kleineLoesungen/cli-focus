@@ -119,37 +119,6 @@ const COMMANDS: &[(&str, &str, &str)] = &[
 /// Statt eigener Vorschläge: die Shell soll Ordner und Dateien anbieten.
 const FILES: &str = "__dateien__";
 
-const DATE_WORDS_EN: &[&str] = &[
-    "today",
-    "tomorrow",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-    "sunday",
-    "weekend",
-    "next",
-    "every",
-];
-
-const DATE_WORDS: &[&str] = &[
-    "heute",
-    "morgen",
-    "übermorgen",
-    "montag",
-    "dienstag",
-    "mittwoch",
-    "donnerstag",
-    "freitag",
-    "samstag",
-    "sonntag",
-    "wochenende",
-    "jeden",
-    "alle",
-];
-
 /// Vorschläge für das letzte Wort in `words` (es darf leer sein).
 pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
     let (prev, cur) = match words.split_last() {
@@ -289,10 +258,8 @@ pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
                 ];
                 v.extend(persons(store));
                 v
-            } else if cur.is_empty() {
-                Vec::new()
             } else {
-                let mut v = date_words(cur);
+                let mut v = dates(store.today, &prev[2..], cur);
                 let no = trs!("ohne", "no");
                 if no.starts_with(&cur.to_lowercase()) {
                     v.insert(
@@ -308,12 +275,14 @@ pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
             }
         }
         f if f == "neu" || f.starts_with('+') => {
+            // Ohne Text gibt es noch nichts, wofür ein Termin passen könnte.
+            let has_text = prev.len() > 1 || prev[0].len() > 1;
             if cur.starts_with('#') {
                 topics(store)
             } else if cur.starts_with('@') {
                 persons(store)
-            } else if !cur.is_empty() {
-                date_words(cur)
+            } else if has_text || !cur.is_empty() {
+                dates(store.today, &prev[1..], cur)
             } else {
                 Vec::new()
             }
@@ -333,26 +302,229 @@ fn bare(items: Vec<Item>) -> Vec<Item> {
         .collect()
 }
 
-fn date_words(cur: &str) -> Vec<Item> {
-    let c = cur.to_lowercase();
-    let words = if i18n::en() {
-        DATE_WORDS_EN
+/// „Mo 1.12.“ · „Mon Dec 1“ – kurz, damit es neben dem Wort Platz hat.
+fn day(d: chrono::NaiveDate) -> String {
+    let wd = date::weekday(d);
+    let n = if i18n::en() { 3 } else { 2 };
+    format!("{} {}", &wd[..n], date::short(d))
+}
+
+const WEEKDAY_WORDS: [&str; 7] = [
+    "montag",
+    "dienstag",
+    "mittwoch",
+    "donnerstag",
+    "freitag",
+    "samstag",
+    "sonntag",
+];
+const WEEKDAY_WORDS_EN: [&str; 7] = [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+];
+
+fn weekday_words() -> [&'static str; 7] {
+    if i18n::en() {
+        WEEKDAY_WORDS_EN
     } else {
-        DATE_WORDS
+        WEEKDAY_WORDS
+    }
+}
+
+/// Termine für die Tab-Taste: was die Datums-Grammatik an dieser Stelle
+/// erlaubt, mit dem Tag daneben. Schritt für Schritt: nach `jeden` die
+/// Wochentage, nach `alle` eine Zahl, nach `alle 2` „wochen“, nach `in 2`
+/// tagen/wochen/monaten. Das Datum rechnet dieselbe Funktion aus, die später
+/// den Termin liest – Vorschlag und Ergebnis passen also immer zusammen.
+fn dates(today: chrono::NaiveDate, before: &[String], cur: &str) -> Vec<Item> {
+    let low: Vec<String> = before.iter().map(|w| w.to_lowercase()).collect();
+    let tail = |n: usize| -> Vec<String> { low[low.len().saturating_sub(n)..].to_vec() };
+    let with = |n: usize, w: &str| -> Vec<String> {
+        let mut v = tail(n);
+        v.push(w.to_string());
+        v
     };
     let repeats = trs!("Wiederholungen", "Repeats");
     let dates = trs!("Termine", "Dates");
-    words
+    let since = |d| tr!("ab {}", "from {}", day(d));
+    let en = i18n::en();
+
+    // Wochentage nach einer angefangenen Wiederholung: `jeden`, `alle 2 wochen`, `every 2 weeks`.
+    let weekdays_after = |n: usize| -> Vec<Item> {
+        weekday_words()
+            .iter()
+            .filter_map(|wd| {
+                let (_, d) = date::parse_recurrence(&with(n, wd), today)?;
+                Some(described(repeats, wd, &since(d)))
+            })
+            .collect()
+    };
+    let numbers = |make: &dyn Fn(&str) -> String, from: u32| -> Vec<Item> {
+        (from..from + 3)
+            .map(|n| n.to_string())
+            .map(|n| {
+                let what = make(&n);
+                described(repeats, &n, &what)
+            })
+            .collect()
+    };
+    let is_count =
+        |w: &str| date::parse_phrase(&["in".into(), w.into(), "tage".into()], today).is_some();
+
+    let items: Vec<Item> = match tail(3)
         .iter()
-        .filter(|w| w.starts_with(&c))
-        .map(|w| match *w {
-            "jeden" => described(repeats, w, "jeden montag"),
-            "alle" => described(repeats, w, "alle 2 wochen freitag"),
-            "every" => described(repeats, w, "every monday · every 2 weeks friday"),
-            "next" => described(dates, w, "next friday · next week"),
-            _ => described(dates, w, ""),
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .as_slice()
+    {
+        // Nach `jeden` / `every`: die Wochentage (und auf Englisch mehr).
+        [.., "jeden"] => weekdays_after(1),
+        [.., "jede"] => vec![described(
+            repeats,
+            "woche",
+            &tr!("jede woche, ab heute", "every week"),
+        )],
+        [.., "every"] => {
+            let mut v = weekdays_after(1);
+            v.push(described(repeats, "week", "every week"));
+            v.push(described(repeats, "other", "every other week"));
+            v.extend(numbers(&|n| format!("every {n} weeks"), 2));
+            v
+        }
+        [.., "every", "other"] => vec![described(repeats, "week", "every other week")],
+        // Nach `alle` eine Zahl, dann „wochen“, dann der Wochentag.
+        [.., "alle"] => numbers(&|n| format!("alle {n} wochen"), 2),
+        [.., "alle", n] | [.., "every", n] if is_count(n) => {
+            let w = if en { "weeks" } else { "wochen" };
+            let what = date::parse_recurrence(&with(2, w), today)
+                .map(|(_, d)| since(d))
+                .unwrap_or_default();
+            vec![described(repeats, w, &what)]
+        }
+        [.., "alle", _, "wochen" | "woche"] | [.., "every", _, "weeks" | "week"] => {
+            weekdays_after(3)
+        }
+        [.., "jede", "woche"] | [.., "every", "week"] => weekdays_after(2),
+        // `in 2 tagen` …
+        [.., "in"] => numbers(
+            &|n| {
+                if n == "1" {
+                    tr!("in 1 tag, woche oder monat", "in 1 day, week or month")
+                } else {
+                    tr!(
+                        "in {n} tagen, wochen oder monaten",
+                        "in {n} days, weeks or months"
+                    )
+                }
+            },
+            1,
+        )
+        .into_iter()
+        .map(|mut i| {
+            i.group = dates.into();
+            i
         })
+        .collect(),
+        [.., "in", n] if is_count(n) => {
+            let one = *n == "1";
+            let units: [&str; 3] = match (en, one) {
+                (true, true) => ["day", "week", "month"],
+                (true, false) => ["days", "weeks", "months"],
+                (false, true) => ["tag", "woche", "monat"],
+                (false, false) => ["tagen", "wochen", "monaten"],
+            };
+            units
+                .iter()
+                .filter_map(|u| {
+                    let d = date::parse_phrase(&with(2, u), today)?;
+                    Some(described(dates, u, &day(d)))
+                })
+                .collect()
+        }
+        // `nächste woche`, `nächsten freitag`
+        [.., n] if matches!(*n, "nächste" | "nächsten" | "nächster" | "next") => {
+            let week = if en { "week" } else { "woche" };
+            std::iter::once(week)
+                .chain(weekday_words())
+                .filter_map(|w| {
+                    let d = date::parse_phrase(&with(1, w), today)?;
+                    Some(described(dates, w, &day(d)))
+                })
+                .collect()
+        }
+        _ => {
+            // Steht schon ein ganzer Termin am Ende, kommt nichts mehr dazu.
+            let done = (1..=4).any(|n| {
+                n <= low.len()
+                    && (date::parse_recurrence(&tail(n), today).is_some()
+                        || (n <= 3 && date::parse_phrase(&tail(n), today).is_some()))
+            });
+            if done && cur.is_empty() {
+                return Vec::new();
+            }
+            first_dates(today, en)
+        }
+    };
+    let c = cur.to_lowercase();
+    items
+        .into_iter()
+        .filter(|i| i.value.to_lowercase().starts_with(&c))
         .collect()
+}
+
+/// Die erste Stufe: feste Tage, Wochentage, dann die Anfänge längerer Termine.
+fn first_dates(today: chrono::NaiveDate, en: bool) -> Vec<Item> {
+    let dates = trs!("Termine", "Dates");
+    let repeats = trs!("Wiederholungen", "Repeats");
+    let fixed: &[&str] = if en {
+        &["today", "tomorrow"]
+    } else {
+        &["heute", "morgen", "übermorgen"]
+    };
+    let weekend = if en { "weekend" } else { "wochenende" };
+    let dated = |w: &'static str| date::parse_phrase(&[w.to_string()], today).map(|d| (d, w));
+    // Die Wochentage in der Reihenfolge, in der sie kommen: ab heute.
+    let mut days: Vec<_> = weekday_words().iter().filter_map(|w| dated(w)).collect();
+    days.sort();
+    let mut v: Vec<Item> = fixed
+        .iter()
+        .filter_map(|w| dated(w))
+        .chain(days)
+        .chain(dated(weekend))
+        .map(|(d, w)| described(dates, w, &day(d)))
+        .collect();
+    if en {
+        v.push(described(dates, "next", "next week · next friday"));
+        v.push(described(
+            dates,
+            "in",
+            "in 3 days · in 2 weeks · in 1 month",
+        ));
+        v.push(described(
+            repeats,
+            "every",
+            "every monday · every 2 weeks friday",
+        ));
+    } else {
+        v.push(described(
+            dates,
+            "nächste",
+            "nächste woche · nächsten freitag",
+        ));
+        v.push(described(
+            dates,
+            "in",
+            "in 3 tagen · in 2 wochen · in 1 monat",
+        ));
+        v.push(described(repeats, "jeden", "jeden montag"));
+        v.push(described(repeats, "alle", "alle 2 wochen freitag"));
+    }
+    v
 }
 
 /// Nummern mit Text, gruppiert wie man denkt: heute, dringend, je Thema
@@ -644,7 +816,92 @@ mod tests {
         );
         assert_eq!(werte(&["+", "Bericht", "@t"]), vec!["@anna", "@tom"]);
         assert_eq!(werte(&["+", "Bericht", "mo"]), vec!["morgen", "montag"]);
-        assert!(werte(&["+", "Bericht", ""]).is_empty());
+        // Ohne Text noch keine Termine.
+        assert!(werte(&["+", ""]).is_empty());
+    }
+
+    /// Wert und Anzeige, für die Termin-Vorschläge.
+    fn mit_anzeige(words: &[&str]) -> Vec<String> {
+        let w: Vec<String> = words.iter().map(|s| s.to_string()).collect();
+        candidates(&store(), &w)
+            .into_iter()
+            .map(|i| i.shown.split_whitespace().collect::<Vec<_>>().join(" "))
+            .collect()
+    }
+
+    #[test]
+    fn termine_mit_datum_und_in_der_reihenfolge_der_tage() {
+        // Heute ist Donnerstag, 26.11.2026.
+        let v = mit_anzeige(&["+", "Bericht", ""]);
+        assert_eq!(v[0], "heute Do 26.11.");
+        assert_eq!(v[1], "morgen Fr 27.11.");
+        let tage: Vec<&str> = v[3..10]
+            .iter()
+            .map(|s| s.split(' ').next().unwrap())
+            .collect();
+        assert_eq!(
+            tage,
+            [
+                "donnerstag",
+                "freitag",
+                "samstag",
+                "sonntag",
+                "montag",
+                "dienstag",
+                "mittwoch"
+            ]
+        );
+        assert!(v.contains(&"wochenende Sa 28.11.".to_string()));
+        assert!(werte(&["+", "Bericht", ""]).ends_with(&[
+            "nächste".to_string(),
+            "in".into(),
+            "jeden".into(),
+            "alle".into()
+        ]));
+    }
+
+    #[test]
+    fn wiederholungen_schritt_fuer_schritt() {
+        assert_eq!(
+            mit_anzeige(&["+", "Plan", "jeden", "mo"]),
+            ["montag ab Mo 30.11."]
+        );
+        assert_eq!(werte(&["+", "Plan", "alle", ""]), ["2", "3", "4"]);
+        assert_eq!(
+            mit_anzeige(&["+", "Plan", "alle", "2", ""]),
+            ["wochen ab Do 26.11."]
+        );
+        assert_eq!(
+            mit_anzeige(&["+", "Plan", "alle", "2", "wochen", "fr"]),
+            ["freitag ab Fr 27.11."]
+        );
+        // Ist die Wiederholung vollständig, kommt nichts mehr dazu.
+        assert!(werte(&["+", "Plan", "jeden", "montag", ""]).is_empty());
+    }
+
+    #[test]
+    fn in_und_naechste_mit_datum() {
+        assert_eq!(
+            mit_anzeige(&["+", "Urlaub", "in", "2", ""]),
+            ["tagen Sa 28.11.", "wochen Do 10.12.", "monaten Di 26.1."]
+        );
+        assert_eq!(
+            werte(&["+", "Urlaub", "in", "1", ""]),
+            ["tag", "woche", "monat"]
+        );
+        assert_eq!(
+            mit_anzeige(&["+", "Urlaub", "nächste", "wo"]),
+            ["woche Mo 30.11."]
+        );
+        assert!(werte(&["+", "Urlaub", "freitag", ""]).is_empty());
+    }
+
+    #[test]
+    fn beim_aendern_auch_termine_und_ohne() {
+        let v = werte(&["ändern", "2", ""]);
+        assert_eq!(v[0], "ohne");
+        assert_eq!(v[1], "heute");
+        assert!(v.contains(&"jeden".to_string()));
     }
 
     #[test]

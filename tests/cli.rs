@@ -371,8 +371,16 @@ fn unterwegs_aufgeschriebenes_wird_abgeholt_und_der_stand_geschrieben() {
     let seite = fs::read_to_string(s.page()).unwrap();
     assert!(seite.starts_with("<!doctype html>"));
     assert!(seite.contains("<p class=\"stand\">Stand: Donnerstag 26.11., "));
+    // „Bald fällig“ ist nach Thema gruppiert wie „Offen“: das Thema als Überschrift.
+    let bald = &seite[seite.find("Bald fällig").unwrap()..];
+    assert!(
+        bald.starts_with(
+            "Bald fällig</h2>\n<h3>Arbeit <span class=\"yellow\">· wichtig</span></h3>"
+        ),
+        "{seite}"
+    );
     assert!(seite.contains(
-        "<span class=\"nr\">1</span><div><span class=\"t\">Präsentation vorbereiten</span><span class=\"meta\">Arbeit · <span class=\"yellow\">fällig Freitag 27.11.</span></span>"
+        "<span class=\"nr\">1</span><div><span class=\"t\">Präsentation vorbereiten</span><span class=\"meta\"><span class=\"yellow\">fällig Freitag 27.11.</span></span>"
     ), "{seite}");
     assert!(seite.contains("<span class=\"t\">Vertrag prüfen <span class=\"cyan\">@tom</span></span><span class=\"meta\">bei Tom seit 26.11.</span>"));
     assert!(seite.find("Warte auf").unwrap() > seite.find("Bald fällig").unwrap());
@@ -411,7 +419,11 @@ fn unterwegs_aufgeschriebenes_wird_abgeholt_und_der_stand_geschrieben() {
         "„Neu“ sollte wieder leer sein"
     );
     let seite = fs::read_to_string(s.page()).unwrap();
-    assert!(seite.contains("<span class=\"t\">Trikots bestellen</span><span class=\"meta\">Verein · <span class=\"yellow\">fällig Samstag 28.11.</span>"), "{seite}");
+    assert!(
+        seite.contains("<h3>Verein <span class=\"yellow\">· wichtig</span></h3>"),
+        "{seite}"
+    );
+    assert!(seite.contains("<span class=\"t\">Trikots bestellen</span><span class=\"meta\"><span class=\"yellow\">fällig Samstag 28.11.</span>"), "{seite}");
 
     // Ein zweiter Aufruf legt nichts doppelt an.
     let out = s.ok_away(&[]);

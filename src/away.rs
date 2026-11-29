@@ -366,21 +366,16 @@ pub fn render_html(store: &Store, keep: &[String], now: &str, inbox: &Path) -> S
         s.push_str("</ul>\n");
     }
 
-    let mut soon: Vec<&Task> = store
+    // Themen-Notizen nur beim ersten Auftauchen des Themas, nicht doppelt.
+    let mut noted: Vec<String> = Vec::new();
+    let soon: Vec<&Task> = store
         .tasks
         .iter()
         .filter(|t| t.status == Status::Open && store.is_urgent(t))
         .collect();
-    soon.sort_by_key(|t| (t.due, t.nr));
     if !soon.is_empty() {
-        s.push_str(&format!(
-            "<h2>{}</h2>\n<ul>\n",
-            trs!("Bald fällig", "Due soon")
-        ));
-        for t in &soon {
-            s.push_str(&task_li(store, t, true));
-        }
-        s.push_str("</ul>\n");
+        s.push_str(&format!("<h2>{}</h2>\n", trs!("Bald fällig", "Due soon")));
+        s.push_str(&by_topic(store, &soon, &mut noted));
     }
 
     let mut waiting: Vec<&Task> = store
@@ -420,47 +415,7 @@ pub fn render_html(store: &Store, keep: &[String], now: &str, inbox: &Path) -> S
         .collect();
     if !rest.is_empty() {
         s.push_str(&format!("<h2>{}</h2>\n", trs!("Offen", "Open")));
-        let mut groups: Vec<(Option<String>, bool)> = store
-            .important
-            .iter()
-            .map(|n| (Some(n.clone()), true))
-            .chain(store.other.iter().map(|n| (Some(n.clone()), false)))
-            .collect();
-        groups.push((None, false));
-        for (name, important) in groups {
-            let key = name.as_deref().map(tags::key);
-            let mut tasks: Vec<&&Task> = rest
-                .iter()
-                .filter(|t| t.topic_tag().map(|tag| tags::key(&tag)) == key)
-                .collect();
-            if tasks.is_empty() {
-                continue;
-            }
-            tasks.sort_by_key(|t| (t.due.is_none(), t.due, t.nr));
-            let title = match &name {
-                Some(n) if important => format!(
-                    "{} <span class=\"yellow\">· {}</span>",
-                    esc(n),
-                    trs!("wichtig", "important")
-                ),
-                Some(n) => esc(n),
-                None => format!(
-                    "<span class=\"d\">{}</span>",
-                    trs!("Ohne Thema", "No topic")
-                ),
-            };
-            s.push_str(&format!("<h3>{title}</h3>\n"));
-            if let Some(n) = &name {
-                for note in store.notes_of_topic(n) {
-                    s.push_str(&format!("<p class=\"topic-note\">{}</p>\n", linked(note)));
-                }
-            }
-            s.push_str("<ul>\n");
-            for t in tasks {
-                s.push_str(&task_li(store, t, false));
-            }
-            s.push_str("</ul>\n");
-        }
+        s.push_str(&by_topic(store, &rest, &mut noted));
     }
 
     if !store.tasks.iter().any(Task::is_active) {
@@ -497,6 +452,58 @@ pub fn render_html(store: &Store, keep: &[String], now: &str, inbox: &Path) -> S
             esc(&inbox_name)
         )
     ));
+    s
+}
+
+/// Aufgaben nach Thema, so wie in der Liste: erst die wichtigen Themen, dann
+/// die übrigen, zuletzt ohne Thema; darin nach Termin. Unter einem Thema stehen
+/// seine Notizen, aber nur beim ersten Mal (`noted`).
+fn by_topic(store: &Store, list: &[&Task], noted: &mut Vec<String>) -> String {
+    let mut s = String::new();
+    let mut groups: Vec<(Option<String>, bool)> = store
+        .important
+        .iter()
+        .map(|n| (Some(n.clone()), true))
+        .chain(store.other.iter().map(|n| (Some(n.clone()), false)))
+        .collect();
+    groups.push((None, false));
+    for (name, important) in groups {
+        let key = name.as_deref().map(tags::key);
+        let mut tasks: Vec<&&Task> = list
+            .iter()
+            .filter(|t| t.topic_tag().map(|tag| tags::key(&tag)) == key)
+            .collect();
+        if tasks.is_empty() {
+            continue;
+        }
+        tasks.sort_by_key(|t| (t.due.is_none(), t.due, t.nr));
+        let title = match &name {
+            Some(n) if important => format!(
+                "{} <span class=\"yellow\">· {}</span>",
+                esc(n),
+                trs!("wichtig", "important")
+            ),
+            Some(n) => esc(n),
+            None => format!(
+                "<span class=\"d\">{}</span>",
+                trs!("Ohne Thema", "No topic")
+            ),
+        };
+        s.push_str(&format!("<h3>{title}</h3>\n"));
+        if let Some(n) = &name
+            && !noted.contains(n)
+        {
+            noted.push(n.clone());
+            for note in store.notes_of_topic(n) {
+                s.push_str(&format!("<p class=\"topic-note\">{}</p>\n", linked(note)));
+            }
+        }
+        s.push_str("<ul>\n");
+        for t in tasks {
+            s.push_str(&task_li(store, t, false));
+        }
+        s.push_str("</ul>\n");
+    }
     s
 }
 

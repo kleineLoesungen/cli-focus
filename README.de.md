@@ -413,6 +413,25 @@ Bei anderen
 6   Fotos schicken  · bei @anna
 ```
 
+Beim Aufschreiben und Ändern zeigt Tab die Termine mit dem Tag daneben und
+führt Schritt für Schritt durch längere Angaben:
+
+```
+focus + Bericht ⇥⇥
+Termine
+heute           Do 26.11.
+morgen          Fr 27.11.
+…
+in              in 3 tagen · in 2 wochen · in 1 monat
+Wiederholungen
+jeden           jeden montag
+alle            alle 2 wochen freitag
+
+focus + Bericht alle 2 wochen ⇥⇥
+montag          ab Mo 30.11.
+…
+```
+
 ---
 
 ## Deine Daten

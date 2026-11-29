@@ -414,6 +414,24 @@ With others
 6   send photos  · with @anna
 ```
 
+When you write down or edit a task, Tab shows dates with the day next to them
+and walks you through longer ones step by step:
+
+```
+focus + report ⇥⇥
+Dates
+today           Thu Nov 26
+tomorrow        Fri Nov 27
+…
+in              in 3 days · in 2 weeks · in 1 month
+Repeats
+every           every monday · every 2 weeks friday
+
+focus + report every 2 weeks ⇥⇥
+monday          from Mon Nov 30
+…
+```
+
 ---
 
 ## Your data
