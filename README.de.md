@@ -321,6 +321,30 @@ die Datei zu öffnen. Abhaken und ändern geht am Computer.
 Deine `Focus.md` bleibt, wo sie ist: Beide Dateien sind nur Kopien.
 `focus unterwegs` zeigt, wo sie liegen, `focus unterwegs aus` schaltet sie ab.
 
+**Ohne Sync-Ordner: ein Link.** Statt eines Ordners nimmt `focus unterwegs`
+auch einen Nextcloud-Freigabelink oder einen WebDAV-Ordner:
+
+```
+focus unterwegs https://cloud.example.org/s/AbC123
+```
+
+Gib dafür in Nextcloud (ab Version 29) einen Ordner per Link frei, mit
+Bearbeiten und am besten mit Passwort. Focus fragt nach dem Passwort, prüft den
+Link und nennt die beiden Adressen fürs Handy. Ein Kurzbefehl ruft die Seite
+mit „Inhalte von URL abrufen“ ab. Neues hängt er an, indem er die Datei für
+Neues holt, die Zeile anfügt und sie mit PUT zurückschreibt; bei einem
+Freigabelink mit dem Benutzer `anonymous`, dem Passwort der Freigabe und dem
+Header `X-Requested-With: XMLHttpRequest`. Für einen anderen WebDAV-Server
+gibst du die Adresse des Ordners an; Focus fragt dann nach Benutzer und
+Passwort, am besten einem App-Passwort.
+
+Focus gleicht nach jedem Aufruf im Hintergrund ab, du wartest also nie auf das
+Netz. Was du am Handy aufschreibst, holt ein Abgleich, der nächste Aufruf
+übernimmt es; `focus unterwegs abgleichen` erledigt beides sofort. Ging ein
+Abgleich schief, etwa ohne Netz, sagt Focus es beim nächsten Aufruf. Das
+Passwort steht in den Einstellungen, die dann nur für dich lesbar sind. Für den
+Link braucht Focus `curl`, das auf macOS und fast jedem Linux schon da ist.
+
 ### Einmal pro Woche: aufräumen
 
 ```
@@ -364,7 +388,7 @@ auf heute) und `[z] zurück zu mir`.
 | `focus aufräumen` | Liegengebliebenes durchgehen |
 | `focus datei` | die Aufgabendatei im Texteditor öffnen |
 | `focus datei verschieben ort` | die Aufgabendatei an einen anderen Ort legen |
-| `focus unterwegs ordner` · `unterwegs aus` | Seite fürs Handy zum Ansehen, Datei für Neues |
+| `focus unterwegs ordner` · `unterwegs link` · `unterwegs abgleichen` · `unterwegs aus` | Seite fürs Handy zum Ansehen, Datei für Neues |
 | `focus web` | Focus im Browser-Tab |
 | `focus hilfe` | die kurze Übersicht |
 | `focus anleitung` · `anleitung unterwegs` | diese Anleitung, oder nur der passende Abschnitt |

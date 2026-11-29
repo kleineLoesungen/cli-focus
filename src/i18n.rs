@@ -159,6 +159,7 @@ const WORDS: &[(&str, &str)] = &[
     ("sort", "ordnen"),
     ("rename", "umbenennen"),
     ("off", "aus"),
+    ("sync", "abgleichen"),
     ("delete", "löschen"),
     ("remove", "löschen"),
     ("instead", "statt"),

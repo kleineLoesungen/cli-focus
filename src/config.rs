@@ -8,6 +8,14 @@
 //! unterwegs = ~/Library/Mobile Documents/com~apple~CloudDocs/Focus/Focus-neu.md
 //! ```
 //!
+//! Statt eines Ordners geht für unterwegs auch ein Link, dann mit Zugangsdaten
+//! (die Datei ist dann nur für dich lesbar):
+//!
+//! ```text
+//! unterwegs = https://cloud.example.org/s/AbC123/Focus-neu.md
+//! unterwegs-passwort = …
+//! ```
+//!
 //! Sie steht nicht in der Aufgabendatei selbst: Focus muss den Ort kennen, bevor
 //! es die Datei lesen kann. Zeilen, die Focus nicht kennt, bleiben stehen.
 
@@ -75,6 +83,25 @@ pub fn get_str(key: &str) -> Option<String> {
 
 pub fn set_str(key: &str, value: Option<&str>) -> Result<(), String> {
     set_text(key, value)
+}
+
+/// Wie `set_str`, für ein Passwort: Danach kann nur noch dein Benutzer die
+/// Einstellungen lesen.
+pub fn set_secret(key: &str, value: Option<&str>) -> Result<(), String> {
+    set_text(key, value)?;
+    #[cfg(unix)]
+    if value.is_some() {
+        use std::os::unix::fs::PermissionsExt;
+        let file = path();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).map_err(|e| {
+            tr!(
+                "Ich kann die Rechte von {} nicht ändern: {e}",
+                "I can't change the permissions of {}: {e}",
+                file.display()
+            )
+        })?;
+    }
+    Ok(())
 }
 
 /// Ein Ja/Nein-Wert. Fehlt er, gilt nein.

@@ -279,6 +279,7 @@ pub fn uninstall() -> Result<(), String> {
     let program = Program::of(&exe, &home);
     let data = store::file_path();
     let away_file = away::path();
+    let away_link = away::link();
     let settings = config::path();
     let has_settings = store::play_file().is_none() && settings.exists();
 
@@ -391,6 +392,10 @@ pub fn uninstall() -> Result<(), String> {
         }
     }
     if has_settings {
+        // Die lokalen Kopien zu einem Link liegen neben den Einstellungen.
+        if away_link.is_some() {
+            crate::link::forget();
+        }
         match fs::remove_file(&settings) {
             Ok(()) => {
                 if let Some(dir) = settings.parent() {
@@ -432,7 +437,16 @@ pub fn uninstall() -> Result<(), String> {
             tr!("Aufgaben bleiben in {}", "Tasks stay in {}", data.display())
         );
     }
-    if let Some(p) = away_file.filter(|p| p.exists() || away::page_path(p).exists()) {
+    if let Some(l) = &away_link {
+        println!(
+            " {}",
+            term::dim(&tr!(
+                "Die Dateien fürs Handy bleiben auf dem Server: {}",
+                "The files for your phone stay on the server: {}",
+                l.shown()
+            ))
+        );
+    } else if let Some(p) = away_file.filter(|p| p.exists() || away::page_path(p).exists()) {
         println!(
             " {}",
             term::dim(&tr!(
@@ -704,19 +718,11 @@ fn ask_places() -> Result<(), String> {
     );
     let answer = match away::path() {
         Some(p) => {
-            println!(
-                "{}",
-                tr!(
-                    " Fürs Handy schreibt Focus nach {}:",
-                    " For your phone, Focus writes to {}:",
-                    p.parent().unwrap_or(Path::new(".")).display()
-                )
-            );
-            println!("{}", away::places(&p));
+            println!("{}", away::describe(&p));
             println!(" {}", term::dim(&tip));
             term::read_line(trs!(
-                " Anderer Ordner, „aus“ schaltet sie ab, Enter behält sie: ",
-                " Another folder, “off” turns it off, Enter keeps it: "
+                " Anderer Ordner oder Link, „aus“ schaltet ab, Enter behält: ",
+                " Another folder or link, “off” turns it off, Enter keeps it: "
             ))
             .map_err(term::io_err)?
             .unwrap_or_default()
@@ -751,6 +757,7 @@ fn ask_places() -> Result<(), String> {
     {
         println!(" {}", term::red(&e));
     }
+    away::sync_later();
     println!();
     Ok(())
 }

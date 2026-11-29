@@ -321,6 +321,30 @@ and changing happens on the computer.
 Your `Focus.md` stays where it is: both files are just copies. `focus mobile`
 shows where they are, `focus mobile off` turns them off.
 
+**No sync folder: a link.** Instead of a folder, `focus mobile` also takes a
+Nextcloud share link or a WebDAV folder:
+
+```
+focus mobile https://cloud.example.org/s/AbC123
+```
+
+In Nextcloud (version 29 or later), share a folder by link, with editing and
+preferably with a password. Focus asks for the password, checks the link and
+names the two addresses for your phone. A shortcut gets the page with "Get
+contents of URL". It adds new things by getting the file for new things,
+appending the line and writing it back with PUT; for a share link with the user
+`anonymous`, the share's password and the header
+`X-Requested-With: XMLHttpRequest`. For another WebDAV server, give the
+folder's address; Focus then asks for a user and password, ideally an app
+password.
+
+Focus syncs in the background after every call, so you never wait for the
+network. What you write down on your phone is fetched by one sync and taken
+over by the next call; `focus mobile sync` does both right away. If a sync
+fails, for example without a network, Focus tells you on the next call. The
+password is kept in the settings, which are then readable only by you. For the
+link, Focus needs `curl`, which macOS and almost every Linux already have.
+
 ### Once a week: review
 
 ```
@@ -364,7 +388,7 @@ on today) and `[m] back to me`.
 | `focus review` | go through what got stuck |
 | `focus file` | open the task file in a text editor |
 | `focus file move place` | move the task file somewhere else |
-| `focus mobile folder` · `mobile off` | page for your phone to look at, file for new things |
+| `focus mobile folder` · `mobile link` · `mobile sync` · `mobile off` | page for your phone to look at, file for new things |
 | `focus web` | Focus in a browser tab |
 | `focus setup` | language, places, shortcut `f`, Tab key |
 | `focus help` | the short overview |
