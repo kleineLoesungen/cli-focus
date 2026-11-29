@@ -11,6 +11,7 @@ mod link;
 mod manual;
 mod notes;
 mod ops;
+mod plan;
 mod review;
 mod setup;
 mod store;
@@ -314,6 +315,7 @@ fn dispatch(store: &mut Store, first: Option<&str>, args: &[String]) -> Result<(
             focus::run(store, nr)?;
         }
         Some("alles") => print!("{}", view::matrix(store)),
+        Some("termine" | "termin" | "kalender") => print!("{}", view::agenda(store)),
         Some("themen" | "thema") => match rest.first().map(|s| i18n::word(s)).as_deref() {
             Some("ordnen") if rest.len() > 1 => {
                 println!("{}", ops::reorder(store, &rest[1..])?);
@@ -357,6 +359,7 @@ fn dispatch(store: &mut Store, first: Option<&str>, args: &[String]) -> Result<(
             print!("{}", view::search(store, rest));
         }
         Some("aufräumen" | "aufraeumen") => review::run(store)?,
+        Some("planen" | "plan") => plan::run(store)?,
         Some("unterwegs") => {
             let msg = away::command(rest)?;
             if !msg.is_empty() {

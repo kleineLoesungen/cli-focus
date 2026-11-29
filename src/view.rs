@@ -171,6 +171,11 @@ fn mark_style(mark: &str) -> String {
     }
 }
 
+/// Kopfzeile mit Linie darunter, auch für andere Module.
+pub fn header_line(left: &str, right: &str, width: usize) -> String {
+    header(left, right, width)
+}
+
 fn header(left: &str, right: &str, width: usize) -> String {
     let gap = width
         .saturating_sub(2 + term::text_width(left) + term::text_width(right))
@@ -449,7 +454,7 @@ pub fn matrix(store: &Store) -> String {
         };
         let blocks: Vec<Block> = (0..4)
             .map(|i| Block {
-                title: titles[i].0.into(),
+                title: format!("{} · {}", titles[i].0, q[i].len()),
                 hint: format!("→ {}", titles[i].1),
                 rows: q[i]
                     .iter()
@@ -473,7 +478,19 @@ pub fn matrix(store: &Store) -> String {
         out.push_str(&layout(&blocks, width));
     }
 
-    let mut legend = vec![tr!("▶ steht auf heute", "▶ is on today")];
+    let total: usize = q.iter().map(Vec::len).sum();
+    let on_today = store
+        .tasks
+        .iter()
+        .filter(|t| t.status == Status::Today)
+        .count();
+    let mut legend = vec![match (i18n::en(), on_today) {
+        (false, 0) => format!("{total} offen"),
+        (false, 1) => format!("{total} offen, ▶ 1 davon steht auf heute"),
+        (false, n) => format!("{total} offen, ▶ {n} davon stehen auf heute"),
+        (true, 0) => format!("{total} open"),
+        (true, n) => format!("{total} open, ▶ {n} of them on today"),
+    }];
     if store
         .tasks
         .iter()
@@ -488,6 +505,136 @@ pub fn matrix(store: &Store) -> String {
         legend.push(waiting_note(waiting));
     }
     out.push_str(&hint_lines(&legend, width));
+    out
+}
+
+/// `focus termine` – alles mit Termin nach Tagen: Überfälliges, die nächsten
+/// sieben Tage einzeln, dann der Rest. Was bei anderen liegt, steht mit dabei.
+pub fn agenda(store: &Store) -> String {
+    let width = term::list_width();
+    let today = store.today;
+    let mut list: Vec<&Task> = store
+        .tasks
+        .iter()
+        .filter(|t| t.is_active() && t.due.is_some())
+        .collect();
+    let without = store
+        .tasks
+        .iter()
+        .filter(|t| matches!(t.status, Status::Today | Status::Open) && t.due.is_none())
+        .count();
+    if list.is_empty() {
+        return tr!(
+            "\n Keine Aufgabe hat einen Termin.\n {}\n",
+            "\n No task has a due date.\n {}\n",
+            term::dim(trs!(
+                "Einen geben: focus ändern 4 freitag",
+                "To give one: focus edit 4 friday"
+            ))
+        );
+    }
+    list.sort_by_key(|t| {
+        (
+            t.due,
+            t.status != Status::Today,
+            crate::ops::rank(store, t),
+            t.nr,
+        )
+    });
+
+    // 0 überfällig, 1 bis 7 heute bis in sechs Tagen, 8 später.
+    let group = |t: &Task| -> i64 {
+        let n = (t.due.unwrap_or(today) - today).num_days();
+        if n < 0 {
+            0
+        } else if n <= 6 {
+            n + 1
+        } else {
+            8
+        }
+    };
+    let agenda_row = |t: &Task, g: i64| -> Row {
+        let d = t.due.unwrap_or(today);
+        let mut mid: Vec<String> = Vec::new();
+        if t.status == Status::Waiting {
+            let who = t
+                .waiting_for
+                .as_deref()
+                .map(tags::person_label)
+                .unwrap_or_default();
+            mid.push(tr!("bei {who}", "with {who}"));
+        }
+        match g {
+            0 => mid.push(date::due_label(d, today)),
+            8 => mid.push(date::due_short(d, today)),
+            _ => {}
+        }
+        if t.every.is_some() {
+            mid.insert(0, "↻".into());
+        }
+        Row {
+            nr: t.nr,
+            mark: if t.status == Status::Today {
+                "▶"
+            } else {
+                "·"
+            },
+            text: t.display(),
+            marker: t.marker(),
+            mid: (mid.join(" "), if g == 0 { Tone::Alarm } else { Tone::Dim }),
+            right: topic_cell(store, t),
+            faded: false,
+        }
+    };
+
+    let mut blocks: Vec<Block> = Vec::new();
+    for g in 0..=8 {
+        let rows: Vec<Row> = list
+            .iter()
+            .filter(|t| group(t) == g)
+            .map(|t| agenda_row(t, g))
+            .collect();
+        if rows.is_empty() {
+            continue;
+        }
+        let day = today + chrono::Days::new(g.max(1) as u64 - 1);
+        let (title, hint) = match g {
+            0 => (tr!("ÜBERFÄLLIG", "OVERDUE"), String::new()),
+            1 => (tr!("HEUTE", "TODAY"), date::exact(day)),
+            2 => (tr!("MORGEN", "TOMORROW"), date::exact(day)),
+            8 => (tr!("SPÄTER", "LATER"), String::new()),
+            _ => (date::weekday(day).to_uppercase(), date::short(day)),
+        };
+        blocks.push(Block {
+            title,
+            hint,
+            rows,
+            note: None,
+        });
+    }
+
+    let mut out = header(
+        &tr!("Termine", "Due dates"),
+        &tr!("{} mit Termin", "{} with a due date", list.len()),
+        width,
+    );
+    out.push('\n');
+    out.push_str(&layout(&blocks, width));
+    let mut parts = Vec::new();
+    if list.iter().any(|t| t.status == Status::Today) {
+        parts.push(tr!("▶ steht auf heute", "▶ is on today"));
+    }
+    if without > 0 {
+        parts.push(tr!(
+            "{without} ohne Termin: focus alles",
+            "{without} without a due date: focus all"
+        ));
+    }
+    parts.push(tr!(
+        "für heute auswählen: focus planen",
+        "pick for today: focus plan"
+    ));
+    out.push_str(&hint_lines(&parts, width));
     out
 }
 
@@ -508,8 +655,6 @@ fn hint_lines(parts: &[String], width: usize) -> String {
         .map(|l| format!(" {}\n", term::dim(l)))
         .collect()
 }
-
-const MATRIX_ROWS: usize = 7;
 
 fn matrix_wide(
     store: &Store,
@@ -534,12 +679,7 @@ fn matrix_wide(
     // Eine Zelle als Zeilen mit genau `cw` Spalten.
     let cell = |quadrant: usize| -> Vec<String> {
         let tasks = &q[quadrant];
-        let shown = if tasks.len() > MATRIX_ROWS {
-            MATRIX_ROWS - 1
-        } else {
-            tasks.len()
-        };
-        let rights: Vec<String> = tasks[..shown].iter().map(|t| right(t, quadrant)).collect();
+        let rights: Vec<String> = tasks.iter().map(|t| right(t, quadrant)).collect();
         let rw = rights
             .iter()
             .map(|r| term::text_width(r))
@@ -547,7 +687,7 @@ fn matrix_wide(
             .unwrap_or(0)
             .min(11);
         let mut lines = Vec::new();
-        for (t, r) in tasks[..shown].iter().zip(&rights) {
+        for (t, r) in tasks.iter().zip(&rights) {
             let nr = format!("{:>2}", t.nr);
             let mark = if t.status == Status::Today {
                 "▶"
@@ -570,10 +710,6 @@ fn matrix_wide(
             }
             s.push(' ');
             lines.push(s);
-        }
-        if tasks.len() > shown {
-            let more = tr!("… und {} weitere", "… and {} more", tasks.len() - shown);
-            lines.push(format!(" {} ", term::dim(&term::fit(&more, cw - 2))));
         }
         if lines.is_empty() {
             lines.push(format!(" {} ", term::dim(&term::fit("–", cw - 2))));
@@ -622,9 +758,15 @@ fn matrix_wide(
             "{}{}{}{}{}{}\n",
             " ".repeat(label_w),
             term::dim("│"),
-            term::dim(&term::pad_left(&format!("{} ", labels[pair.0]), cw)),
+            term::dim(&term::pad_left(
+                &format!("{} · {} ", labels[pair.0], q[pair.0].len()),
+                cw
+            )),
             term::dim("│"),
-            term::dim(&term::pad_left(&format!("{} ", labels[pair.1]), cw)),
+            term::dim(&term::pad_left(
+                &format!("{} · {} ", labels[pair.1], q[pair.1].len()),
+                cw
+            )),
             term::dim("│"),
         ));
         if pair.0 == 0 {
@@ -1403,6 +1545,11 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
         ("focus öffnen 4", "öffnet den Link aus den Notizen"),
         ("focus jetzt", "zeigt nur eine Aufgabe, mit Uhr"),
         ("focus alles", "zeigt alle Aufgaben in vier Feldern"),
+        ("focus termine", "zeigt alles mit Termin, nach Tagen"),
+        (
+            "focus planen",
+            "geht Schritt für Schritt durch, was heute dran sein sollte",
+        ),
         (
             "focus themen",
             "zeigt deine Themen und wie es dort vorangeht",
@@ -1491,6 +1638,11 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
         ("focus open 4", "opens the link from the notes"),
         ("focus now", "shows just one task, with a clock"),
         ("focus all", "shows all tasks in four quadrants"),
+        ("focus agenda", "shows everything with a due date, by day"),
+        (
+            "focus plan",
+            "goes step by step through what should be on today",
+        ),
         ("focus topics", "shows your topics and how they're going"),
         ("focus topics order", "picks the important topics"),
         (

@@ -136,6 +136,36 @@ focus edit 4 basement and attic       new text, the rest stays
 focus edit 4 no date                  also: no topic (#none), no @anna, no repeat
 ```
 
+### Planning in peace
+
+If you don't want to look through five views in the morning before you know
+what today is about:
+
+```
+focus plan
+```
+```
+ Plan for today                                              Today: 0 of 3
+ ──────────────────────────────────────────────────────────────────────────
+ 1 overdue · 2 due soon · 4 important, no rush · 1 to follow up
+
+ IMPORTANT AND URGENT  2
+     1  file taxes · #work · 2 days overdue · for 9 days
+   [t] today · Enter next · [d] done · [x] drop · [g] next group
+```
+
+The top line sums up where things stand. Then Focus shows the candidates one
+at a time, in the order from above: important and urgent, important with no
+rush, urgent, and finally what's with others and due or sitting for a while
+(`[f]` follow up puts a reminder on today). One key per task, `[g]` skips the
+rest of a group, `q` stops. If today already has something, like Focus'
+morning suggestion, Enter keeps it and `[n]` starts over. Once today is full,
+Focus stops or keeps going to swap if you like. Whatever is neither important
+nor urgent, `focus plan` doesn't suggest.
+
+Without a terminal, for example in the browser, `focus plan` shows the
+candidates as a list.
+
 ### Getting started right now
 
 ```
@@ -156,17 +186,50 @@ focus all
  IMPORTANT │  2 ▶ prepare present… tomorrow │  5   website copy       Dec 12 │
            │                                │  3   plan vacation             │
            │                                │  4 ▶ buy running shoes         │
-           │                             DO │                           PLAN │
+           │                         DO · 1 │                       PLAN · 3 │
            ├────────────────────────────────┼────────────────────────────────┤
      MINOR │  6   file travel exp… tomorrow │  7   clear out basem…  18 days │
            │                                │ 10   call mom back             │
-           │              QUICK OR DELEGATE │                          DROP? │
+           │          QUICK OR DELEGATE · 1 │                      DROP? · 2 │
            └────────────────────────────────┴────────────────────────────────┘
+ 7 open, ▶ 2 of them on today · 2 with others: focus people
 ```
+
+Every open task is there, the count per quadrant at the bottom right, the
+total below. What's with others is in `focus waiting`.
 
 **Plan** is the most valuable corner: it never pushes, and that's why it's
 the easiest to lose. Whatever sits under **Drop?** for 30 days without a date,
 Focus moves to the archive on its own.
+
+### What's due when?
+
+```
+focus agenda
+```
+```
+ Due dates                                               5 with a due date
+ ──────────────────────────────────────────────────────────────────────────
+
+ OVERDUE
+   1 ▶ file taxes                                  2 days overdue  #work
+
+ TOMORROW   Monday, Nov 30
+   7 · prepare presentation                                        #work
+   6 · file travel expenses
+
+ WEDNESDAY   Dec 2
+   9 · send photos                                    with @anna
+
+ LATER
+   8 · order jerseys                                       Dec 12  #club
+
+ ▶ is on today · 3 without a due date: focus all
+ pick for today: focus plan
+```
+
+Everything with a due date by day: overdue first, the next seven days one by
+one, then the rest. What's with others is included, ↻ marks what repeats.
 
 ### Checked off by accident?
 
@@ -387,6 +450,8 @@ them one by one with `[d] delete`, Enter keeps it, `q` stops.
 | `focus archive delete 4` · `archive clear` | delete one · everything, for good |
 | `focus now` | just one task, with a clock |
 | `focus all` | the four quadrants |
+| `focus agenda` | everything with a due date, by day |
+| `focus plan` | pick what's on today, step by step |
 | `focus #work` · `focus topics` | one topic · all topics |
 | `focus #none` | tasks without a topic |
 | `focus topics order` · `rename a b` | look after your topics |

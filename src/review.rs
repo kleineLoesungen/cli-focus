@@ -318,7 +318,7 @@ fn german_key(key: char, waiting: bool) -> char {
     }
 }
 
-fn describe(store: &Store, i: usize) -> String {
+pub fn describe(store: &Store, i: usize) -> String {
     let t = &store.tasks[i];
     let mut parts = vec![term::bold(&t.display())];
     if t.status == Status::Waiting {

@@ -137,6 +137,35 @@ focus ändern 4 Keller und Dachboden   neuer Text, der Rest bleibt
 focus ändern 4 ohne termin            auch: ohne thema (#ohne), ohne @anna, ohne wiederholung
 ```
 
+### In Ruhe planen
+
+Wer morgens nicht fünf Ansichten durchsehen will, bevor feststeht, was heute
+dran ist:
+
+```
+focus planen
+```
+```
+ Plan für heute                                              Heute: 0 von 3
+ ──────────────────────────────────────────────────────────────────────────
+ 1 überfällig · 2 bald fällig · 4 wichtig ohne Eile · 1 zum Nachhaken
+
+ WICHTIG UND DRINGEND  2
+     1  Steuer abgeben · #arbeit · 2 Tage überfällig · seit 9 Tagen
+   [h] heute · Enter weiter · [f] erledigt · [x] streichen · [g] nächste Gruppe
+```
+
+Oben steht in einer Zeile, wie es aussieht. Dann zeigt Focus die Kandidaten
+einzeln, in der Rangfolge von oben: wichtig und dringend, wichtig ohne Eile,
+dringend, und zuletzt, was bei anderen liegt und fällig ist oder schon lange
+liegt (`[n]` nachhaken legt eine Erinnerung auf heute). Eine Taste je Aufgabe,
+`[g]` überspringt den Rest einer Gruppe, `q` hört auf. Steht schon etwas auf
+heute, etwa Focus' Vorschlag vom Morgen, behält Enter es, `[n]` fängt neu an.
+Ist heute voll, hört Focus auf oder tauscht auf Wunsch weiter. Was weder
+wichtig noch dringend ist, schlägt `focus planen` nicht vor.
+
+Ohne Terminal, etwa im Browser, zeigt `focus planen` die Kandidaten als Liste.
+
 ### Jetzt loslegen
 
 ```
@@ -157,17 +186,51 @@ focus alles
    WICHTIG │  2 ▶ Präsentation vo… morgen │  5   Website-Texte    12.12. │
            │                              │  3   Urlaub abstimme…        │
            │                              │  4 ▶ Laufschuhe kauf…        │
-           │                          TUN │                       PLANEN │
+           │                      TUN · 1 │                   PLANEN · 3 │
            ├──────────────────────────────┼──────────────────────────────┤
  UNWICHTIG │  6   Reisekosten abr… morgen │  7   Keller ausmist… 18 Tage │
            │                              │ 10   Mama zurückruf…         │
-           │         SCHNELL ODER ABGEBEN │                   STREICHEN? │
+           │     SCHNELL ODER ABGEBEN · 1 │               STREICHEN? · 2 │
            └──────────────────────────────┴──────────────────────────────┘
+ 7 offen, ▶ 2 davon stehen auf heute · 2 liegen bei anderen: focus personen
 ```
+
+Alle offenen Aufgaben stehen da, die Zahl je Feld unten rechts, darunter die
+Summe. Was bei anderen liegt, zeigt `focus warten`.
 
 **Planen** ist die wertvollste Ecke: Das drängelt nie und geht darum am
 leichtesten unter. Was unter **Streichen?** 30 Tage ohne Termin liegt, räumt
 Focus selbst ins Archiv.
+
+### Was steht wann an?
+
+```
+focus termine
+```
+```
+ Termine                                                      5 mit Termin
+ ──────────────────────────────────────────────────────────────────────────
+
+ ÜBERFÄLLIG
+   1 ▶ Steuer abgeben                             2 Tage überfällig  #arbeit
+
+ MORGEN   Montag 30.11.
+   7 · Präsentation vorbereiten                                      #arbeit
+   6 · Reisekosten abrechnen
+
+ MITTWOCH   2.12.
+   9 · Fotos schicken                                     bei @anna
+
+ SPÄTER
+   8 · Trikots bestellen                                     12.12.  #verein
+
+ ▶ steht auf heute · 3 ohne Termin: focus alles
+ für heute auswählen: focus planen
+```
+
+Alles mit Termin nach Tagen: Überfälliges, die nächsten sieben Tage einzeln,
+dann der Rest. Was bei anderen liegt, steht mit dabei, ↻ markiert, was sich
+wiederholt.
 
 ### Versehentlich abgehakt?
 
@@ -387,6 +450,8 @@ einzeln durch, `[l]` löscht, Enter behält, `q` hört auf.
 | `focus archiv löschen 4` · `archiv leeren` | eine · alle endgültig löschen |
 | `focus jetzt` | nur eine Aufgabe, mit Uhr |
 | `focus alles` | die vier Felder |
+| `focus termine` | alles mit Termin, nach Tagen |
+| `focus planen` | Schritt für Schritt auswählen, was heute dran ist |
 | `focus #arbeit` · `focus themen` | ein Thema · alle Themen |
 | `focus #ohne` | Aufgaben ohne Thema |
 | `focus themen ordnen` · `umbenennen a b` | Themen pflegen |

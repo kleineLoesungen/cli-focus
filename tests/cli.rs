@@ -1538,3 +1538,82 @@ fn aus_dem_archiv_wird_endgueltig_geloescht() {
     assert!(s.ok(&["archiv"]).contains("Im Archiv ist nichts."));
     assert!(s.ok(&["alles"]).contains("Keller"));
 }
+
+#[test]
+fn alles_zeigt_wirklich_alles_mit_anzahl() {
+    let s = Sandbox::new("alles-anzahl");
+    for i in 1..=9 {
+        s.ok(&["+", &format!("Aufgabe {i}")]);
+    }
+    let out = s.ok(&["alles"]);
+    assert!(
+        out.contains("Aufgabe 1") && out.contains("Aufgabe 9"),
+        "{out}"
+    );
+    assert!(!out.contains("weitere"), "{out}");
+    assert!(out.contains("STREICHEN? · 9"), "{out}");
+    assert!(out.contains("TUN · 0"), "{out}");
+    assert!(out.contains("9 offen"), "{out}");
+}
+
+#[test]
+fn termine_nach_tagen() {
+    let s = Sandbox::new("termine");
+    s.ok_on("2026-11-20", &["+", "Steuer abgeben #arbeit 24.11."]);
+    s.ok(&["+", "Reisekosten morgen"]);
+    s.ok(&["+", "Website-Texte #arbeit 1.12."]);
+    s.ok(&["+", "Trikots bestellen 12.12."]);
+    s.ok(&["+", "Fotos schicken 30.11."]);
+    s.ok(&["abgeben", "5", "@anna"]);
+    s.ok(&["+", "Keller ausmisten"]);
+
+    let out = s.ok(&["termine"]);
+    let at = |w: &str| out.find(w).unwrap_or_else(|| panic!("{w} fehlt:\n{out}"));
+    assert!(at("ÜBERFÄLLIG") < at("Steuer abgeben"));
+    assert!(at("Steuer abgeben") < at("MORGEN"));
+    assert!(at("MORGEN") < at("Reisekosten"));
+    assert!(at("Reisekosten") < at("MONTAG"));
+    assert!(at("MONTAG") < at("Fotos schicken"));
+    assert!(at("Fotos schicken") < at("DIENSTAG"));
+    assert!(at("DIENSTAG") < at("Website-Texte"));
+    assert!(at("Website-Texte") < at("SPÄTER"));
+    assert!(at("SPÄTER") < at("Trikots"));
+    assert!(out.contains("bei @anna"), "{out}");
+    assert!(out.contains("12.12."), "{out}");
+    assert!(out.contains("1 ohne Termin"), "{out}");
+    assert!(!out.contains("Keller"), "{out}");
+    for line in out.lines() {
+        assert!(unicode_width(line) <= 80, "zu breit: {line}");
+    }
+
+    let en = s.ok_lang("en", &["agenda"]);
+    assert!(en.contains("TOMORROW") && en.contains("with @anna"), "{en}");
+}
+
+#[test]
+fn planen_ohne_terminal_zeigt_die_kandidaten() {
+    let s = Sandbox::new("planen");
+    s.ok_on("2026-11-01", &["+", "Fotos schicken"]);
+    s.ok_on("2026-11-01", &["abgeben", "1", "@anna"]);
+    s.ok(&["+", "Präsentation #arbeit morgen"]);
+    s.ok(&["+", "Strategie skizzieren #arbeit"]);
+    s.ok(&["+", "Reisekosten morgen"]);
+    s.ok(&["+", "Keller ausmisten"]);
+
+    let out = s.ok(&["planen"]);
+    let at = |w: &str| out.find(w).unwrap_or_else(|| panic!("{w} fehlt:\n{out}"));
+    assert!(at("Plan für heute") < at("WICHTIG UND DRINGEND"));
+    assert!(at("WICHTIG UND DRINGEND") < at("Präsentation"));
+    assert!(at("WICHTIG, OHNE EILE") < at("Strategie"));
+    assert!(at("DRINGEND, NICHT WICHTIG") < at("Reisekosten"));
+    assert!(at("NACHHAKEN") < at("Fotos schicken"));
+    assert!(out.contains("1 weder noch"), "{out}");
+    assert!(!out.contains("Keller"), "{out}");
+    assert!(out.contains("focus heute <Nr>"), "{out}");
+
+    let en = s.ok_lang("en", &["plan"]);
+    assert!(
+        en.contains("FOLLOW UP") && en.contains("Plan for today"),
+        "{en}"
+    );
+}
