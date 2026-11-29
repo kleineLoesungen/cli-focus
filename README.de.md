@@ -186,7 +186,9 @@ focus archiv
 
 `focus zurück 2` holt die Aufgabe zurück, auf heute, wenn sie dort stand.
 Erledigtes und Gestrichenes behält seine Nummer, solange es im Archiv steht,
-und ist nach **14 Tagen endgültig weg**.
+und ist nach **14 Tagen endgültig weg**. Früher geht auch: `focus archiv löschen 2`
+löscht Aufgabe 2 endgültig, `focus archiv leeren` fragt noch einmal nach und
+löscht dann alles. Notizen gehen mit, und `focus zurück` holt sie nicht mehr.
 
 ### Woran hänge ich in einem Thema?
 
@@ -364,6 +366,11 @@ je Aufgabe:
 Bei Abgegebenem gibt es zusätzlich `[n] nachhaken` (legt „Bei Tom nachhaken: …“
 auf heute) und `[z] zurück zu mir`.
 
+Zum Schluss kommt das Archiv, wenn etwas drinsteht: Focus listet Erledigtes und
+Gestrichenes und fragt `Unwiderruflich löschen? [a] alle · [e] einzeln · Enter
+behält alle`. `[a]` fragt vor dem Löschen noch einmal nach; `[e]` geht sie
+einzeln durch, `[l]` löscht, Enter behält, `q` hört auf.
+
 ---
 
 ## Alle Befehle
@@ -377,6 +384,7 @@ auf heute) und `[z] zurück zu mir`.
 | `focus 4` · `notiz 4 …` · `notiz 4.2 …` · `öffnen 4` | eine Aufgabe mit Notizen · Notiz dazu · ändern · Link öffnen |
 | `focus streichen 4` | weg damit (14 Tage im Archiv) |
 | `focus archiv` · `focus zurück 4` | Erledigtes ansehen · zurückholen |
+| `focus archiv löschen 4` · `archiv leeren` | eine · alle endgültig löschen |
 | `focus jetzt` | nur eine Aufgabe, mit Uhr |
 | `focus alles` | die vier Felder |
 | `focus #arbeit` · `focus themen` | ein Thema · alle Themen |

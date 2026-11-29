@@ -166,6 +166,27 @@ pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
         "fertig" | "erledigt" | "streichen" | "löschen" | "loeschen" => nrs(&|_| true),
         "später" | "spaeter" => nrs(&|t| t.status == Status::Today),
         "zurück" | "zurueck" | "rückgängig" => archived(store, &mentioned),
+        "archiv" if prev.len() == 1 => vec![
+            described(
+                "",
+                trs!("leeren", "clear"),
+                trs!(
+                    "alles im Archiv endgültig löschen (mit Rückfrage)",
+                    "delete everything in the archive for good (asks first)"
+                ),
+            ),
+            described(
+                "",
+                trs!("löschen", "delete"),
+                trs!(
+                    "einzelne Aufgaben endgültig löschen",
+                    "delete single tasks for good"
+                ),
+            ),
+        ],
+        "archiv" if prev.len() >= 2 && i18n::word(&prev[1]) == "löschen" => {
+            archived(store, &mentioned)
+        }
         "jetzt" if prev.len() == 1 => nrs(&|t| t.status != Status::Waiting),
         "abgeben" if prev.len() == 1 => nrs(&|t| t.status != Status::Waiting),
         "abgeben" if prev.len() == 2 => persons(store),

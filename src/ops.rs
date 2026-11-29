@@ -322,13 +322,58 @@ pub fn strike(store: &mut Store, nr: u32) -> Result<String, String> {
 }
 
 /// `focus zurück 4` – holt Erledigtes oder Gestrichenes aus dem Archiv.
+/// `focus archiv löschen 4`: aus dem Archiv, unwiderruflich. Die Notizen gehen mit.
+pub fn purge(store: &mut Store, nr: u32) -> Result<String, String> {
+    let i = store
+        .find_restorable(nr)
+        .ok_or_else(|| not_in_archive(nr))?;
+    let t = store.tasks.remove(i);
+    Ok(tr!(
+        " {} Endgültig gelöscht: {}",
+        " {} Deleted for good: {}",
+        term::green("✓"),
+        t.display()
+    ))
+}
+
+/// `focus archiv leeren`: alles Erledigte und Gestrichene, unwiderruflich.
+pub fn purge_all(store: &mut Store) -> usize {
+    let today = store.today;
+    let before = store.tasks.len();
+    store.tasks.retain(|t| !t.is_restorable(today));
+    before - store.tasks.len()
+}
+
+/// Wie viele Aufgaben gerade im Archiv stehen.
+pub fn archived_count(store: &Store) -> usize {
+    store
+        .tasks
+        .iter()
+        .filter(|t| t.is_restorable(store.today))
+        .count()
+}
+
+fn not_in_archive(nr: u32) -> String {
+    tr!(
+        "Im Archiv gibt es keine Aufgabe {nr}. Was drin steht, zeigt: focus archiv",
+        "There's no task {nr} in the archive. To see what's there: focus archive"
+    )
+}
+
+/// „8 Aufgaben endgültig gelöscht.“
+pub fn purged_message(n: usize) -> String {
+    match (i18n::en(), n) {
+        (false, 1) => "1 Aufgabe endgültig gelöscht.".to_string(),
+        (false, n) => format!("{n} Aufgaben endgültig gelöscht."),
+        (true, 1) => "1 task deleted for good.".to_string(),
+        (true, n) => format!("{n} tasks deleted for good."),
+    }
+}
+
 pub fn restore(store: &mut Store, nr: u32) -> Result<String, String> {
-    let i = store.find_restorable(nr).ok_or_else(|| {
-        tr!(
-            "Im Archiv gibt es keine Aufgabe {nr}. Was drin steht, zeigt: focus archiv",
-            "There's no task {nr} in the archive. To see what's there: focus archive"
-        )
-    })?;
+    let i = store
+        .find_restorable(nr)
+        .ok_or_else(|| not_in_archive(nr))?;
     let today = store.today;
     let old = store.tasks[i].clone();
     // Beim Abhaken einer Wiederholung entstand die nächste – die wird wieder entfernt.

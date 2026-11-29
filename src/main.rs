@@ -248,7 +248,7 @@ fn dispatch(store: &mut Store, first: Option<&str>, args: &[String]) -> Result<(
                 println!("{}", ops::restore(store, nr)?);
             }
         }
-        Some("archiv") => print!("{}", view::archive(store)),
+        Some("archiv") => archive_command(store, rest)?,
         Some("streichen" | "löschen" | "loeschen") => {
             for nr in numbers(rest, "streichen")? {
                 println!("{}", ops::strike(store, nr)?);
@@ -429,6 +429,38 @@ fn list_after_change(store: &Store) {
         println!();
         print!("{}", view::today(store));
     }
+}
+
+/// `focus archiv` zeigt, `archiv leeren` löscht alles, `archiv löschen 4 5`
+/// einzelne. Beides unwiderruflich; alles auf einmal nur nach Rückfrage im Terminal.
+fn archive_command(store: &mut Store, rest: &[String]) -> Result<(), String> {
+    match rest.first().map(|w| i18n::word(w)).as_deref() {
+        None => print!("{}", view::archive(store)),
+        Some("leeren") => {
+            if ops::archived_count(store) == 0 {
+                print!("{}", view::archive(store));
+            } else if !term::is_interactive() {
+                return Err(tr!(
+                    "Das ganze Archiv löschen geht nur im Terminal, mit Rückfrage. Einzelne: focus archiv löschen <Nr>",
+                    "Clearing the whole archive only works in a terminal, after asking. Single ones: focus archive delete <no>"
+                ));
+            } else {
+                review::clean_archive(store)?;
+            }
+        }
+        Some("löschen" | "loeschen" | "streichen") => {
+            for nr in numbers(&rest[1..], "archiv löschen")? {
+                println!("{}", ops::purge(store, nr)?);
+            }
+        }
+        Some(other) => {
+            return Err(tr!(
+                "„{other}“ kenne ich beim Archiv nicht. Es gibt: focus archiv leeren, focus archiv löschen <Nr>",
+                "I don't know “{other}” for the archive. There is: focus archive clear, focus archive delete <no>"
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn numbers(args: &[String], verb: &str) -> Result<Vec<u32>, String> {

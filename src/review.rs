@@ -1,7 +1,7 @@
 //! `focus aufräumen`: eine Taste je Aufgabe, die überfällig ist oder lange liegt.
 
 use crate::store::{STALE_OPEN_DAYS, Status, Store};
-use crate::{date, i18n, input, ops, tags, term, tr, trs};
+use crate::{date, i18n, input, ops, tags, term, tr, trs, view};
 
 /// Erst Überfälliges (ab dem Tag nach dem Termin), dann lange Liegendes;
 /// je zuerst, was bei dir liegt, dann, was bei anderen liegt.
@@ -67,6 +67,9 @@ pub fn run(store: &mut Store) -> Result<(), String> {
                     "{n} overdue tasks are already on today."
                 ))
             ),
+        }
+        if term::is_interactive() {
+            clean_archive(store)?;
         }
         return Ok(());
     }
@@ -185,6 +188,116 @@ pub fn run(store: &mut Store) -> Result<(), String> {
             "Done. Your list is honest again."
         ))
     );
+    clean_archive(store)
+}
+
+/// Der letzte Schritt beim Aufräumen: Erledigtes und Gestrichenes zeigen und
+/// fragen, ob etwas davon unwiderruflich weg soll. Ohne Archiv kein Schritt.
+pub fn clean_archive(store: &mut Store) -> Result<(), String> {
+    let count = ops::archived_count(store);
+    if count == 0 {
+        return Ok(());
+    }
+    print!("{}", view::archive(store));
+    print!(
+        "\n{}",
+        term::dim(trs!(
+            " Unwiderruflich löschen? [a] alle · [e] einzeln · Enter behält alle ",
+            " Delete for good? [a] all · [o] one by one · Enter keeps all "
+        ))
+    );
+    let key = term::read_key().map_err(term::io_err)?;
+    println!();
+    match key {
+        'a' => {
+            let sure = term::ask_no(&match (i18n::en(), count) {
+                (false, 1) => " 1 Aufgabe endgültig löschen? [j/N] ".to_string(),
+                (false, n) => format!(" {n} Aufgaben endgültig löschen? [j/N] "),
+                (true, 1) => " Delete 1 task for good? [y/N] ".to_string(),
+                (true, n) => format!(" Delete {n} tasks for good? [y/N] "),
+            })
+            .map_err(term::io_err)?;
+            if sure {
+                let n = ops::purge_all(store);
+                println!(" {}", term::green(&ops::purged_message(n)));
+            } else {
+                println!(
+                    "{}",
+                    tr!(
+                        " Das Archiv bleibt, wie es ist.",
+                        " The archive stays as it is."
+                    )
+                );
+            }
+        }
+        'e' | 'o' => one_by_one(store)?,
+        _ => println!(
+            "{}",
+            tr!(
+                " Das Archiv bleibt, wie es ist.",
+                " The archive stays as it is."
+            )
+        ),
+    }
+    store.save()
+}
+
+/// Jede Aufgabe aus dem Archiv einzeln: [l] löschen, Enter behalten, q fertig.
+fn one_by_one(store: &mut Store) -> Result<(), String> {
+    let today = store.today;
+    let mut nrs: Vec<(Option<chrono::NaiveDate>, u32)> = store
+        .tasks
+        .iter()
+        .filter(|t| t.is_restorable(today))
+        .map(|t| (t.done_on.or(t.archived_on), t.nr))
+        .collect();
+    nrs.sort_by_key(|(d, _)| std::cmp::Reverse(*d));
+    let mut deleted = 0;
+    for (_, nr) in nrs {
+        let Some(i) = store.find_restorable(nr) else {
+            continue;
+        };
+        let t = &store.tasks[i];
+        let mark = if t.status == Status::Done {
+            "✓"
+        } else {
+            "×"
+        };
+        println!(
+            "\n {} {mark} {}",
+            term::dim(&format!("{nr:>3}")),
+            t.display()
+        );
+        print!(
+            "{}",
+            term::dim(trs!(
+                "   [l] löschen · Enter behalten · q fertig ",
+                "   [d] delete · Enter keep · q done "
+            ))
+        );
+        let key = loop {
+            let k = term::read_key().map_err(term::io_err)?;
+            if matches!(k, 'l' | 'd' | 'x' | '\n' | 'q' | '\x1b') {
+                break k;
+            }
+        };
+        println!();
+        match key {
+            'q' | '\x1b' => break,
+            '\n' => println!("{}", term::dim(&tr!("→ bleibt", "→ kept"))),
+            _ => {
+                ops::purge(store, nr)?;
+                deleted += 1;
+                println!(
+                    "{}",
+                    term::dim(&tr!("→ endgültig gelöscht", "→ deleted for good"))
+                );
+            }
+        }
+    }
+    if deleted > 0 {
+        println!("\n {}", term::green(&ops::purged_message(deleted)));
+    }
     Ok(())
 }
 
