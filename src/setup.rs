@@ -432,13 +432,13 @@ pub fn uninstall() -> Result<(), String> {
             tr!("Aufgaben bleiben in {}", "Tasks stay in {}", data.display())
         );
     }
-    if let Some(p) = away_file.filter(|p| p.exists()) {
+    if let Some(p) = away_file.filter(|p| p.exists() || away::page_path(p).exists()) {
         println!(
             " {}",
             term::dim(&tr!(
-                "Die Unterwegs-Datei bleibt in {}; löschen kannst du sie selbst.",
-                "The mobile file stays in {}; you can delete it yourself.",
-                p.display()
+                "Die Dateien fürs Handy bleiben in {}; löschen kannst du sie selbst.",
+                "The files for your phone stay in {}; you can delete them yourself.",
+                p.parent().unwrap_or(Path::new(".")).display()
             ))
         );
     }
@@ -520,8 +520,8 @@ pub fn move_data(input: &str) -> Result<String, String> {
     }
     if away::path().is_some_and(|a| away::same_file(&a, &target)) {
         return Err(tr!(
-            "Dort liegt die Unterwegs-Datei. Deine Aufgaben brauchen einen eigenen Ort.",
-            "That's where the mobile file is. Your tasks need a place of their own."
+            "Dort liegt die Datei für Neues von unterwegs. Deine Aufgaben brauchen einen eigenen Ort.",
+            "That's where the file for new things from your phone is. Your tasks need a place of their own."
         ));
     }
     // Am Standardort braucht es keine Einstellung.
@@ -707,11 +707,12 @@ fn ask_places() -> Result<(), String> {
             println!(
                 "{}",
                 tr!(
-                    " Die Unterwegs-Datei liegt in {}.",
-                    " The mobile file is in {}.",
-                    p.display()
+                    " Fürs Handy schreibt Focus nach {}:",
+                    " For your phone, Focus writes to {}:",
+                    p.parent().unwrap_or(Path::new(".")).display()
                 )
             );
+            println!("{}", away::places(&p));
             println!(" {}", term::dim(&tip));
             term::read_line(trs!(
                 " Anderer Ordner, „aus“ schaltet sie ab, Enter behält sie: ",
@@ -722,8 +723,8 @@ fn ask_places() -> Result<(), String> {
         }
         None => {
             let want = term::ask_no(trs!(
-                " Soll Focus eine Unterwegs-Datei schreiben, die du am Handy liest und ergänzt? [j/N] ",
-                " Should Focus write a mobile file you can read and add to on your phone? [y/N] "
+                " Soll Focus fürs Handy eine Seite zum Ansehen und eine Datei für Neues schreiben? [j/N] ",
+                " Should Focus write a page to look at and a file for new things for your phone? [y/N] "
             ))
             .map_err(term::io_err)?;
             if want {
@@ -742,7 +743,7 @@ fn ask_places() -> Result<(), String> {
             Err(e) => println!(" {}", term::red(&e)),
         }
     }
-    // Gleich den ersten Stand schreiben, damit die Datei am Handy auftaucht.
+    // Gleich den ersten Stand schreiben, damit die Dateien am Handy auftauchen.
     if let Some(p) = away::path()
         && let Ok(mut s) = Store::load(store::file_path(), date::today())
         && s.save().is_ok()

@@ -428,7 +428,7 @@ fn tag_at(s: &str) -> Option<&str> {
     (tag.len() > 1 && !matches!(tag, "@name" | "#thema" | "#topic")).then_some(tag)
 }
 
-fn escape(s: &str) -> String {
+pub(crate) fn escape(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")

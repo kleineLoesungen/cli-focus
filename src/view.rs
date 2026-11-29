@@ -1445,7 +1445,7 @@ pub fn help(path: &Path, away: Option<&Path>) -> String {
         ),
         (
             "focus unterwegs ordner",
-            "schreibt den Stand fürs Handy dorthin (aus: abschalten)",
+            "Seite und Datei für Neues fürs Handy dorthin (aus: abschalten)",
         ),
         (
             "focus einrichten",
@@ -1520,7 +1520,7 @@ pub fn help(path: &Path, away: Option<&Path>) -> String {
         ),
         (
             "focus mobile folder",
-            "writes the state for your phone there (off: turn off)",
+            "page and file for new things for your phone there (off: turn off)",
         ),
         (
             "focus setup",
@@ -1586,9 +1586,9 @@ pub fn help(path: &Path, away: Option<&Path>) -> String {
         out.push_str(&format!(
             " {}\n",
             term::dim(&tr!(
-                "Die Unterwegs-Datei liegt in {}",
-                "The mobile file is in {}",
-                a.display()
+                "Fürs Handy: {}",
+                "For your phone: {}",
+                a.parent().unwrap_or(std::path::Path::new(".")).display()
             ))
         ));
     }
