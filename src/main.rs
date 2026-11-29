@@ -7,6 +7,7 @@ mod date;
 mod focus;
 mod i18n;
 mod input;
+mod link;
 mod manual;
 mod notes;
 mod ops;
@@ -51,14 +52,16 @@ fn main() -> ExitCode {
 fn run(args: &[String]) -> Result<(), String> {
     // Englische Befehle heißen intern wie die deutschen.
     let first = args.first().map(|s| i18n::canonical(s));
-    if !matches!(first.as_deref(), Some("_complete" | "_zsh")) && config::flag(config::CLEAR_KEY) {
+    if !matches!(first.as_deref(), Some("_complete" | "_zsh" | "_abgleich"))
+        && config::flag(config::CLEAR_KEY)
+    {
         fresh_screen(args);
     }
     match first.as_deref() {
         Some("hilfe" | "help" | "-h" | "--help" | "?") => {
             print!(
                 "{}",
-                view::help(&store::file_path(), away::path().as_deref())
+                view::help(&store::file_path(), away::shown().as_deref())
             );
             return Ok(());
         }
@@ -78,6 +81,15 @@ fn run(args: &[String]) -> Result<(), String> {
                 }
             }
             return Ok(());
+        }
+        // Der Abgleich mit einem Link, im Hintergrund nach einem Aufruf gestartet.
+        Some("_abgleich") => {
+            link::run_quietly();
+            return Ok(());
+        }
+        // Vor dem Laden: Was der Abgleich holt, übernimmt Focus gleich danach.
+        Some("unterwegs") if args.get(1).is_some_and(|a| i18n::word(a) == "abgleichen") => {
+            println!("{}", away::sync_now());
         }
         Some("_zsh") => {
             let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -103,6 +115,19 @@ fn run(args: &[String]) -> Result<(), String> {
     // Was unterwegs dazukam, kommt zuerst in die Liste.
     let away_before = away::path();
     let mut pickup = away::Pickup::default();
+    if let Some(p) = &away_before
+        && away::link().is_some()
+    {
+        // Was der Abgleich im Hintergrund geholt hat, kommt unter „Neu“.
+        if let Err(e) = link::take_spool(p) {
+            println!(" {}", term::yellow(&e));
+        }
+        if let Some(e) = link::last_error()
+            && first.as_deref() != Some("unterwegs")
+        {
+            println!(" {}", term::yellow(&e));
+        }
+    }
     if let Some(p) = &away_before {
         match away::pick_up(&mut store, p) {
             Ok(got) => pickup = got,
@@ -141,10 +166,15 @@ fn run(args: &[String]) -> Result<(), String> {
     {
         println!(" {}", term::yellow(&e));
     }
-    if let Some(p) = away_after.filter(|a| away_before.as_ref() != Some(a))
+    if let Some(p) = away_after
+        .clone()
+        .filter(|a| away_before.as_ref() != Some(a))
         && let Err(e) = away::write(&store, &p, &[])
     {
         println!(" {}", term::yellow(&e));
+    }
+    if away_after.is_some() {
+        away::sync_later();
     }
     result
 }
@@ -327,7 +357,12 @@ fn dispatch(store: &mut Store, first: Option<&str>, args: &[String]) -> Result<(
             print!("{}", view::search(store, rest));
         }
         Some("aufräumen" | "aufraeumen") => review::run(store)?,
-        Some("unterwegs") => println!("{}", away::command(rest)?),
+        Some("unterwegs") => {
+            let msg = away::command(rest)?;
+            if !msg.is_empty() {
+                println!("{msg}");
+            }
+        }
         Some("notiz" | "notizen" | "note") => {
             let msg = notes::command(store, rest)?;
             if !msg.is_empty() {

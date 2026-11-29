@@ -199,6 +199,38 @@ pub fn read_line(prompt: &str) -> io::Result<Option<String>> {
     Ok(Some(s.trim().to_string()))
 }
 
+/// Eine Zeile, ohne dass man sieht, was getippt wird: für Passwörter. `None`
+/// bei Esc oder Strg-C.
+pub fn read_secret(prompt: &str) -> io::Result<Option<String>> {
+    print!("{prompt}");
+    io::stdout().flush()?;
+    crossterm::terminal::enable_raw_mode()?;
+    let mut s = String::new();
+    let result = loop {
+        match event::read() {
+            Ok(Event::Key(k)) if k.kind == KeyEventKind::Press => {
+                if k.modifiers.contains(KeyModifiers::CONTROL) && k.code == KeyCode::Char('c') {
+                    break Ok(None);
+                }
+                match k.code {
+                    KeyCode::Enter => break Ok(Some(s.clone())),
+                    KeyCode::Esc => break Ok(None),
+                    KeyCode::Backspace => {
+                        s.pop();
+                    }
+                    KeyCode::Char(c) => s.push(c),
+                    _ => {}
+                }
+            }
+            Ok(_) => {}
+            Err(e) => break Err(e),
+        }
+    };
+    crossterm::terminal::disable_raw_mode()?;
+    println!();
+    result
+}
+
 /// Ja oder nein, Enter heißt nein. Für alles, was sich schwer rückgängig machen lässt.
 pub fn ask_no(prompt: &str) -> io::Result<bool> {
     print!("{prompt}");

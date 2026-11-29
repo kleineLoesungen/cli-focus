@@ -243,11 +243,23 @@ pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
         }
         "datei" if prev.len() == 2 => vec![item("", FILES, "")],
         "unterwegs" if prev.len() == 1 => {
-            let off = trs!("aus", "off");
-            if off.starts_with(&cur.to_lowercase()) && !cur.is_empty() {
-                vec![described("", off, trs!("abschalten", "turn off"))]
-            } else {
+            let words = [
+                (trs!("aus", "off"), trs!("abschalten", "turn off")),
+                (
+                    trs!("abgleichen", "sync"),
+                    trs!("jetzt mit dem Link abgleichen", "sync with the link now"),
+                ),
+            ];
+            let typed = cur.to_lowercase();
+            let hits: Vec<Item> = words
+                .iter()
+                .filter(|(w, _)| !cur.is_empty() && w.starts_with(&typed))
+                .map(|(w, what)| described("", w, what))
+                .collect();
+            if hits.is_empty() {
                 vec![item("", FILES, "")]
+            } else {
+                hits
             }
         }
         "ändern" | "aendern" | "bearbeiten" if prev.len() == 1 => nrs(&|_| true),

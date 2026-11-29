@@ -43,6 +43,8 @@ impl Sandbox {
             .env("FOCUS_SPRACHE", "de")
             .env("FOCUS_EINSTELLUNGEN", self.dir.join("einstellungen"))
             .env_remove("FOCUS_UNTERWEGS")
+            // Abgleichen mit einem Link gleich im Aufruf, nicht im Hintergrund.
+            .env("FOCUS_ABGLEICH", "sofort")
             .env_remove("XDG_CONFIG_HOME")
             .env("NO_COLOR", "1")
             .env("COLUMNS", "80");
@@ -1109,4 +1111,382 @@ fn ohne_wochenende_ist_montag_am_freitag_schon_dringend() {
     let ohne = s.ok_on("2026-11-27", &[]);
     assert!(ohne.contains("DRINGEND, ABER NICHT WICHTIG"), "{ohne}");
     assert!(ohne.contains("Mama anrufen"));
+}
+
+/// Ein kleiner WebDAV-Server für die Tests, der sich wie eine Nextcloud verhält:
+/// Passwort, ETag, `If-Match` und `If-None-Match`, bei Freigaben
+/// `X-Requested-With` für alles außer GET.
+mod dav {
+    use std::collections::HashMap;
+    use std::io::{BufRead, BufReader, Read, Write};
+    use std::net::{TcpListener, TcpStream};
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Default)]
+    struct State {
+        files: HashMap<String, (String, u32)>,
+        version: u32,
+        /// Beim nächsten GET der Datei für Neues hängt „das Handy“ das hier an.
+        race: Option<String>,
+    }
+
+    pub struct Server {
+        pub url: String,
+        state: Arc<Mutex<State>>,
+    }
+
+    fn base64(s: &str) -> String {
+        const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let b = s.as_bytes();
+        let mut out = String::new();
+        for c in b.chunks(3) {
+            let n = (c[0] as u32) << 16
+                | (*c.get(1).unwrap_or(&0) as u32) << 8
+                | *c.get(2).unwrap_or(&0) as u32;
+            for i in 0..4 {
+                if i <= c.len() {
+                    out.push(T[(n >> (18 - 6 * i) & 63) as usize] as char);
+                } else {
+                    out.push('=');
+                }
+            }
+        }
+        out
+    }
+
+    impl Server {
+        /// `login`: „benutzer:passwort“, das der Server verlangt. `share`: verlangt
+        /// `X-Requested-With` wie die Freigabe-Adresse einer Nextcloud.
+        pub fn start(login: Option<&str>, share: bool) -> Server {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://{}", listener.local_addr().unwrap());
+            let state = Arc::new(Mutex::new(State::default()));
+            let shared = state.clone();
+            let auth = login.map(|l| format!("Basic {}", base64(l)));
+            std::thread::spawn(move || {
+                for stream in listener.incoming().flatten() {
+                    handle(stream, &shared, auth.as_deref(), share);
+                }
+            });
+            Server { url, state }
+        }
+
+        pub fn get(&self, path: &str) -> Option<String> {
+            self.state
+                .lock()
+                .unwrap()
+                .files
+                .get(path)
+                .map(|f| f.0.clone())
+        }
+
+        /// Wie das Handy: eine Zeile anhängen.
+        pub fn append(&self, path: &str, line: &str) {
+            let mut st = self.state.lock().unwrap();
+            st.version += 1;
+            let v = st.version;
+            let f = st.files.entry(path.to_string()).or_default();
+            f.0.push_str(line);
+            f.1 = v;
+        }
+
+        pub fn race_once(&self, line: &str) {
+            self.state.lock().unwrap().race = Some(line.to_string());
+        }
+    }
+
+    fn handle(stream: TcpStream, state: &Mutex<State>, auth: Option<&str>, share: bool) {
+        let mut reader = BufReader::new(stream.try_clone().unwrap());
+        let mut first = String::new();
+        reader.read_line(&mut first).unwrap();
+        let mut parts = first.split_whitespace();
+        let method = parts.next().unwrap_or("").to_string();
+        let path = parts.next().unwrap_or("").to_string();
+        let mut headers = HashMap::new();
+        loop {
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            let line = line.trim_end();
+            if line.is_empty() {
+                break;
+            }
+            if let Some((k, v)) = line.split_once(':') {
+                headers.insert(k.trim().to_lowercase(), v.trim().to_string());
+            }
+        }
+        let mut out = stream;
+        if headers
+            .get("expect")
+            .is_some_and(|e| e.eq_ignore_ascii_case("100-continue"))
+        {
+            out.write_all(b"HTTP/1.1 100 Continue\r\n\r\n").unwrap();
+        }
+        let len: usize = headers
+            .get("content-length")
+            .and_then(|l| l.parse().ok())
+            .unwrap_or(0);
+        let mut body = vec![0; len];
+        reader.read_exact(&mut body).unwrap();
+        let body = String::from_utf8(body).unwrap();
+
+        let mut st = state.lock().unwrap();
+        let (code, text, etag) =
+            if auth.is_some() && headers.get("authorization").map(String::as_str) != auth {
+                (401, String::new(), None)
+            } else if method == "GET" {
+                if path.ends_with(".md")
+                    && let Some(line) = st.race.take()
+                {
+                    st.version += 1;
+                    let v = st.version;
+                    if let Some(f) = st.files.get_mut(&path) {
+                        let old = f.0.clone();
+                        f.0.push_str(&line);
+                        f.1 = v;
+                        // Geliefert wird noch der Stand davor, mit dem alten ETag.
+                        let etag = format!("\"v{}\"", v - 1);
+                        drop(st);
+                        return respond(out, 200, &old, Some(etag));
+                    }
+                }
+                match st.files.get(&path) {
+                    Some((t, v)) => (200, t.clone(), Some(format!("\"v{v}\""))),
+                    None => (404, String::new(), None),
+                }
+            } else if method == "PUT" {
+                let current = st.files.get(&path).map(|f| format!("\"v{}\"", f.1));
+                let missing_header = share && !headers.contains_key("x-requested-with");
+                let changed = headers
+                    .get("if-match")
+                    .is_some_and(|m| Some(m) != current.as_ref());
+                let exists =
+                    headers.get("if-none-match").is_some_and(|m| m == "*") && current.is_some();
+                if missing_header || changed || exists {
+                    (412, String::new(), None)
+                } else {
+                    st.version += 1;
+                    let v = st.version;
+                    st.files.insert(path.clone(), (body, v));
+                    (201, String::new(), Some(format!("\"v{v}\"")))
+                }
+            } else {
+                (405, String::new(), None)
+            };
+        drop(st);
+        respond(out, code, &text, etag);
+    }
+
+    fn respond(mut out: TcpStream, code: u16, text: &str, etag: Option<String>) {
+        let mut head = format!(
+            "HTTP/1.1 {code} X\r\nContent-Length: {}\r\nConnection: close\r\n",
+            text.len()
+        );
+        if let Some(e) = etag {
+            head.push_str(&format!("ETag: {e}\r\n"));
+        }
+        head.push_str("\r\n");
+        let _ = out.write_all(head.as_bytes());
+        let _ = out.write_all(text.as_bytes());
+    }
+}
+
+/// Mit Spieldatei und einem Link für unterwegs.
+fn with_link(s: &Sandbox, link: &str, args: &[&str]) -> String {
+    let out = s
+        .command("2026-11-26", args)
+        .env("FOCUS_DATEI", s.file())
+        .env("FOCUS_UNTERWEGS", link)
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "focus {args:?} schlug fehl:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout).unwrap()
+}
+
+const INBOX: &str = "/public.php/dav/files/AbC123/Focus-neu.md";
+const PAGE: &str = "/public.php/dav/files/AbC123/Focus.html";
+
+#[test]
+fn ein_freigabelink_bekommt_die_seite_und_bringt_neues_mit() {
+    let s = Sandbox::new("link");
+    let server = dav::Server::start(Some("anonymous:geheim"), true);
+    fs::write(s.dir.join("einstellungen"), "unterwegs-passwort = geheim\n").unwrap();
+    let link = format!("{}/s/AbC123", server.url);
+
+    let out = with_link(&s, &link, &["+", "Brot", "kaufen"]);
+    assert!(
+        !out.contains("Verbindung") && !out.contains("Passwort"),
+        "{out}"
+    );
+    let neu = server.get(INBOX).expect("Datei für Neues auf dem Server");
+    assert!(neu.ends_with("## Neu\n"), "{neu}");
+    assert!(
+        server
+            .get(PAGE)
+            .unwrap()
+            .contains("<span class=\"t\">Brot kaufen</span>")
+    );
+
+    // Am Handy angehängt. Der nächste Abgleich holt es und leert die Datei.
+    server.append(INBOX, "- Milch #haus\n");
+    with_link(&s, &link, &[]);
+    assert_eq!(server.get(INBOX).unwrap(), neu);
+    // Der Aufruf danach übernimmt es; die Seite auf dem Server zeigt es.
+    let out = with_link(&s, &link, &[]);
+    assert!(out.contains("Von unterwegs:"), "{out}");
+    assert!(out.contains("Aufgabe 2: Milch"), "{out}");
+    assert!(
+        fs::read_to_string(s.file())
+            .unwrap()
+            .contains("Milch #haus")
+    );
+    assert!(
+        server
+            .get(PAGE)
+            .unwrap()
+            .contains("<span class=\"t\">Milch</span>")
+    );
+    // Nichts doppelt.
+    with_link(&s, &link, &[]);
+    let out = with_link(&s, &link, &[]);
+    assert!(!out.contains("Von unterwegs:"), "{out}");
+    assert_eq!(
+        fs::read_to_string(s.file())
+            .unwrap()
+            .matches("Milch")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn was_das_handy_waehrend_des_abgleichs_anhaengt_geht_nicht_verloren() {
+    let s = Sandbox::new("link-gleichzeitig");
+    let server = dav::Server::start(None, true);
+    let link = format!("{}/s/AbC123", server.url);
+    with_link(&s, &link, &["+", "Brot"]);
+    server.append(INBOX, "- Milch\n");
+    // Zwischen Holen und Leeren hängt das Handy noch etwas an: Focus leert nicht.
+    server.race_once("- Eier\n");
+    with_link(&s, &link, &[]);
+    let neu = server.get(INBOX).unwrap();
+    assert!(neu.contains("- Milch") && neu.contains("- Eier"), "{neu}");
+    with_link(&s, &link, &[]);
+    let out = with_link(&s, &link, &[]);
+    assert!(out.contains("Aufgabe 2: Milch"), "{out}");
+    assert!(out.contains("Aufgabe 3: Eier"), "{out}");
+    let datei = fs::read_to_string(s.file()).unwrap();
+    assert_eq!(datei.matches("Milch").count(), 1);
+    assert_eq!(datei.matches("Eier").count(), 1);
+}
+
+#[test]
+fn ein_falsches_passwort_und_keine_verbindung_werden_gemeldet() {
+    let s = Sandbox::new("link-fehler");
+    let server = dav::Server::start(Some("anonymous:geheim"), true);
+    fs::write(s.dir.join("einstellungen"), "unterwegs-passwort = falsch\n").unwrap();
+    let link = format!("{}/s/AbC123", server.url);
+    with_link(&s, &link, &["+", "Brot"]);
+    // Der Abgleich läuft nach dem Aufruf; gemeldet wird beim nächsten.
+    let out = with_link(&s, &link, &[]);
+    assert!(out.contains("nimmt das Passwort nicht an"), "{out}");
+    assert!(server.get(PAGE).is_none());
+
+    let s = Sandbox::new("link-offline");
+    with_link(&s, "http://127.0.0.1:1/s/AbC123", &["+", "Brot"]);
+    let out = with_link(&s, "http://127.0.0.1:1/s/AbC123", &[]);
+    assert!(out.contains("Keine Verbindung zu 127.0.0.1:1"), "{out}");
+    // Die Arbeit geht trotzdem weiter.
+    assert!(fs::read_to_string(s.file()).unwrap().contains("Brot"));
+}
+
+#[test]
+fn ein_webdav_ordner_mit_benutzer_und_passwort() {
+    let s = Sandbox::new("link-webdav");
+    let server = dav::Server::start(Some("seb:app-passwort"), false);
+    fs::write(
+        s.dir.join("einstellungen"),
+        "unterwegs-benutzer = seb\nunterwegs-passwort = app-passwort\n",
+    )
+    .unwrap();
+    let link = format!("{}/remote.php/dav/files/seb/Focus/", server.url);
+    let out = with_link(&s, &link, &["+", "Brot", "kaufen"]);
+    assert!(
+        !out.contains("Verbindung") && !out.contains("Benutzer"),
+        "{out}"
+    );
+    assert!(
+        server
+            .get("/remote.php/dav/files/seb/Focus/Focus-neu.md")
+            .is_some()
+    );
+    assert!(
+        server
+            .get("/remote.php/dav/files/seb/Focus/Focus.html")
+            .unwrap()
+            .contains("Brot kaufen")
+    );
+}
+
+#[test]
+fn ein_link_wird_eingerichtet_abgeglichen_und_abgeschaltet() {
+    let s = Sandbox::new("link-befehl");
+    fs::create_dir_all(s.dir.join("home").join("Documents")).unwrap();
+    let server = dav::Server::start(None, true);
+    s.ok_at_home(&["+", "Brot", "kaufen"]);
+    let link = format!("{}/s/AbC123", server.url);
+    let out = s.ok_at_home(&["unterwegs", &link]);
+    assert!(out.contains("Focus gleicht fürs Handy jetzt mit"), "{out}");
+    assert!(
+        out.contains(&format!("Ansehen:  {}{PAGE}", server.url)),
+        "{out}"
+    );
+    assert!(
+        out.contains(&format!("Neues:    {}{INBOX}", server.url)),
+        "{out}"
+    );
+    let einstellungen = fs::read_to_string(s.dir.join("einstellungen")).unwrap();
+    assert!(einstellungen.contains(&format!("unterwegs = {link}/Focus-neu.md")));
+    assert!(server.get(INBOX).is_some());
+    assert!(server.get(PAGE).unwrap().contains("Brot kaufen"));
+
+    assert!(
+        s.ok_at_home(&["unterwegs"])
+            .contains("Fürs Handy gleicht Focus mit")
+    );
+    assert!(
+        s.ok_at_home(&["hilfe"])
+            .contains(&format!("Fürs Handy: {link}"))
+    );
+    server.append(INBOX, "- Milch\n");
+    // Sofort abgleichen übernimmt gleich im selben Aufruf.
+    let out = s.ok_at_home(&["unterwegs", "abgleichen"]);
+    assert!(out.contains("Abgeglichen mit"), "{out}");
+    assert!(out.contains("Aufgabe 2: Milch"), "{out}");
+
+    let out = s.ok_at_home(&["unterwegs", "aus"]);
+    assert!(
+        out.contains("Focus schreibt nichts mehr fürs Handy"),
+        "{out}"
+    );
+    assert!(!s.dir.join("einstellungen").exists());
+    assert!(!s.dir.join("unterwegs").exists());
+}
+
+#[test]
+fn ein_link_mit_falschem_passwort_wird_nicht_gespeichert() {
+    let s = Sandbox::new("link-abgelehnt");
+    fs::create_dir_all(s.dir.join("home").join("Documents")).unwrap();
+    let server = dav::Server::start(Some("anonymous:geheim"), true);
+    let out = s.run_at_home(&["unterwegs", &format!("{}/s/AbC123", server.url)]);
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("nimmt das Passwort nicht an"));
+    assert!(
+        !fs::read_to_string(s.dir.join("einstellungen"))
+            .unwrap_or_default()
+            .contains("unterwegs")
+    );
 }

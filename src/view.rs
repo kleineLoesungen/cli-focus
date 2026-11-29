@@ -1376,7 +1376,7 @@ pub fn archive(store: &Store) -> String {
 }
 
 /// `focus hilfe`
-pub fn help(path: &Path, away: Option<&Path>) -> String {
+pub fn help(path: &Path, away: Option<&str>) -> String {
     let de: &[(&str, &str)] = &[
         ("focus", "zeigt, was heute dran ist"),
         (
@@ -1444,8 +1444,8 @@ pub fn help(path: &Path, away: Option<&Path>) -> String {
             "legt deine Aufgabendatei an einen anderen Ort",
         ),
         (
-            "focus unterwegs ordner",
-            "Seite und Datei für Neues fürs Handy dorthin (aus: abschalten)",
+            "focus unterwegs ordner|link",
+            "Seite und Datei für Neues fürs Handy, auch als Link (aus: abschalten)",
         ),
         (
             "focus einrichten",
@@ -1519,8 +1519,8 @@ pub fn help(path: &Path, away: Option<&Path>) -> String {
             "moves your task file somewhere else",
         ),
         (
-            "focus mobile folder",
-            "page and file for new things for your phone there (off: turn off)",
+            "focus mobile folder|link",
+            "page and file for new things for your phone, also via a link (off: turn off)",
         ),
         (
             "focus setup",
@@ -1585,11 +1585,7 @@ pub fn help(path: &Path, away: Option<&Path>) -> String {
     if let Some(a) = away {
         out.push_str(&format!(
             " {}\n",
-            term::dim(&tr!(
-                "Fürs Handy: {}",
-                "For your phone: {}",
-                a.parent().unwrap_or(std::path::Path::new(".")).display()
-            ))
+            term::dim(&tr!("Fürs Handy: {}", "For your phone: {}", a))
         ));
     }
     out

@@ -18,6 +18,7 @@ use std::process::Command;
 
 use chrono::{Datelike, NaiveDate};
 
+use crate::link::{self, Link, Login};
 use crate::store::{Status, Store, Task};
 use crate::{config, date, i18n, ops, store, tags, term, tr, trs};
 
@@ -53,22 +54,51 @@ fn stand() -> &'static str {
 }
 const STANDS: [&str; 2] = ["Stand: ", "As of: "];
 
-/// Wo die Unterwegs-Datei liegt, oder `None`, wenn es keine gibt.
+/// Was für unterwegs eingestellt ist, so wie es dasteht: ein Ort oder ein Link.
 ///
-/// `FOCUS_UNTERWEGS` geht vor (leer oder „aus“: keine). Mit einer Spieldatei in
+/// `FOCUS_UNTERWEGS` geht vor (leer oder „aus“: nichts). Mit einer Spieldatei in
 /// `FOCUS_DATEI` gilt die Einstellung nicht: Sonst stünde Spielzeug am Handy.
-pub fn path() -> Option<PathBuf> {
+fn configured() -> Option<String> {
     if let Some(v) = std::env::var_os("FOCUS_UNTERWEGS") {
-        let s = v.to_string_lossy();
-        if s.trim().is_empty() || i18n::word(s.trim()) == "aus" {
+        let s = v.to_string_lossy().trim().to_string();
+        if s.is_empty() || i18n::word(&s) == "aus" {
             return None;
         }
-        return Some(file_in(config::expand(s.trim())));
+        return Some(s);
     }
     if store::play_file().is_some() {
         return None;
     }
-    config::get(config::AWAY_KEY).map(file_in)
+    config::get_str(config::AWAY_KEY)
+}
+
+/// Wo die Datei für Neues liegt, oder `None`, wenn Focus nichts fürs Handy
+/// schreibt. Bei einem Link ist es die lokale Kopie, die der Abgleich mit dem
+/// Server austauscht.
+pub fn path() -> Option<PathBuf> {
+    let v = configured()?;
+    Some(match Link::parse(&v) {
+        Some(l) => link::local_inbox(&l),
+        None => file_in(config::expand(&v)),
+    })
+}
+
+/// Der Link, wenn unterwegs über einen Link läuft.
+pub fn link() -> Option<Link> {
+    configured().and_then(|v| Link::parse(&v))
+}
+
+/// Für Anzeigen: der Ordner oder der Link.
+pub fn shown() -> Option<String> {
+    let v = configured()?;
+    Some(match Link::parse(&v) {
+        Some(l) => l.shown().to_string(),
+        None => file_in(config::expand(&v))
+            .parent()
+            .unwrap_or(Path::new("."))
+            .display()
+            .to_string(),
+    })
 }
 
 /// Ein Ordner bekommt den üblichen Dateinamen, eine `.md`-Datei bleibt, wie sie ist.
@@ -212,7 +242,7 @@ fn still_in_cloud(path: &Path) -> bool {
 
 /// Die nicht leeren Zeilen unter „## Neu“, bis zur nächsten Überschrift oder zum
 /// Ende der Datei. Der Hinweis darüber zählt nicht.
-fn new_lines(text: &str) -> Vec<String> {
+pub(crate) fn new_lines(text: &str) -> Vec<String> {
     let mut inside = false;
     let mut out = Vec::new();
     for line in text.lines() {
@@ -635,24 +665,11 @@ pub fn command(args: &[String]) -> Result<String, String> {
     let arg = args.join(" ");
     let arg = arg.trim();
     if arg.is_empty() {
-        return Ok(match path() {
-            Some(p) => format!(
-                "{}\n {}",
-                places(&p),
-                term::dim(trs!(
-                    "Anderer Ort: focus unterwegs <ordner> · abschalten: focus unterwegs aus",
-                    "Somewhere else: focus mobile <folder> · turn off: focus mobile off"
-                ))
-            ),
-            None => tr!(
-                " Focus schreibt noch nichts fürs Handy.\n {}",
-                " Focus doesn't write anything for your phone yet.\n {}",
-                term::dim(trs!(
-                    "Einschalten: focus unterwegs <ordner>, ein Ordner, den auch dein Handy sieht",
-                    "Turn on: focus mobile <folder>, a folder your phone can see too"
-                ))
-            ),
-        });
+        return Ok(status());
+    }
+    // Abgeglichen hat main schon vor dem Laden, damit das Geholte gleich übernommen wird.
+    if i18n::word(arg) == "abgleichen" {
+        return Ok(String::new());
     }
     if std::env::var_os("FOCUS_UNTERWEGS").is_some() {
         return Err(tr!(
@@ -668,14 +685,19 @@ pub fn command(args: &[String]) -> Result<String, String> {
         ));
     }
     if i18n::word(arg) == "aus" {
-        let before = path();
+        let before = shown();
+        let had_link = link().is_some();
         config::set(config::AWAY_KEY, None)?;
+        if had_link {
+            link::unsave()?;
+            link::forget();
+        }
         return Ok(match before {
-            Some(p) => tr!(
+            Some(place) => tr!(
                 " {} Focus schreibt nichts mehr fürs Handy. Die letzten Dateien bleiben in {}",
                 " {} Focus no longer writes anything for your phone. The last files stay in {}",
                 term::green("✓"),
-                p.parent().unwrap_or(Path::new(".")).display()
+                place
             ),
             None => tr!(
                 " Focus hat nichts fürs Handy geschrieben.",
@@ -683,13 +705,21 @@ pub fn command(args: &[String]) -> Result<String, String> {
             ),
         });
     }
+    if let Some(l) = Link::parse(arg) {
+        return set_link(&l);
+    }
     let target = file_in(config::typed_path(arg).ok_or_else(|| {
         tr!(
             "Wohin? Zum Beispiel: focus unterwegs ~/Dropbox/Focus",
             "Where to? For example: focus mobile ~/Dropbox/Focus"
         )
     })?);
+    let had_link = link().is_some();
     set(&target)?;
+    if had_link {
+        link::unsave()?;
+        link::forget();
+    }
     let mut msg = tr!(
         " {} Focus schreibt jetzt fürs Handy nach {}\n{}\n   {}",
         " {} Focus now writes for your phone to {}\n{}\n   {}",
@@ -703,6 +733,128 @@ pub fn command(args: &[String]) -> Result<String, String> {
     );
     msg.push_str(&format!("\n   {}", term::dim(sync_hint())));
     Ok(msg)
+}
+
+/// `focus unterwegs`: wo die Dateien liegen, bei einem Link auch, ob der letzte
+/// Abgleich geklappt hat.
+fn status() -> String {
+    let hint = term::dim(trs!(
+        "Anderer Ort: focus unterwegs <ordner> oder <link> · abschalten: focus unterwegs aus",
+        "Somewhere else: focus mobile <folder> or <link> · turn off: focus mobile off"
+    ));
+    match path() {
+        Some(p) => format!("{}\n {hint}", describe(&p)),
+        None => tr!(
+            " Focus schreibt noch nichts fürs Handy.\n {}",
+            " Focus doesn't write anything for your phone yet.\n {}",
+            term::dim(trs!(
+                "Einschalten: focus unterwegs <ordner>, ein Ordner, den auch dein Handy sieht, oder ein Nextcloud- oder WebDAV-Link",
+                "Turn on: focus mobile <folder>, a folder your phone can see too, or a Nextcloud or WebDAV link"
+            ))
+        ),
+    }
+}
+
+/// Wohin Focus fürs Handy schreibt, mit beiden Dateien; bei einem Link auch, ob
+/// der letzte Abgleich geklappt hat.
+pub fn describe(inbox: &Path) -> String {
+    if let Some(l) = link() {
+        let state = match link::last_error() {
+            Some(e) => term::yellow(&tr!(
+                " Der letzte Abgleich ging schief: {e}",
+                " The last sync failed: {e}"
+            )),
+            None => term::dim(trs!(
+                " Focus gleicht nach jedem Aufruf im Hintergrund ab; sofort: focus unterwegs abgleichen",
+                " Focus syncs in the background after every call; right now: focus mobile sync"
+            )),
+        };
+        return tr!(
+            " Fürs Handy gleicht Focus mit {} ab:\n{}\n{state}",
+            " For your phone, Focus syncs with {}:\n{}\n{state}",
+            l.shown(),
+            link::places(&l)
+        );
+    }
+    tr!(
+        " Fürs Handy schreibt Focus nach {}:\n{}",
+        " For your phone, Focus writes to {}:\n{}",
+        inbox.parent().unwrap_or(Path::new(".")).display(),
+        places(inbox)
+    )
+}
+
+/// `focus unterwegs <link>`: Zugangsdaten erfragen, prüfen, erst dann speichern.
+fn set_link(l: &Link) -> Result<String, String> {
+    let login = link::ask_login(l)?;
+    link::check(l, &login)?;
+    link::save(l, &login)?;
+    link::reset();
+    let mut msg = tr!(
+        " {} Focus gleicht fürs Handy jetzt mit {} ab\n{}\n   {}",
+        " {} Focus now syncs with {} for your phone\n{}\n   {}",
+        term::green("✓"),
+        l.shown(),
+        link::places(l),
+        term::dim(trs!(
+            "Am Handy: die Seite abrufen und eine Zeile an die Datei für Neues anhängen, etwa per Kurzbefehl. Focus gleicht nach jedem Aufruf im Hintergrund ab.",
+            "On your phone: get the page and add a line to the file for new things, for example with a shortcut. Focus syncs in the background after every call."
+        ))
+    );
+    if login.password.is_some() {
+        msg.push_str(&format!(
+            "\n   {}",
+            term::dim(&tr!(
+                "Das Passwort steht in {}, nur für dich lesbar.",
+                "The password is in {}, readable only by you.",
+                config::path().display()
+            ))
+        ));
+    }
+    Ok(msg)
+}
+
+/// Vor dem Laden, für `focus unterwegs abgleichen`: gleich abgleichen und sagen, was kam.
+pub fn sync_now() -> String {
+    let Some(l) = link() else {
+        return tr!(
+            " Abgleichen gibt es nur mit einem Link. Einrichten: focus unterwegs <link>",
+            " Syncing only exists with a link. Set one up: focus mobile <link>"
+        );
+    };
+    match link::sync(&l, &Login::configured()) {
+        Ok(r) if r.skipped => format!(
+            " {}",
+            term::dim(trs!(
+                "Ein Abgleich läuft gerade schon.",
+                "A sync is already running."
+            ))
+        ),
+        Ok(r) => {
+            link::clear_error();
+            let mut msg = tr!(
+                " {} Abgeglichen mit {}",
+                " {} Synced with {}",
+                term::green("✓"),
+                l.shown()
+            );
+            if r.uploaded {
+                msg.push_str(trs!(", Seite hochgeladen", ", page uploaded"));
+            }
+            msg
+        }
+        Err(e) => {
+            link::set_error(&e);
+            format!(" {}", term::yellow(&e))
+        }
+    }
+}
+
+/// Nach dem Schreiben: Läuft unterwegs über einen Link, gleicht Focus im Hintergrund ab.
+pub fn sync_later() {
+    if link().is_some() {
+        link::sync_later();
+    }
 }
 
 /// Die beiden Dateien fürs Handy, je eine Zeile.
