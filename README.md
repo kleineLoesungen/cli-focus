@@ -185,7 +185,9 @@ focus archive
 
 `focus restore 2` brings the task back, onto today if it was there. Done and
 dropped tasks keep their number while they're in the archive, and are **gone
-for good after 14 days**.
+for good after 14 days**. Sooner if you like: `focus archive delete 2` deletes
+task 2 for good, `focus archive clear` asks once more and then deletes
+everything. Their notes go with them, and `focus restore` can't bring them back.
 
 ### Where am I stuck in a topic?
 
@@ -364,6 +366,11 @@ key per task:
 For delegated tasks there's also `[f] follow up` (puts "Follow up with Tom: …"
 on today) and `[m] back to me`.
 
+At the end comes the archive, if there's anything in it: Focus lists what's
+done and dropped and asks `Delete for good? [a] all · [o] one by one · Enter
+keeps all`. `[a]` asks once more before deleting everything; `[o]` goes through
+them one by one with `[d] delete`, Enter keeps it, `q` stops.
+
 ---
 
 ## All commands
@@ -377,6 +384,7 @@ on today) and `[m] back to me`.
 | `focus 4` · `note 4 …` · `note 4.2 …` · `open 4` | a task with its notes · add a note · change one · open a link |
 | `focus drop 4` | get rid of it (14 days in the archive) |
 | `focus archive` · `focus restore 4` | see what's done · bring it back |
+| `focus archive delete 4` · `archive clear` | delete one · everything, for good |
 | `focus now` | just one task, with a clock |
 | `focus all` | the four quadrants |
 | `focus #work` · `focus topics` | one topic · all topics |

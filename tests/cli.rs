@@ -1502,3 +1502,39 @@ fn ein_link_mit_falschem_passwort_wird_nicht_gespeichert() {
             .contains("unterwegs")
     );
 }
+
+#[test]
+fn aus_dem_archiv_wird_endgueltig_geloescht() {
+    let s = Sandbox::new("archiv-loeschen");
+    s.ok(&["+", "Brot", "kaufen"]);
+    s.ok(&["+", "Steuer", "#arbeit"]);
+    s.ok(&["+", "Keller"]);
+    s.ok(&["notiz", "1", "beim Bäcker"]);
+    s.ok(&["fertig", "1"]);
+    s.ok(&["streichen", "2"]);
+
+    let out = s.ok(&["archiv", "löschen", "1"]);
+    assert!(out.contains("Endgültig gelöscht: Brot kaufen"), "{out}");
+    let datei = fs::read_to_string(s.file()).unwrap();
+    assert!(!datei.contains("Brot kaufen") && !datei.contains("beim Bäcker"));
+    assert!(
+        s.fails(&["zurück", "1"])
+            .contains("Im Archiv gibt es keine Aufgabe 1")
+    );
+    // Offenes lässt sich so nicht löschen.
+    assert!(
+        s.fails(&["archiv", "löschen", "3"])
+            .contains("Im Archiv gibt es keine Aufgabe 3")
+    );
+
+    // Alles auf einmal nur mit Rückfrage im Terminal.
+    let err = s.fails(&["archiv", "leeren"]);
+    assert!(err.contains("nur im Terminal"), "{err}");
+    assert!(s.ok(&["archiv"]).contains("Steuer"));
+
+    // Auf Englisch heißen die Wörter anders.
+    let out = s.ok_lang("en", &["archive", "delete", "2"]);
+    assert!(out.contains("Deleted for good: Steuer"), "{out}");
+    assert!(s.ok(&["archiv"]).contains("Im Archiv ist nichts."));
+    assert!(s.ok(&["alles"]).contains("Keller"));
+}

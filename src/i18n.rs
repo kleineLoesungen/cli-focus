@@ -162,6 +162,8 @@ const WORDS: &[(&str, &str)] = &[
     ("sync", "abgleichen"),
     ("delete", "löschen"),
     ("remove", "löschen"),
+    ("clear", "leeren"),
+    ("empty", "leeren"),
     ("instead", "statt"),
     ("no", "ohne"),
     ("without", "ohne"),
