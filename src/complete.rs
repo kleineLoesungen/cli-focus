@@ -59,7 +59,7 @@ const COMMANDS_EN: &[(&str, &str, &str)] = &[
     (
         "File and setup",
         "mobile",
-        "state for your phone, with “New”",
+        "a page for your phone, a file for new tasks",
     ),
     ("File and setup", "setup", "language, shortcut and Tab key"),
     ("File and setup", "web", "Focus in a browser tab"),
@@ -99,7 +99,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     (
         "Datei und Einrichtung",
         "unterwegs",
-        "Stand fürs Handy, mit „Neu“",
+        "Seite fürs Handy, Datei für Neues",
     ),
     (
         "Datei und Einrichtung",

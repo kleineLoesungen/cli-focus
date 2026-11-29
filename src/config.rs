@@ -1,10 +1,11 @@
-//! Die Einstellungen: wo die Aufgabendatei liegt und wo die Unterwegs-Datei.
+//! Die Einstellungen: wo die Aufgabendatei liegt und wo die Datei für Neues von
+//! unterwegs (die Seite `Focus.html` liegt daneben).
 //!
 //! Eine kleine Textdatei, `~/.config/focus/einstellungen`, eine Zeile je Wert:
 //!
 //! ```text
 //! datei = ~/Dokumente/Focus.md
-//! unterwegs = ~/Library/Mobile Documents/com~apple~CloudDocs/Focus/Focus-unterwegs.md
+//! unterwegs = ~/Library/Mobile Documents/com~apple~CloudDocs/Focus/Focus-neu.md
 //! ```
 //!
 //! Sie steht nicht in der Aufgabendatei selbst: Focus muss den Ort kennen, bevor

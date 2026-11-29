@@ -92,8 +92,14 @@ impl Sandbox {
         String::from_utf8(out.stdout).unwrap()
     }
 
+    /// Die Datei für Neues von unterwegs.
     fn away(&self) -> PathBuf {
-        self.dir.join("icloud").join("Focus-unterwegs.md")
+        self.dir.join("icloud").join("Focus-neu.md")
+    }
+
+    /// Die Seite zum Ansehen am Handy, neben der Datei für Neues.
+    fn page(&self) -> PathBuf {
+        self.dir.join("icloud").join("Focus.html")
     }
 
     /// Mit Spieldatei und ausdrücklich gesetzter Unterwegs-Datei.
@@ -358,23 +364,31 @@ fn unterwegs_aufgeschriebenes_wird_abgeholt_und_der_stand_geschrieben() {
     s.ok_away(&["+", "Vertrag", "prüfen", "@tom", "#arbeit"]);
     s.ok_away(&["abgeben", "2", "@tom"]);
 
-    let stand = fs::read_to_string(s.away()).unwrap();
-    assert!(stand.contains("Stand: Donnerstag 26.11., "));
-    assert!(stand.contains("## Neu\n"));
-    // Mit Datum statt „morgen“: Am Handy liest man es vielleicht später.
-    assert!(stand.contains("- 1 Präsentation vorbereiten · Arbeit · fällig Freitag 27.11."));
-    assert!(stand.contains("- 2 Vertrag prüfen @tom · bei Tom seit 26.11."));
-
-    // „Neu“ steht ganz unten, damit Angehängtes von selbst dort landet.
+    // Die Seite zum Ansehen, mit Datum statt „morgen“: Am Handy liest man sie
+    // vielleicht später.
+    let seite = fs::read_to_string(s.page()).unwrap();
+    assert!(seite.starts_with("<!doctype html>"));
+    assert!(seite.contains("<p class=\"stand\">Stand: Donnerstag 26.11., "));
+    assert!(seite.contains(
+        "<span class=\"nr\">1</span><div><span class=\"t\">Präsentation vorbereiten</span><span class=\"meta\">Arbeit · <span class=\"yellow\">fällig Freitag 27.11.</span></span>"
+    ), "{seite}");
+    assert!(seite.contains("<span class=\"t\">Vertrag prüfen <span class=\"cyan\">@tom</span></span><span class=\"meta\">bei Tom seit 26.11.</span>"));
+    assert!(seite.find("Warte auf").unwrap() > seite.find("Bald fällig").unwrap());
     assert!(
-        stand.ends_with("## Neu\n"),
-        "„Neu“ gehört ans Ende:\n{stand}"
+        !seite.contains("<script"),
+        "ohne Skript, damit auch eine Vorschau sie zeigt"
     );
-    assert!(stand.find("## Warte auf").unwrap() < stand.find("## Neu").unwrap());
 
-    // Am Handy: zwei Zeilen unter „Neu“, eine davon ohne Strich, und ein leerer
-    // Strich – angehängt, wie es ein Kurzbefehl täte.
-    let mut vom_handy = stand.clone();
+    // Die Datei für Neues hat nur „Neu“, ganz unten, damit Angehängtes von selbst
+    // dort landet.
+    let neu = fs::read_to_string(s.away()).unwrap();
+    assert!(neu.ends_with("## Neu\n"), "„Neu“ gehört ans Ende:\n{neu}");
+    assert!(!neu.contains("Präsentation"));
+    assert!(neu.contains("Focus.html"));
+
+    // Am Handy: zwei Zeilen, eine davon ohne Strich, und ein leerer Strich –
+    // angehängt, wie es ein Kurzbefehl täte.
+    let mut vom_handy = neu.clone();
     vom_handy.push_str("- Trikots bestellen #verein Samstag\nIdee für den Talentpfad\n-\n");
     fs::write(s.away(), vom_handy).unwrap();
 
@@ -389,12 +403,13 @@ fn unterwegs_aufgeschriebenes_wird_abgeholt_und_der_stand_geschrieben() {
     assert!(datei.contains("Trikots bestellen #verein"));
     assert!(datei.contains("Idee für den Talentpfad"));
 
-    let stand = fs::read_to_string(s.away()).unwrap();
-    assert!(
-        stand.ends_with("## Neu\n"),
-        "„Neu“ sollte leer sein:\n{stand}"
+    assert_eq!(
+        fs::read_to_string(s.away()).unwrap(),
+        neu,
+        "„Neu“ sollte wieder leer sein"
     );
-    assert!(stand.contains("- 3 Trikots bestellen · Verein · fällig Samstag 28.11."));
+    let seite = fs::read_to_string(s.page()).unwrap();
+    assert!(seite.contains("<span class=\"t\">Trikots bestellen</span><span class=\"meta\">Verein · <span class=\"yellow\">fällig Samstag 28.11.</span>"), "{seite}");
 
     // Ein zweiter Aufruf legt nichts doppelt an.
     let out = s.ok_away(&[]);
@@ -408,27 +423,29 @@ fn ohne_aenderung_bleibt_die_unterwegs_datei_unberuehrt() {
     fs::create_dir_all(s.dir.join("icloud")).unwrap();
     s.ok_away(&["+", "Brot", "kaufen"]);
     // Eine andere Uhrzeit allein ist kein Grund zum Schreiben.
-    let alt: String = fs::read_to_string(s.away())
+    let alt: String = fs::read_to_string(s.page())
         .unwrap()
         .lines()
         .map(|l| {
-            if l.starts_with("Stand: ") {
-                "Stand: Donnerstag 26.11., 00:00".to_string()
+            if l.starts_with("<p class=\"stand\">") {
+                "<p class=\"stand\">Stand: Donnerstag 26.11., 00:00</p>".to_string()
             } else {
                 l.to_string()
             }
         })
         .map(|l| l + "\n")
         .collect();
-    fs::write(s.away(), &alt).unwrap();
+    fs::write(s.page(), &alt).unwrap();
+    let neu = fs::read_to_string(s.away()).unwrap();
     s.ok_away(&["alles"]);
-    assert_eq!(fs::read_to_string(s.away()).unwrap(), alt);
+    assert_eq!(fs::read_to_string(s.page()).unwrap(), alt);
+    assert_eq!(fs::read_to_string(s.away()).unwrap(), neu);
 }
 
 #[test]
 fn eine_spieldatei_schreibt_nie_in_die_echte_unterwegs_datei() {
     let s = Sandbox::new("unterwegs-spiel");
-    let echt = s.dir.join("echt").join("Focus-unterwegs.md");
+    let echt = s.dir.join("echt").join("Focus-neu.md");
     fs::write(
         s.dir.join("einstellungen"),
         format!("unterwegs = {}\n", echt.display()),
@@ -443,7 +460,7 @@ fn eine_spieldatei_schreibt_nie_in_die_echte_unterwegs_datei() {
 fn ein_verschwundener_ordner_wird_gemeldet_statt_angelegt() {
     let s = Sandbox::new("unterwegs-weg");
     let out = s.ok_away(&["+", "Brot"]);
-    assert!(out.contains("Den Ordner für die Unterwegs-Datei gibt es nicht mehr"));
+    assert!(out.contains("Den Ordner für unterwegs gibt es nicht mehr"));
     assert!(!s.dir.join("icloud").exists());
 }
 
@@ -452,10 +469,11 @@ fn eine_nicht_geladene_icloud_datei_wird_nicht_ueberschrieben() {
     let s = Sandbox::new("unterwegs-icloud");
     let dir = s.dir.join("icloud");
     fs::create_dir_all(&dir).unwrap();
-    fs::write(dir.join(".Focus-unterwegs.md.icloud"), "Platzhalter").unwrap();
+    fs::write(dir.join(".Focus-neu.md.icloud"), "Platzhalter").unwrap();
     let out = s.ok_away(&["+", "Brot"]);
     assert!(out.contains("noch nicht aus iCloud geladen"));
     assert!(!s.away().exists());
+    assert!(!s.page().exists());
 }
 
 #[test]
@@ -465,31 +483,35 @@ fn die_unterwegs_datei_wird_eingeschaltet_und_abgeschaltet() {
     s.ok_at_home(&["+", "Brot", "kaufen"]);
     let ordner = s.dir.join("home").join("iCloud").join("Focus");
     let out = s.ok_at_home(&["unterwegs", ordner.to_str().unwrap()]);
-    assert!(out.contains("Focus schreibt den Stand jetzt nach"));
-    let datei = ordner.join("Focus-unterwegs.md");
     assert!(
-        fs::read_to_string(&datei)
+        out.contains("Focus schreibt jetzt fürs Handy nach"),
+        "{out}"
+    );
+    assert!(out.contains("Focus.html"), "{out}");
+    assert!(out.contains("Focus-neu.md"), "{out}");
+    assert!(
+        fs::read_to_string(ordner.join("Focus.html"))
             .unwrap()
-            .contains("- 1 Brot kaufen")
+            .contains("<span class=\"t\">Brot kaufen</span>")
+    );
+    assert!(
+        fs::read_to_string(ordner.join("Focus-neu.md"))
+            .unwrap()
+            .ends_with("## Neu\n")
     );
     let einstellungen = fs::read_to_string(s.dir.join("einstellungen")).unwrap();
-    assert!(einstellungen.contains("unterwegs = ~/iCloud/Focus/Focus-unterwegs.md"));
+    assert!(einstellungen.contains("unterwegs = ~/iCloud/Focus/Focus-neu.md"));
 
-    assert!(
-        s.ok_at_home(&["unterwegs"])
-            .contains("Die Unterwegs-Datei liegt in")
-    );
-    assert!(
-        s.ok_at_home(&["hilfe"])
-            .contains("Die Unterwegs-Datei liegt in")
-    );
+    let out = s.ok_at_home(&["unterwegs"]);
+    assert!(out.contains("Ansehen:") && out.contains("Neues:"), "{out}");
+    assert!(s.ok_at_home(&["hilfe"]).contains("Fürs Handy:"));
 
     let out = s.ok_at_home(&["unterwegs", "aus"]);
-    assert!(out.contains("Focus schreibt keine Unterwegs-Datei mehr"));
+    assert!(out.contains("Focus schreibt nichts mehr fürs Handy"));
     assert!(!s.dir.join("einstellungen").exists());
     assert!(
         s.ok_at_home(&["unterwegs"])
-            .contains("Es gibt noch keine Unterwegs-Datei")
+            .contains("Focus schreibt noch nichts fürs Handy")
     );
 }
 
@@ -560,28 +582,6 @@ fn mit_spieldatei_wird_nichts_verschoben() {
     let s = Sandbox::new("verschieben-spiel");
     let err = s.fails(&["datei", "verschieben", "/tmp/irgendwo"]);
     assert!(err.contains("Spieldatei"));
-}
-
-#[test]
-fn eine_unterwegs_datei_mit_neu_oben_wird_sauber_uebernommen() {
-    // So sah die Datei vor „Neu am Ende“ aus: Nur „Neu“ zählt, nicht „Heute“.
-    let s = Sandbox::new("unterwegs-alt");
-    fs::create_dir_all(s.dir.join("icloud")).unwrap();
-    s.ok_away(&["+", "Brot", "kaufen", "heute"]);
-    fs::write(
-        s.away(),
-        "# Focus unterwegs\n\nStand: Donnerstag 26.11., 06:10\n\n## Neu\n\n- Milch\n\n## Heute · Donnerstag 26.11.\n- 1 Brot kaufen\n",
-    )
-    .unwrap();
-    let out = s.ok_away(&[]);
-    assert!(out.contains("Aufgabe 2: Milch"));
-    assert!(
-        !out.contains("Aufgabe 3"),
-        "aus „Heute“ darf nichts übernommen werden:\n{out}"
-    );
-    let stand = fs::read_to_string(s.away()).unwrap();
-    assert!(stand.ends_with("## Neu\n"));
-    assert_eq!(stand.matches("## Neu").count(), 1);
 }
 
 #[test]
@@ -822,12 +822,16 @@ fn notizen_stehen_in_der_unterwegs_datei() {
     s.ok_away(&["+", "Bericht", "#arbeit"]);
     s.ok_away(&["notiz", "1", "Gliederung", "im", "Wiki"]);
     s.ok_away(&["notiz", "#arbeit", "Wiki:", "https://wiki.example.org"]);
-    let stand = fs::read_to_string(s.away()).unwrap();
+    let seite = fs::read_to_string(s.page()).unwrap();
     assert!(
-        stand.contains("- 1 Bericht\n  Gliederung im Wiki\n"),
-        "{stand}"
+        seite.contains(
+            "<span class=\"t\">Bericht</span><span class=\"note\">Gliederung im Wiki</span>"
+        ),
+        "{seite}"
     );
-    assert!(stand.contains("### Arbeit · wichtig\nWiki: https://wiki.example.org\n"));
+    assert!(seite.contains(
+        "<h3>Arbeit <span class=\"yellow\">· wichtig</span></h3>\n<p class=\"topic-note\">Wiki: <a href=\"https://wiki.example.org\">https://wiki.example.org</a></p>"
+    ), "{seite}");
 }
 
 #[test]
@@ -1007,14 +1011,17 @@ fn die_englische_unterwegs_datei_hat_new_am_ende() {
         String::from_utf8(out.stdout).unwrap()
     };
     run(&["+", "report", "#work"]);
-    let file = s.dir.join("icloud").join("Focus-mobile.md");
-    let stand = fs::read_to_string(&file).unwrap();
+    let seite = fs::read_to_string(s.page()).unwrap();
+    assert!(seite.contains("<html lang=\"en\">"));
     assert!(
-        stand.starts_with("# Focus mobile\n\nAs of: Thursday, Nov 26, "),
-        "{stand}"
+        seite.contains("<p class=\"stand\">As of: Thursday, Nov 26, "),
+        "{seite}"
     );
-    assert!(stand.ends_with("## New\n"));
-    fs::write(&file, stand + "order jerseys #club friday\n").unwrap();
+    let file = s.dir.join("icloud").join("Focus-new.md");
+    let neu = fs::read_to_string(&file).unwrap();
+    assert!(neu.starts_with("# Focus · new\n"), "{neu}");
+    assert!(neu.ends_with("## New\n"));
+    fs::write(&file, neu + "order jerseys #club friday\n").unwrap();
     let out = run(&[]);
     assert!(out.contains("From your phone:"), "{out}");
     assert!(out.contains("Task 2: order jerseys · #club"));

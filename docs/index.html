@@ -125,6 +125,7 @@ h2 { font-size: clamp(26px, 3.2vw, 36px); letter-spacing: -.015em; margin: 0 0 1
 
 .shot { margin: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); background: var(--card); }
 .shot img { display: block; width: 100%; height: auto; }
+.shot.phone { width: 100%; max-width: 300px; justify-self: center; border-radius: 28px; }
 
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .fact { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
@@ -436,6 +437,19 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
       <figure class="shot" data-l="en"><picture><source srcset="img/web-en-dark.png" media="(prefers-color-scheme: dark)"><img src="img/web-en-light.png" width="1100" height="680" alt="Focus in a browser tab: today's list on top, below it the topic #work" loading="lazy"></picture></figure>
       <figure class="shot" data-l="de"><picture><source srcset="img/web-de-dark.png" media="(prefers-color-scheme: dark)"><img src="img/web-de-light.png" width="1100" height="680" alt="Focus im Browser-Tab: oben die Liste für heute, darunter das Thema #arbeit" loading="lazy"></picture></figure>
     </div>
+
+    <div class="case">
+      <div class="text">
+        <h3><span data-l="en">On your phone</span><span data-l="de">Auch am Handy</span></h3>
+        <p data-l="en"><code>focus mobile ~/Dropbox/Focus</code> puts a page into a folder your phone can see: today, due soon, waiting for and everything open, in the look of <code>focus web</code>, light or dark like your phone.</p>
+        <p data-l="de"><code>focus unterwegs ~/Dropbox/Focus</code> legt eine Seite in einen Ordner, den dein Handy sieht: heute, bald fällig, warte auf und alles Offene, im Look von <code>focus web</code>, hell oder dunkel wie dein Handy.</p>
+        <p data-l="en">Whatever comes to mind on the go goes into a second file, one line per task. A shortcut can append it, even by voice; Focus picks it up the next time it runs.</p>
+        <p data-l="de">Was dir unterwegs einfällt, kommt als Zeile in eine zweite Datei. Ein Kurzbefehl hängt sie an, auch per Sprache; beim nächsten Aufruf übernimmt Focus sie.</p>
+        <span class="kbd"><span data-l="en">focus mobile folder</span><span data-l="de">focus unterwegs ordner</span></span>
+      </div>
+      <figure class="shot phone" data-l="en"><picture><source srcset="img/mobile-en-dark.png" media="(prefers-color-scheme: dark)"><img src="img/mobile-en-light.png" width="780" height="1560" alt="The Focus page on a phone: today with an overdue task, due soon, waiting for" loading="lazy"></picture></figure>
+      <figure class="shot phone" data-l="de"><picture><source srcset="img/mobile-de-dark.png" media="(prefers-color-scheme: dark)"><img src="img/mobile-de-light.png" width="780" height="1560" alt="Die Focus-Seite am Handy: heute mit einer überfälligen Aufgabe, bald fällig, warte auf" loading="lazy"></picture></figure>
+    </div>
   </div>
 </section>
 
@@ -450,8 +464,8 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
       </div>
       <div class="fact">
         <h3><span data-l="en">What it does have</span><span data-l="de">Was es kann</span></h3>
-        <ul data-l="en"><li>recurring tasks: <code>every monday</code>, <code>every 2 weeks friday</code></li><li>notes and links, search, an archive with undo</li><li>a file for your phone to look things up and jot down</li><li>English and German</li></ul>
-        <ul data-l="de"><li>Wiederholungen: <code>jeden montag</code>, <code>alle 2 wochen freitag</code></li><li>Notizen und Links, Suche, ein Archiv zum Zurückholen</li><li>eine Datei fürs Handy zum Nachsehen und Notieren</li><li>Deutsch und Englisch</li></ul>
+        <ul data-l="en"><li>recurring tasks: <code>every monday</code>, <code>every 2 weeks friday</code></li><li>notes and links, search, an archive with undo</li><li>a page for your phone to look things up, a file to jot things down</li><li>English and German</li></ul>
+        <ul data-l="de"><li>Wiederholungen: <code>jeden montag</code>, <code>alle 2 wochen freitag</code></li><li>Notizen und Links, Suche, ein Archiv zum Zurückholen</li><li>eine Seite fürs Handy zum Nachsehen, eine Datei zum Notieren</li><li>Deutsch und Englisch</li></ul>
       </div>
       <div class="fact">
         <h3><span data-l="en">What it deliberately can't</span><span data-l="de">Was es absichtlich nicht kann</span></h3>

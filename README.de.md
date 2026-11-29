@@ -125,7 +125,7 @@ dann in `focus #arbeit` unten.
 
 In den Listen siehst du nur ein Zeichen hinter dem Text, ↗ bei einem Link,
 ✎ bei anderen Notizen. In der Datei stehen die Notizen eingerückt unter ihrer
-Aufgabe oder ihrem Thema, in der Unterwegs-Datei auch. Sie bleiben, wenn du die
+Aufgabe oder ihrem Thema, auf der Seite fürs Handy auch. Sie bleiben, wenn du die
 Aufgabe änderst, auf heute legst oder archivierst, und kommen bei einer
 Wiederholung mit.
 
@@ -282,51 +282,44 @@ vorkommen, Groß- und Kleinschreibung ist egal, und `pruefen` findet auch
 focus unterwegs ~/Dropbox/Focus
 ```
 
-Ab jetzt schreibt Focus bei jedem Aufruf den Stand in eine zweite Datei,
-`Focus-unterwegs.md`, in diesem Ordner. Welcher Dienst den Ordner zum Handy
-bringt, ist dir überlassen: iCloud Drive, Google Drive, Dropbox, OneDrive,
-Nextcloud, Syncthing – Focus schreibt nur eine Textdatei. Ein Android-Handy
-kommt nicht an iCloud Drive; für iPhone und Android zusammen eignet sich ein
-anderer Dienst. Lieber `.txt`? `focus unterwegs ~/Dropbox/Focus/Focus.txt`.
+Ab jetzt schreibt Focus bei jedem Aufruf zwei Dateien in diesen Ordner:
+`Focus.html` zum Ansehen und `Focus-neu.md` für das, was dir unterwegs
+einfällt. Welcher Dienst den Ordner zum Handy bringt, ist dir überlassen:
+iCloud Drive, Google Drive, Dropbox, OneDrive, Nextcloud, Syncthing – Focus
+schreibt nur Dateien. Ein Android-Handy kommt nicht an iCloud Drive; für
+iPhone und Android zusammen eignet sich ein anderer Dienst. Lieber `.txt` für
+Neues? `focus unterwegs ~/Dropbox/Focus/Focus-neu.txt`.
+
+**Ansehen.** `Focus.html` zeigt den Stand im Stil von `focus web`: was heute
+dran ist, was bald fällig ist, worauf du wartest und alles Offene nach Themen,
+mit Notizen und Links zum Antippen. Termine stehen mit Datum da statt
+„morgen“, weil man sie vielleicht erst später liest. Hell oder dunkel, wie das
+Handy eingestellt ist. Die Seite kommt ohne Skript aus, deshalb zeigt sie auch
+die Vorschau der Dateien-App; am iPhone etwa mit einem Kurzbefehl, der die
+Datei abruft und in der Übersicht zeigt, unter Android im Browser.
+
+**Aufschreiben.** In `Focus-neu.md` steht nur ein kurzer Hinweis und der
+Abschnitt „Neu“:
 
 ```
-# Focus unterwegs
+# Focus · Neues
 
-Stand: Freitag 27.11., 06:10
-
-Neues schreibst du ganz unten unter „Neu“ …
-
-## Heute · Freitag 27.11.
-- 2 Präsentation vorbereiten · Arbeit · fällig Samstag 28.11.
-
-## Warte auf
-- 8 Vertrag prüfen · bei Tom seit 12.11.
-
-## Offen
-
-### Arbeit · wichtig
-- 5 Website-Texte · fällig Samstag 12.12.
+Eine Zeile je Aufgabe unter „Neu“, wie bei „focus +“ …
 
 ## Neu
 - Trikots bestellen #verein freitag
 Idee für den Talentpfad
 ```
 
-Oben steht der Stand zum Lesen, mit Datum statt „morgen“, weil man ihn
-vielleicht erst später liest. Was dir unterwegs einfällt, schreibst du ganz
-unten unter **Neu**, eine Zeile je Aufgabe, wie bei `focus +`. Beim nächsten
-Aufruf holt Focus die Zeilen ab, legt sie als Aufgaben an und leert den
-Abschnitt. Alles darüber schreibt Focus jedes Mal neu; abhaken und ändern geht
-am Computer.
+Eine Zeile je Aufgabe, wie bei `focus +`. Beim nächsten Aufruf holt Focus die
+Zeilen ab, legt sie als Aufgaben an und leert den Abschnitt; bis dahin stehen
+sie auf der Seite unter „Noch nicht übernommen“. Weil „Neu“ am Ende steht,
+reicht es, eine Zeile an die Datei anzuhängen. Das können Kurzbefehle auf dem
+iPhone und Automatisierungs-Apps unter Android, also auch per Sprache, ohne
+die Datei zu öffnen. Abhaken und ändern geht am Computer.
 
-Weil „Neu“ am Ende steht, reicht es, eine Zeile an die Datei anzuhängen. Das
-können Kurzbefehle auf dem iPhone und Automatisierungs-Apps unter Android, also
-auch per Sprache, ohne die Datei zu öffnen. Zum Lesen und Schreiben von Hand
-brauchst du am Handy einen Texteditor, der Dateien direkt im Sync-Ordner öffnet
-(auf dem iPhone etwa Runestone); die Dateien-Apps zeigen Textdateien nur an.
-
-Deine `Focus.md` bleibt, wo sie ist: Die Unterwegs-Datei ist nur eine Kopie.
-`focus unterwegs` zeigt, wo sie liegt, `focus unterwegs aus` schaltet sie ab.
+Deine `Focus.md` bleibt, wo sie ist: Beide Dateien sind nur Kopien.
+`focus unterwegs` zeigt, wo sie liegen, `focus unterwegs aus` schaltet sie ab.
 
 ### Einmal pro Woche: aufräumen
 
@@ -371,7 +364,7 @@ auf heute) und `[z] zurück zu mir`.
 | `focus aufräumen` | Liegengebliebenes durchgehen |
 | `focus datei` | die Aufgabendatei im Texteditor öffnen |
 | `focus datei verschieben ort` | die Aufgabendatei an einen anderen Ort legen |
-| `focus unterwegs ordner` · `unterwegs aus` | Stand fürs Handy, mit „Neu“ zum Aufschreiben |
+| `focus unterwegs ordner` · `unterwegs aus` | Seite fürs Handy zum Ansehen, Datei für Neues |
 | `focus web` | Focus im Browser-Tab |
 | `focus hilfe` | die kurze Übersicht |
 | `focus anleitung` · `anleitung unterwegs` | diese Anleitung, oder nur der passende Abschnitt |
@@ -406,7 +399,7 @@ reparieren #haus` reicht, den Rest ergänzt Focus. Eingerückte Zeilen darunter
 sind Notizen zu dieser Aufgabe. Erledigtes und Gestrichenes
 löscht Focus nach 14 Tagen. Kein Konto, keine Cloud – außer dein Mac sichert
 den Ordner Dokumente in iCloud, oder du legst die Datei selbst in einen
-Sync-Ordner oder schaltest die Unterwegs-Datei ein.
+Sync-Ordner oder schaltest `focus unterwegs` ein.
 
 Woanders hin geht sie mit `focus datei verschieben ~/Planung` (ein Ordner
 bekommt `Focus.md`, eine `.md`-Datei bleibt, wie sie heißt). Focus zieht die
@@ -444,7 +437,7 @@ wie es mit einem Befehl geht.
 ## Was Focus absichtlich nicht kann
 
 Keine Prioritätsstufen, keine Unteraufgaben, kein Adressbuch, keine
-Mitteilungen, kein Teilen mit anderen (die Unterwegs-Datei ist für dich). Und kein viertes wichtiges Thema. Alles davon wäre
+Mitteilungen, kein Teilen mit anderen (die Seite fürs Handy ist für dich). Und kein viertes wichtiges Thema. Alles davon wäre
 etwas, das gepflegt werden will.
 
 ---
@@ -477,8 +470,8 @@ focus einrichten
 
 `focus einrichten` fragt zuerst nach der Sprache (Englisch oder Deutsch; neue
 Installationen starten auf Englisch, bestehende mit deutscher Aufgabendatei
-bleiben Deutsch), dann, wo deine Aufgaben liegen sollen, ob es eine
-Unterwegs-Datei geben soll, wie viele Aufgaben auf heute und wie viele wichtige
+bleiben Deutsch), dann, wo deine Aufgaben liegen sollen, ob Focus
+etwas fürs Handy schreiben soll, wie viele Aufgaben auf heute und wie viele wichtige
 Themen es geben darf (1 bis 9, ohne Angabe 3), ob Samstag und Sonntag bei
 „fällig in … Tagen“ mitzählen (ohne sie ist am Freitag eine Aufgabe für Montag
 schon dringend), ob `f` als Kurzbefehl gehen soll, ob jedes neue
@@ -515,10 +508,10 @@ das neue Programm zeigen, und das alte entfernen: `cargo uninstall fokus`.
 
 **Entfernen:** `focus deinstallieren`. Es zeigt erst, was es tut, und fragt
 nach. Deine Aufgaben bleiben, außer du sagst ausdrücklich ja – dann kommen sie
-in den Papierkorb. Die Einstellungen löscht es mit, die Unterwegs-Datei nicht.
+in den Papierkorb. Die Einstellungen löscht es mit, die Dateien fürs Handy nicht.
 
 Zum Ausprobieren mit einer Spieldatei: `export FOCUS_DATEI=/tmp/spiel.md`.
-Solange die gilt, lässt Focus deine Unterwegs-Datei in Ruhe (außer du setzt
+Solange die gilt, lässt Focus deine Dateien fürs Handy in Ruhe (außer du setzt
 auch `FOCUS_UNTERWEGS`).
 Tests: `cargo test`. Eine neue Version erscheint mit einem Tag: erst in
 `Cargo.toml` die `version` erhöhen (etwa auf `0.3.0`) und mergen, dann

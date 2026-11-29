@@ -125,7 +125,7 @@ the bottom of `focus #work`.
 
 In the lists you only see a mark after the text, ↗ for a link, ✎ for other
 notes. In the file the notes are indented below their task or topic, and the
-same goes for the mobile file. They stay when you edit the task, put it on
+same goes for the page for your phone. They stay when you edit the task, put it on
 today or archive it, and come along with a repeat.
 
 ### Something changed
@@ -282,51 +282,44 @@ appear faded below.
 focus mobile ~/Dropbox/Focus
 ```
 
-From now on Focus writes the current state to a second file,
-`Focus-mobile.md`, in that folder every time it runs. Which service brings the
-folder to your phone is up to you: iCloud Drive, Google Drive, Dropbox,
-OneDrive, Nextcloud, Syncthing – Focus only writes a text file. An Android
-phone can't reach iCloud Drive; for iPhone and Android together, pick another
-service. Prefer `.txt`? `focus mobile ~/Dropbox/Focus/Focus.txt`.
+From now on Focus writes two files to that folder every time it runs:
+`Focus.html` to look at and `Focus-new.md` for whatever comes to mind on the
+go. Which service brings the folder to your phone is up to you: iCloud Drive,
+Google Drive, Dropbox, OneDrive, Nextcloud, Syncthing – Focus only writes
+files. An Android phone can't reach iCloud Drive; for iPhone and Android
+together, pick another service. Prefer `.txt` for new things?
+`focus mobile ~/Dropbox/Focus/Focus-new.txt`.
+
+**Looking things up.** `Focus.html` shows the current state in the style of
+`focus web`: what's on today, what's due soon, what you're waiting for and
+everything open by topic, with notes and links you can tap. Dates are written
+out instead of "tomorrow", because you might read it later. Light or dark,
+whatever your phone is set to. The page needs no script, so even the preview
+in the Files app shows it; on the iPhone, for example, with a shortcut that
+gets the file and shows it in Quick Look, on Android in the browser.
+
+**Writing things down.** `Focus-new.md` only holds a short hint and the
+section "New":
 
 ```
-# Focus mobile
+# Focus · new
 
-As of: Friday, Nov 27, 06:10
-
-Write new things at the very bottom under “New” …
-
-## Today · Friday, Nov 27
-- 2 prepare presentation · Work · due Saturday, Nov 28
-
-## Waiting for
-- 8 review contract · with Tom since Nov 12
-
-## Open
-
-### Work · important
-- 5 website copy · due Saturday, Dec 12
+One line per task under “New”, like with “focus +” …
 
 ## New
 - order jerseys #club friday
 idea for the training path
 ```
 
-The state to read is on top, with dates instead of "tomorrow", because you
-might read it later. Whatever comes to mind on the go, you write at the very
-bottom under **New**, one line per task, like with `focus +`. The next time it
-runs, Focus picks up the lines, creates them as tasks and empties the section.
-Focus rewrites everything above each time; checking off and changing happens
-on the computer.
+One line per task, like with `focus +`. The next time it runs, Focus picks up
+the lines, creates them as tasks and empties the section; until then the page
+lists them under "Not picked up yet". Because "New" is at the end, appending a
+line to the file is enough. iPhone Shortcuts and Android automation apps can
+do that, so you can even use your voice without opening the file. Checking off
+and changing happens on the computer.
 
-Because "New" is at the end, appending a line to the file is enough. iPhone
-Shortcuts and Android automation apps can do that, so you can even use your
-voice without opening the file. To read and write by hand you need a text
-editor on your phone that opens files directly in the sync folder (on the
-iPhone, for example, Runestone); the Files apps only display text files.
-
-Your `Focus.md` stays where it is: the mobile file is just a copy.
-`focus mobile` shows where it is, `focus mobile off` turns it off.
+Your `Focus.md` stays where it is: both files are just copies. `focus mobile`
+shows where they are, `focus mobile off` turns them off.
 
 ### Once a week: review
 
@@ -371,7 +364,7 @@ on today) and `[m] back to me`.
 | `focus review` | go through what got stuck |
 | `focus file` | open the task file in a text editor |
 | `focus file move place` | move the task file somewhere else |
-| `focus mobile folder` · `mobile off` | state for your phone, with "New" to write in |
+| `focus mobile folder` · `mobile off` | page for your phone to look at, file for new things |
 | `focus web` | Focus in a browser tab |
 | `focus setup` | language, places, shortcut `f`, Tab key |
 | `focus help` | the short overview |
@@ -406,7 +399,7 @@ and edit it with any editor (`focus file`); a new line `- fix bike #home` is
 enough, Focus fills in the rest. Indented lines below a task are notes for
 that task. Done and dropped tasks are deleted after 14 days. No account, no
 cloud – unless your Mac backs up the Documents folder to iCloud, or you put the
-file into a sync folder yourself or turn on the mobile file.
+file into a sync folder yourself or turn on `focus mobile`.
 
 Move it elsewhere with `focus file move ~/Planning` (a folder gets `Focus.md`,
 a `.md` file keeps its name). Focus moves the file and remembers the place. If
@@ -447,7 +440,7 @@ browser; there Focus tells you how to do it with a command.
 ## What Focus deliberately can't do
 
 No priority levels, no subtasks, no address book, no notifications, no
-sharing with others (the mobile file is for you). And no fourth important
+sharing with others (the page for your phone is for you). And no fourth important
 topic. Each of those would be something that needs looking after.
 
 ---
@@ -480,8 +473,8 @@ focus setup
 
 `focus setup` first asks for the language (English or German; new
 installations start in English, existing ones with a German task file stay
-German), then where your tasks should live, whether there should be a mobile
-file, how many tasks today and how many important topics there may be (1 to 9,
+German), then where your tasks should live, whether Focus should write
+anything for your phone, how many tasks today and how many important topics there may be (1 to 9,
 3 if you don't say), whether Saturday and Sunday count for "due in … days"
 (without them, on Friday a task for Monday is already urgent), whether `f` should work as a shortcut, whether every new terminal window
 shows today's list, whether the Tab key should complete (zsh) and whether
@@ -516,10 +509,10 @@ shortcut `f` point to the new program, and remove the old one:
 
 **Remove:** `focus uninstall`. It first shows what it will do and asks. Your
 tasks stay unless you explicitly say yes – then they go to the trash. It
-deletes the settings too, but not the mobile file.
+deletes the settings too, but not the files for your phone.
 
 To try things out with a practice file: `export FOCUS_DATEI=/tmp/practice.md`.
-While that's set, Focus leaves your mobile file alone (unless you also set
+While that's set, Focus leaves your files for your phone alone (unless you also set
 `FOCUS_UNTERWEGS`). `FOCUS_SPRACHE=de` or `en` sets the language for one call.
 Tests: `cargo test`. A new version comes out with a tag: first raise the
 `version` in `Cargo.toml` (for example to `0.3.0`) and merge, then
