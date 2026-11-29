@@ -127,6 +127,8 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("abgeben", "delegate"),
     ("jetzt", "now"),
     ("alles", "all"),
+    ("termine", "agenda"),
+    ("planen", "plan"),
     ("themen", "topics"),
     ("personen", "people"),
     ("warten", "waiting"),
@@ -140,6 +142,10 @@ pub const COMMANDS: &[(&str, &str)] = &[
 /// Weitere englische Wörter für dieselben Befehle und Wörter in Befehlen.
 const ALIASES: &[(&str, &str)] = &[
     ("add", "neu"),
+    ("upcoming", "termine"),
+    ("calendar", "termine"),
+    ("dates", "termine"),
+    ("planning", "planen"),
     ("undo", "zurück"),
     ("delete", "streichen"),
     ("change", "ändern"),
