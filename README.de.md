@@ -150,21 +150,29 @@ focus planen
  ──────────────────────────────────────────────────────────────────────────
  1 überfällig · 2 bald fällig · 4 wichtig ohne Eile · 1 zum Nachhaken
 
- WICHTIG UND DRINGEND  2
+ WICHTIG UND DRINGEND
+  Heute
      1  Steuer abgeben · #arbeit · 2 Tage überfällig · seit 9 Tagen
-   [h] heute · Enter weiter · [f] erledigt · [x] streichen · [g] nächste Gruppe
+  Morgen
+     5  Angebot prüfen · #arbeit · fällig morgen · seit 3 Tagen
+
+ WICHTIG, OHNE EILE
+  Nächste 7 Tage
+     3  Konzept · #arbeit · fällig Freitag · seit 2 Tagen
+  Ohne Termin
+     4  Strategie skizzieren · #arbeit · seit 5 Tagen
+ …
+
+ Auf heute legen: focus heute <Nr>
 ```
 
-Oben steht in einer Zeile, wie es aussieht. Dann zeigt Focus die Kandidaten
-einzeln, in der Rangfolge von oben: wichtig und dringend, wichtig ohne Eile,
-dringend, und zuletzt, was bei anderen liegt und fällig ist oder schon lange
-liegt (`[n]` nachhaken legt eine Erinnerung auf heute). Eine Taste je Aufgabe,
-`[g]` überspringt den Rest einer Gruppe, `q` hört auf. Steht schon etwas auf
-heute, etwa Focus' Vorschlag vom Morgen, behält Enter es, `[n]` fängt neu an.
-Ist heute voll, hört Focus auf oder tauscht auf Wunsch weiter. Was weder
-wichtig noch dringend ist, schlägt `focus planen` nicht vor.
-
-Ohne Terminal, etwa im Browser, zeigt `focus planen` die Kandidaten als Liste.
+Oben steht in einer Zeile, wie es aussieht. Darunter die Kandidaten in der
+Rangfolge von oben: wichtig und dringend, wichtig ohne Eile, dringend, und
+zuletzt, was bei anderen liegt und fällig ist oder schon lange liegt. In jeder
+Gruppe sortiert nach Fälligkeit: heute (oder schon vorbei), morgen, übermorgen,
+die nächsten 7 Tage, ohne Termin. Was erst später fällig ist, zeigt Focus nicht,
+nur wie viele es sind. Was weder wichtig noch dringend ist, schlägt
+`focus planen` nicht vor. Im Browser sieht es genauso aus.
 
 ### Jetzt loslegen
 
@@ -451,7 +459,7 @@ einzeln durch, `[l]` löscht, Enter behält, `q` hört auf.
 | `focus jetzt` | nur eine Aufgabe, mit Uhr |
 | `focus alles` | die vier Felder |
 | `focus termine` | alles mit Termin, nach Tagen |
-| `focus planen` | Schritt für Schritt auswählen, was heute dran ist |
+| `focus planen` | Kandidaten für heute, nach Fälligkeit |
 | `focus #arbeit` · `focus themen` | ein Thema · alle Themen |
 | `focus #ohne` | Aufgaben ohne Thema |
 | `focus themen ordnen` · `umbenennen a b` | Themen pflegen |

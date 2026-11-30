@@ -1591,7 +1591,7 @@ fn termine_nach_tagen() {
 }
 
 #[test]
-fn planen_ohne_terminal_zeigt_die_kandidaten() {
+fn planen_zeigt_die_kandidaten_nach_faelligkeit() {
     let s = Sandbox::new("planen");
     s.ok_on("2026-11-01", &["+", "Fotos schicken"]);
     s.ok_on("2026-11-01", &["abgeben", "1", "@anna"]);
@@ -1599,6 +1599,8 @@ fn planen_ohne_terminal_zeigt_die_kandidaten() {
     s.ok(&["+", "Strategie skizzieren #arbeit"]);
     s.ok(&["+", "Reisekosten morgen"]);
     s.ok(&["+", "Keller ausmisten"]);
+    s.ok(&["+", "Jahresplanung #arbeit in 3 wochen"]);
+    s.ok(&["+", "Konzept #arbeit in 5 tagen"]);
 
     let out = s.ok(&["planen"]);
     let at = |w: &str| out.find(w).unwrap_or_else(|| panic!("{w} fehlt:\n{out}"));
@@ -1610,6 +1612,15 @@ fn planen_ohne_terminal_zeigt_die_kandidaten() {
     assert!(out.contains("1 weder noch"), "{out}");
     assert!(!out.contains("Keller"), "{out}");
     assert!(out.contains("focus heute <Nr>"), "{out}");
+    // In jeder Gruppe nach Fälligkeit; später Fälliges nur gezählt.
+    assert!(at("WICHTIG UND DRINGEND") < at("Morgen"));
+    assert!(at("WICHTIG, OHNE EILE") < at("Nächste 7 Tage"));
+    assert!(at("Nächste 7 Tage") < at("Konzept"));
+    assert!(at("Konzept") < at("Ohne Termin"));
+    assert!(at("Ohne Termin") < at("Strategie"));
+    assert!(!out.contains("Jahresplanung"), "{out}");
+    assert!(out.contains("1 später fällig, nicht gezeigt"), "{out}");
+    assert!(!out.contains("[h] heute"), "{out}");
 
     let en = s.ok_lang("en", &["plan"]);
     assert!(

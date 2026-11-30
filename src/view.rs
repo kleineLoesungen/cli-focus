@@ -1548,7 +1548,7 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
         ("focus termine", "zeigt alles mit Termin, nach Tagen"),
         (
             "focus planen",
-            "geht Schritt für Schritt durch, was heute dran sein sollte",
+            "zeigt, was heute dran sein sollte, nach Fälligkeit",
         ),
         (
             "focus themen",
@@ -1639,10 +1639,7 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
         ("focus now", "shows just one task, with a clock"),
         ("focus all", "shows all tasks in four quadrants"),
         ("focus agenda", "shows everything with a due date, by day"),
-        (
-            "focus plan",
-            "goes step by step through what should be on today",
-        ),
+        ("focus plan", "shows what should be on today, by due date"),
         ("focus topics", "shows your topics and how they're going"),
         ("focus topics order", "picks the important topics"),
         (

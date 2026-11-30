@@ -149,22 +149,29 @@ focus plan
  ──────────────────────────────────────────────────────────────────────────
  1 overdue · 2 due soon · 4 important, no rush · 1 to follow up
 
- IMPORTANT AND URGENT  2
+ IMPORTANT AND URGENT
+  Today
      1  file taxes · #work · 2 days overdue · for 9 days
-   [t] today · Enter next · [d] done · [x] drop · [g] next group
+  Tomorrow
+     5  check offer · #work · due tomorrow · for 3 days
+
+ IMPORTANT, NO RUSH
+  Next 7 days
+     3  draft concept · #work · due Friday · for 2 days
+  No date
+     4  sketch strategy · #work · for 5 days
+ …
+
+ Put on today: focus today <no>
 ```
 
-The top line sums up where things stand. Then Focus shows the candidates one
-at a time, in the order from above: important and urgent, important with no
-rush, urgent, and finally what's with others and due or sitting for a while
-(`[f]` follow up puts a reminder on today). One key per task, `[g]` skips the
-rest of a group, `q` stops. If today already has something, like Focus'
-morning suggestion, Enter keeps it and `[n]` starts over. Once today is full,
-Focus stops or keeps going to swap if you like. Whatever is neither important
-nor urgent, `focus plan` doesn't suggest.
-
-Without a terminal, for example in the browser, `focus plan` shows the
-candidates as a list.
+The top line sums up where things stand. Below are the candidates in the order
+from above: important and urgent, important with no rush, urgent, and finally
+what's with others and due or sitting for a while. Within each group they are
+sorted by due date: today (or already past), tomorrow, the day after, the next
+7 days, no date. Whatever is due later, Focus leaves out and only counts.
+Whatever is neither important nor urgent, `focus plan` doesn't suggest. The
+browser shows the same.
 
 ### Getting started right now
 
@@ -451,7 +458,7 @@ them one by one with `[d] delete`, Enter keeps it, `q` stops.
 | `focus now` | just one task, with a clock |
 | `focus all` | the four quadrants |
 | `focus agenda` | everything with a due date, by day |
-| `focus plan` | pick what's on today, step by step |
+| `focus plan` | candidates for today, by due date |
 | `focus #work` · `focus topics` | one topic · all topics |
 | `focus #none` | tasks without a topic |
 | `focus topics order` · `rename a b` | look after your topics |

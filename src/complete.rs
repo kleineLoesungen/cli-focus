@@ -42,7 +42,7 @@ const COMMANDS_EN: &[(&str, &str, &str)] = &[
     ("For today", "done", "check off a task"),
     ("For today", "later", "take a task off today"),
     ("For today", "now", "just one task, with a clock"),
-    ("For today", "plan", "pick what's on today, step by step"),
+    ("For today", "plan", "candidates for today, by due date"),
     ("View", "all", "all tasks in four quadrants"),
     ("View", "agenda", "everything with a due date, by day"),
     ("View", "topics", "your topics"),
@@ -83,7 +83,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     (
         "Für heute",
         "planen",
-        "Schritt für Schritt auswählen, was heute dran ist",
+        "Kandidaten für heute, nach Fälligkeit",
     ),
     ("Ansehen", "alles", "alle Aufgaben in vier Feldern"),
     ("Ansehen", "termine", "alles mit Termin, nach Tagen"),
