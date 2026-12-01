@@ -5,6 +5,21 @@ All notable changes to Focus are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0
 anything may still change.
 
+## [0.3.5] - 2026-12-01
+
+### Added
+
+- The product page has a terminal demo: a week with sample tasks, typed out
+  command by command, in English and German. Every line is real output,
+  recorded with `python3 scripts/record-demo.py`. It runs only while visible,
+  can be paused and stepped through, and doesn't autoplay with reduced motion.
+
+### Changed
+
+- `focus waiting` shows the due date in front of the person, like
+  "due tomorrow · with @tom", colored like other due dates. So do the
+  waiting rows in `focus #topic` and in search results.
+
 ## [0.3.4] - 2026-12-01
 
 ### Changed
@@ -94,6 +109,7 @@ First release under the name `focus`.
   without a topic, `focus web`, search, archive with restore, repeats.
 - Releases for macOS and Linux with Homebrew formula and install script.
 
+[0.3.5]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.1...v0.3.2

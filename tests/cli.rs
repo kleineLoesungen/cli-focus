@@ -377,6 +377,15 @@ fn waiting_shows_the_oldest_first() {
     assert!(old < inbox, "{out}");
     assert!(out.contains("seit 16 Tagen"));
     assert!(out.contains("nachhaken"));
+
+    // With a due date, it comes before the person.
+    s.ok(&["ändern", "2", "morgen"]);
+    let out = s.ok(&["warten"]);
+    assert!(out.contains("fällig morgen · bei @anna"), "{out}");
+    assert!(
+        s.ok_lang("en", &["waiting"])
+            .contains("due tomorrow · with @anna")
+    );
 }
 
 #[test]

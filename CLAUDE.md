@@ -27,6 +27,8 @@ Try things without touching real data: `FOCUS_DATEI=/tmp/f.md`,
   binary as `focus manual`; keep both in step with every feature.
 - `docs/index.html` is the product page (GitHub Pages, bilingual); update it
   when a feature or flow changes.
+  Its terminal demo is recorded into the page by `scripts/record-demo.py`;
+  after output changes, run `cargo build && python3 scripts/record-demo.py`.
 - `focus web` (`src/web.rs`, `src/web.html`) only mirrors terminal output; its
   HTTP interface is `openapi.yaml`. No web-only features (see `docs/adr/`).
 - Interactive steps must also work without a terminal (browser, pipes): print

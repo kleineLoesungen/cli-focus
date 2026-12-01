@@ -141,6 +141,30 @@ h2 { font-size: clamp(26px, 3.2vw, 36px); letter-spacing: -.015em; margin: 0 0 1
 footer { border-top: 1px solid var(--line); padding: 36px 0 56px; color: var(--muted); font-size: 15px; }
 footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 
+/* Demo: a short week, typed out in a terminal. */
+.demo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 860px; }
+.demo .caption { display: flex; align-items: baseline; gap: 12px; min-height: 3.2em; margin: 0; font-size: 18px; }
+.demo .day { flex: none; font: 600 13px ui-monospace, Menlo, monospace; color: var(--accent); background: var(--code-bg); padding: 3px 8px; border-radius: 6px; }
+.demo .term pre { overflow-x: auto; overflow-y: hidden; }
+.demo .term .out { animation: demo-in .25s ease-out; }
+.demo .caret { display: inline-block; width: .6em; height: 1.1em; vertical-align: -.2em; background: var(--term-fg); animation: demo-blink 1s steps(1) infinite; }
+@keyframes demo-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes demo-blink { 50% { opacity: 0; } }
+.demo .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.demo .controls button.ctl {
+  border: 1px solid var(--line); background: var(--card); color: var(--fg);
+  font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 999px; cursor: pointer; min-width: 40px;
+}
+.demo .controls button.ctl:hover { border-color: var(--muted); }
+.demo .dots { display: flex; gap: 6px; flex-wrap: wrap; margin-left: 4px; }
+.demo .dots button { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 1px solid var(--muted); background: transparent; cursor: pointer; }
+.demo .dots button[aria-current="true"] { background: var(--accent); border-color: var(--accent); }
+.demo .progress { height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.demo .progress i { display: block; height: 100%; width: 0; background: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .demo .term .out, .demo .caret { animation: none; }
+}
+
 @media (max-width: 880px) {
   .hero, .case, .case:nth-of-type(even) { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .case:nth-of-type(even) > .text { order: 0; }
@@ -155,6 +179,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
   <header class="top">
     <a class="brand" href="#"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E %3Crect width='64' height='64' rx='14' fill='%2315171a'/%3E %3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%232a2e34' stroke-width='2'/%3E %3Cpath d='M15 20 L29 32 L15 44' fill='none' stroke='%237fc77f' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E %3Crect x='33' y='41' width='17' height='6' rx='2' fill='%237fc77f'/%3E %3Ccircle cx='49' cy='17' r='4' fill='%236cc5d6'/%3E %3C/svg%3E" alt="">Focus</a>
     <nav class="top">
+      <a class="hide-s" href="#demo"><span data-l="en">Demo</span><span data-l="de">Demo</span></a>
       <a class="hide-s" href="#day"><span data-l="en">A day with Focus</span><span data-l="de">Ein Tag mit Focus</span></a>
       <a class="hide-s" href="#install"><span data-l="en">Install</span><span data-l="de">Installieren</span></a>
       <a href="https://github.com/kleineLoesungen/cli-focus">GitHub</a>
@@ -229,6 +254,25 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
         <p data-l="en"><code>focus done 2</code> checks it off and frees a spot for the next one. Once a week, <code>focus review</code> clears out whatever got stuck.</p>
         <p data-l="de"><code>focus fertig 2</code> hakt ab und macht Platz für die nächste. Einmal pro Woche räumt <code>focus aufräumen</code> weg, was liegen geblieben ist.</p>
       </div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <h2><span data-l="en">Watch a week</span><span data-l="de">Eine Woche im Zeitraffer</span></h2>
+    <p class="sub"><span data-l="en">Sample tasks, real output: every line below was printed by Focus. From Monday morning to Thursday in a minute.</span><span data-l="de">Beispielaufgaben, echte Ausgaben: Jede Zeile unten hat Focus selbst geschrieben. Von Montagmorgen bis Donnerstag in einer Minute.</span></p>
+    <div class="demo" id="demo-player">
+      <p class="caption" aria-live="polite"><span class="day" id="demo-day"></span><span id="demo-caption"></span></p>
+      <figure class="term"><div class="bar"><i></i><i></i><i></i><span id="demo-title">focus</span></div><pre id="demo-screen"></pre></figure>
+      <div class="progress" aria-hidden="true"><i id="demo-progress"></i></div>
+      <div class="controls">
+        <button class="ctl" type="button" id="demo-prev" aria-label="Back"><span aria-hidden="true">←</span></button>
+        <button class="ctl" type="button" id="demo-play"></button>
+        <button class="ctl" type="button" id="demo-next" aria-label="Next"><span aria-hidden="true">→</span></button>
+        <div class="dots" id="demo-dots"></div>
+      </div>
+      <noscript><p><span data-l="en">The demo needs JavaScript.</span><span data-l="de">Die Demo braucht JavaScript.</span></p></noscript>
     </div>
   </div>
 </section>
@@ -397,22 +441,22 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
     <div class="case">
       <div class="text">
         <h3><span data-l="en">What am I still waiting for?</span><span data-l="de">Worauf warte ich noch?</span></h3>
-        <p data-l="en">Hand things off with <code>focus delegate 4 @tom</code>. The longest wait is on top – that's where following up pays off.</p>
-        <p data-l="de">Gib Dinge ab mit <code>focus abgeben 4 @tom</code>. Das am längsten Liegende steht oben – dort lohnt sich Nachhaken am meisten.</p>
+        <p data-l="en">Hand things off with <code>focus delegate 4 @tom</code>. The longest wait is on top, with its due date – that's where following up pays off.</p>
+        <p data-l="de">Gib Dinge ab mit <code>focus abgeben 4 @tom</code>. Das am längsten Liegende steht oben, mit Termin – dort lohnt sich Nachhaken am meisten.</p>
         <span class="kbd"><span data-l="en">focus waiting</span><span data-l="de">focus warten</span></span>
       </div>
       <figure class="term" data-l="en"><div class="bar"><i></i><i></i><i></i><span>focus waiting</span></div><pre><span class="cmd"><b>$</b> focus waiting</span>
 
  <span class="b">WAITING FOR</span>   <span class="d">→ follow up: focus review</span>
- <span class="d">  8</span> <span class="d">·</span> review contract                          with @tom  <span class="yellow">for 12 days</span>
- <span class="d">  9</span> <span class="d">·</span> send weekend photos                     with @anna  <span class="d">for 5 days</span>
+ <span class="d">  8</span> <span class="d">·</span> review contract                     <span class="yellow">due tomorrow · with @tom</span>  <span class="yellow">for 12 days</span>
+ <span class="d">  9</span> <span class="d">·</span> send holiday photos                               with @anna  <span class="d">for 5 days </span>
 
  <span class="d">Back to you: focus today &lt;no&gt; · came back done: focus done &lt;no&gt;</span></pre></figure>
 <figure class="term" data-l="de"><div class="bar"><i></i><i></i><i></i><span>focus warten</span></div><pre><span class="cmd"><b>$</b> focus warten</span>
 
  <span class="b">WARTE AUF</span>   <span class="d">→ nachhaken: focus aufräumen</span>
- <span class="d">  8</span> <span class="d">·</span> Vertrag prüfen                          bei @tom  <span class="yellow">seit 12 Tagen</span>
- <span class="d">  9</span> <span class="d">·</span> Fotos vom Wochenende schicken          bei @anna  <span class="d">seit 5 Tagen</span>
+ <span class="d">  8</span> <span class="d">·</span> Vertrag prüfen                    <span class="yellow">fällig morgen · bei @tom</span>  <span class="yellow">seit 12 Tagen</span>
+ <span class="d">  9</span> <span class="d">·</span> Urlaubsfotos schicken                            bei @anna  <span class="d">seit 5 Tagen </span>
 
  <span class="d">Zurück zu dir: focus heute &lt;Nr&gt; · kam erledigt zurück: focus fertig &lt;Nr&gt;</span></pre></figure>
     </div>
@@ -576,7 +620,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 <footer>
   <div class="wrap">
     <span data-l="en">Focus is free software under the GPL-3.0.</span><span data-l="de">Focus ist freie Software unter der GPL-3.0.</span>
-    <span><span data-l="en">Version</span><span data-l="de">Version</span> <span id="version">0.3.4</span> · <a href="https://github.com/kleineLoesungen/cli-focus">GitHub</a> · <a href="https://github.com/kleineLoesungen/cli-focus/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/kleineLoesungen/cli-focus/releases">Releases</a></span>
+    <span><span data-l="en">Version</span><span data-l="de">Version</span> <span id="version">0.3.5</span> · <a href="https://github.com/kleineLoesungen/cli-focus">GitHub</a> · <a href="https://github.com/kleineLoesungen/cli-focus/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/kleineLoesungen/cli-focus/releases">Releases</a></span>
   </div>
 </footer>
 
@@ -607,6 +651,158 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
     });
   });
+})();
+</script>
+<!-- demo:start -->
+<script>
+// Recorded by scripts/record-demo.py from real Focus output. Do not edit by hand.
+window.FOCUS_DEMO = {"de":[{"day":"2026-11-23","cmd":"focus","caption":"Montagmorgen. Focus schlägt drei Aufgaben für heute vor.","out":" <span class=\"b\">Montag, 23. November<\/span>                                  <span class=\"d\">0 von 3 erledigt<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">HEUTE<\/span>   <span class=\"d\">Vorschlag von Focus · tauschen: focus heute &lt;Nr&gt;<\/span>\n <span class=\"d\">  1<\/span> <span class=\"cyan\">▶<\/span> Angebot an Kunden schicken                            <span class=\"d\">#arbeit    <\/span>\n <span class=\"d\">  2<\/span> <span class=\"d\">·<\/span> Strategie skizzieren                                  <span class=\"d\">#arbeit    <\/span>\n <span class=\"d\">  3<\/span> <span class=\"d\">·<\/span> Laufschuhe kaufen                                     <span class=\"d\">#gesundheit<\/span>\n\n <span class=\"d\">2 weitere offen · 1 wartet auf andere<\/span>\n <span class=\"d\">1 liegt schon lange → focus aufräumen<\/span>"},{"day":"2026-11-23","cmd":"focus + Präsentation vorbereiten #arbeit freitag","caption":"Dir fällt etwas ein. Ein Satz reicht, Focus versteht Thema und Termin.","out":" <span class=\"green\">✓<\/span> Aufgabe 7: Präsentation vorbereiten · #arbeit · fällig Freitag 27.11."},{"day":"2026-11-23","cmd":"focus + Reisekosten abrechnen morgen","caption":"Kein wichtiges Thema, aber morgen fällig: dringend.","out":" <span class=\"green\">✓<\/span> Aufgabe 8: Reisekosten abrechnen · ohne Thema · fällig morgen (Dienstag 24.11.)"},{"day":"2026-11-23","cmd":"focus planen","caption":"Passt der Vorschlag noch? Die Kandidaten, je Gruppe nach Fälligkeit.","out":"\n <span class=\"b\">Plan für heute<\/span>                                          <span class=\"d\">Heute: 3 von 3<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n 1 bald fällig · 3 wichtig ohne Eile · 1 zum Nachhaken\n\n <span class=\"b\">AUF HEUTE<\/span>\n     1  Angebot an Kunden schicken\n     2  Strategie skizzieren\n     3  Laufschuhe kaufen\n\n <span class=\"b\">WICHTIG, OHNE EILE<\/span>\n  <span class=\"d\">Nächste 7 Tage<\/span>\n   <span class=\"d\">  7<\/span>  <span class=\"b\">Präsentation vorbereiten<\/span> · #arbeit · fällig Freitag · seit heute\n   <span class=\"d\">  6<\/span>  <span class=\"b\">Steuererklärung abgeben<\/span> · #haus · fällig 30.11. · seit 7 Tagen\n  <span class=\"d\">Ohne Termin<\/span>\n   <span class=\"d\">  4<\/span>  <span class=\"b\">Keller ausmisten<\/span> · #haus · seit 11 Tagen\n\n <span class=\"b\">DRINGEND, NICHT WICHTIG<\/span>\n  <span class=\"d\">Morgen<\/span>\n   <span class=\"d\">  8<\/span>  <span class=\"b\">Reisekosten abrechnen<\/span> · kein Thema · fällig morgen · seit heute\n\n <span class=\"b\">NACHHAKEN<\/span>\n  <span class=\"d\">Nächste 7 Tage<\/span>\n   <span class=\"d\">  5<\/span>  <span class=\"b\">Urlaubsfotos schicken<\/span> · wartet auf @anna · fällig Freitag · seit 10 Tagen\n\n <span class=\"d\">Auf heute legen: focus heute &lt;Nr&gt;<\/span>"},{"day":"2026-11-23","cmd":"focus später 3","caption":"Höchstens drei für heute. Die Laufschuhe können warten …","out":" Aufgabe 3 ist wieder von heute herunter.\n\n <span class=\"b\">Montag, 23. November<\/span>                                  <span class=\"d\">0 von 2 erledigt<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">HEUTE<\/span>\n <span class=\"d\">  1<\/span> <span class=\"cyan\">▶<\/span> Angebot an Kunden schicken                                <span class=\"d\">#arbeit<\/span>\n <span class=\"d\">  2<\/span> <span class=\"d\">·<\/span> Strategie skizzieren                                      <span class=\"d\">#arbeit<\/span>\n\n <span class=\"b\">DRINGEND, ABER NICHT WICHTIG<\/span>   <span class=\"d\">→ schnell erledigen oder abgeben<\/span>\n <span class=\"d\">  8<\/span> <span class=\"d\">·<\/span> Reisekosten abrechnen                      <span class=\"yellow\">fällig morgen<\/span>  <span class=\"d\">       <\/span>\n\n <span class=\"d\">4 weitere offen · 1 wartet auf andere<\/span>\n <span class=\"d\">1 liegt schon lange → focus aufräumen<\/span>"},{"day":"2026-11-23","cmd":"focus heute 8","caption":"… die Reisekosten nicht.","out":" Aufgabe 8 steht jetzt auf heute: Reisekosten abrechnen\n   <span class=\"d\">Hinweis: 4 wichtigere Aufgaben sind offen, etwa 7, 6, 3.<\/span>\n\n <span class=\"b\">Montag, 23. November<\/span>                                  <span class=\"d\">0 von 3 erledigt<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">HEUTE<\/span>\n <span class=\"d\">  1<\/span> <span class=\"cyan\">▶<\/span> Angebot an Kunden schicken                                <span class=\"d\">#arbeit<\/span>\n <span class=\"d\">  2<\/span> <span class=\"d\">·<\/span> Strategie skizzieren                                      <span class=\"d\">#arbeit<\/span>\n <span class=\"d\">  8<\/span> <span class=\"d\">·<\/span> Reisekosten abrechnen                      <span class=\"yellow\">fällig morgen<\/span>  <span class=\"d\">       <\/span>\n\n <span class=\"d\">4 weitere offen · 1 wartet auf andere<\/span>\n <span class=\"d\">1 liegt schon lange → focus aufräumen<\/span>"},{"day":"2026-11-23","cmd":"focus fertig 1","caption":"Abgehakt. Der Tag bleibt überschaubar.","out":" <span class=\"green\">✓<\/span> Erledigt: Angebot an Kunden schicken\n\n <span class=\"b\">Montag, 23. November<\/span>                                  <span class=\"d\">1 von 3 erledigt<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">HEUTE<\/span>\n<span class=\"d\">     ✓ Angebot an Kunden schicken                                #arbeit<\/span>\n <span class=\"d\">  2<\/span> <span class=\"cyan\">▶<\/span> Strategie skizzieren                                      <span class=\"d\">#arbeit<\/span>\n <span class=\"d\">  8<\/span> <span class=\"d\">·<\/span> Reisekosten abrechnen                      <span class=\"yellow\">fällig morgen<\/span>  <span class=\"d\">       <\/span>\n\n <span class=\"d\">4 weitere offen · 1 wartet auf andere<\/span>\n <span class=\"d\">1 liegt schon lange → focus aufräumen<\/span>"},{"day":"2026-11-24","cmd":"focus fertig 8","caption":"Dienstag: Reisekosten erledigt.","out":" <span class=\"green\">✓<\/span> Erledigt: Reisekosten abrechnen\n\n <span class=\"b\">Dienstag, 24. November<\/span>                                <span class=\"d\">1 von 3 erledigt<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">HEUTE<\/span>   <span class=\"d\">Vorschlag von Focus · tauschen: focus heute &lt;Nr&gt;<\/span>\n<span class=\"d\">     ✓ Reisekosten abrechnen<\/span>\n <span class=\"d\">  2<\/span> <span class=\"cyan\">▶<\/span> Strategie skizzieren                                  <span class=\"d\">#arbeit    <\/span>\n <span class=\"d\">  3<\/span> <span class=\"d\">·<\/span> Laufschuhe kaufen                                     <span class=\"d\">#gesundheit<\/span>\n\n <span class=\"d\">3 weitere offen · 1 wartet auf andere<\/span>\n <span class=\"d\">1 liegt schon lange → focus aufräumen<\/span>"},{"day":"2026-11-26","cmd":"focus","caption":"Donnerstag. Die Präsentation ist morgen fällig und steht ganz oben.","out":" <span class=\"b\">Donnerstag, 26. November<\/span>                              <span class=\"d\">0 von 3 erledigt<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">HEUTE<\/span>   <span class=\"d\">Vorschlag von Focus · tauschen: focus heute &lt;Nr&gt;<\/span>\n <span class=\"d\">  7<\/span> <span class=\"cyan\">▶<\/span> Präsentation vorbereiten               <span class=\"yellow\">fällig morgen<\/span>  <span class=\"d\">#arbeit    <\/span>\n <span class=\"d\">  2<\/span> <span class=\"d\">·<\/span> Strategie skizzieren                                  <span class=\"d\">#arbeit    <\/span>\n <span class=\"d\">  3<\/span> <span class=\"d\">·<\/span> Laufschuhe kaufen                                     <span class=\"d\">#gesundheit<\/span>\n\n <span class=\"d\">2 weitere offen · 1 wartet auf andere<\/span>\n <span class=\"d\">2 liegen schon lange → focus aufräumen<\/span>"},{"day":"2026-11-26","cmd":"focus warten","caption":"Was bei anderen liegt: seit fast zwei Wochen, morgen fällig. Zeit nachzuhaken.","out":"\n <span class=\"b\">WARTE AUF<\/span>   <span class=\"d\">→ nachhaken: focus aufräumen<\/span>\n <span class=\"d\">  5<\/span> <span class=\"d\">·<\/span> Urlaubsfotos schicken    <span class=\"yellow\">fällig morgen · bei @anna<\/span>  <span class=\"yellow\">seit 13 Tagen<\/span>\n\n <span class=\"d\">Zurück zu dir: focus heute &lt;Nr&gt; · kam erledigt zurück: focus fertig &lt;Nr&gt;<\/span>"}],"en":[{"day":"2026-11-23","cmd":"focus","caption":"Monday morning. Focus suggests three tasks for today.","out":" <span class=\"b\">Monday, November 23<\/span>                                        <span class=\"d\">0 of 3 done<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">TODAY<\/span>   <span class=\"d\">Suggested by Focus · swap: focus today &lt;no&gt;<\/span>\n <span class=\"d\">  1<\/span> <span class=\"cyan\">▶<\/span> send offer to client                                      <span class=\"d\">#work  <\/span>\n <span class=\"d\">  2<\/span> <span class=\"d\">·<\/span> sketch strategy                                           <span class=\"d\">#work  <\/span>\n <span class=\"d\">  3<\/span> <span class=\"d\">·<\/span> buy running shoes                                         <span class=\"d\">#health<\/span>\n\n <span class=\"d\">2 more open · 1 waiting on others<\/span>\n <span class=\"d\">1 has been sitting for a while → focus review<\/span>"},{"day":"2026-11-23","cmd":"focus + prepare slides #work friday","caption":"Something comes to mind. One sentence will do, Focus gets topic and date.","out":" <span class=\"green\">✓<\/span> Task 7: prepare slides · #work · due Friday, Nov 27"},{"day":"2026-11-23","cmd":"focus + file travel expenses tomorrow","caption":"No important topic, but due tomorrow: urgent.","out":" <span class=\"green\">✓<\/span> Task 8: file travel expenses · no topic · due tomorrow (Tuesday, Nov 24)"},{"day":"2026-11-23","cmd":"focus plan","caption":"Does the suggestion still fit? The candidates, each group by due date.","out":"\n <span class=\"b\">Plan for today<\/span>                                           <span class=\"d\">Today: 3 of 3<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n 1 due soon · 3 important, no rush · 1 to follow up\n\n <span class=\"b\">ON TODAY<\/span>\n     1  send offer to client\n     2  sketch strategy\n     3  buy running shoes\n\n <span class=\"b\">IMPORTANT, NO RUSH<\/span>\n  <span class=\"d\">Next 7 days<\/span>\n   <span class=\"d\">  7<\/span>  <span class=\"b\">prepare slides<\/span> · #work · due Friday · since today\n   <span class=\"d\">  6<\/span>  <span class=\"b\">file tax return<\/span> · #home · due Nov 30 · for 7 days\n  <span class=\"d\">No date<\/span>\n   <span class=\"d\">  4<\/span>  <span class=\"b\">clear out the basement<\/span> · #home · for 11 days\n\n <span class=\"b\">URGENT, NOT IMPORTANT<\/span>\n  <span class=\"d\">Tomorrow<\/span>\n   <span class=\"d\">  8<\/span>  <span class=\"b\">file travel expenses<\/span> · no topic · due tomorrow · since today\n\n <span class=\"b\">FOLLOW UP<\/span>\n  <span class=\"d\">Next 7 days<\/span>\n   <span class=\"d\">  5<\/span>  <span class=\"b\">send holiday photos<\/span> · waiting for @anna · due Friday · for 10 days\n\n <span class=\"d\">Put on today: focus today &lt;no&gt;<\/span>"},{"day":"2026-11-23","cmd":"focus later 3","caption":"At most three for today. The running shoes can wait …","out":" Task 3 is off today again.\n\n <span class=\"b\">Monday, November 23<\/span>                                        <span class=\"d\">0 of 2 done<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">TODAY<\/span>\n <span class=\"d\">  1<\/span> <span class=\"cyan\">▶<\/span> send offer to client                                        <span class=\"d\">#work<\/span>\n <span class=\"d\">  2<\/span> <span class=\"d\">·<\/span> sketch strategy                                             <span class=\"d\">#work<\/span>\n\n <span class=\"b\">URGENT, BUT NOT IMPORTANT<\/span>   <span class=\"d\">→ do it quickly or delegate<\/span>\n <span class=\"d\">  8<\/span> <span class=\"d\">·<\/span> file travel expenses                          <span class=\"yellow\">due tomorrow<\/span>  <span class=\"d\">     <\/span>\n\n <span class=\"d\">4 more open · 1 waiting on others<\/span>\n <span class=\"d\">1 has been sitting for a while → focus review<\/span>"},{"day":"2026-11-23","cmd":"focus today 8","caption":"… the travel expenses can't.","out":" Task 8 is now on today: file travel expenses\n   <span class=\"d\">Note: 4 more important tasks are open, for example 7, 6, 3.<\/span>\n\n <span class=\"b\">Monday, November 23<\/span>                                        <span class=\"d\">0 of 3 done<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">TODAY<\/span>\n <span class=\"d\">  1<\/span> <span class=\"cyan\">▶<\/span> send offer to client                                        <span class=\"d\">#work<\/span>\n <span class=\"d\">  2<\/span> <span class=\"d\">·<\/span> sketch strategy                                             <span class=\"d\">#work<\/span>\n <span class=\"d\">  8<\/span> <span class=\"d\">·<\/span> file travel expenses                          <span class=\"yellow\">due tomorrow<\/span>  <span class=\"d\">     <\/span>\n\n <span class=\"d\">4 more open · 1 waiting on others<\/span>\n <span class=\"d\">1 has been sitting for a while → focus review<\/span>"},{"day":"2026-11-23","cmd":"focus done 1","caption":"Checked off. The day stays manageable.","out":" <span class=\"green\">✓<\/span> Done: send offer to client\n\n <span class=\"b\">Monday, November 23<\/span>                                        <span class=\"d\">1 of 3 done<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">TODAY<\/span>\n<span class=\"d\">     ✓ send offer to client                                        #work<\/span>\n <span class=\"d\">  2<\/span> <span class=\"cyan\">▶<\/span> sketch strategy                                             <span class=\"d\">#work<\/span>\n <span class=\"d\">  8<\/span> <span class=\"d\">·<\/span> file travel expenses                          <span class=\"yellow\">due tomorrow<\/span>  <span class=\"d\">     <\/span>\n\n <span class=\"d\">4 more open · 1 waiting on others<\/span>\n <span class=\"d\">1 has been sitting for a while → focus review<\/span>"},{"day":"2026-11-24","cmd":"focus done 8","caption":"Tuesday: expenses filed.","out":" <span class=\"green\">✓<\/span> Done: file travel expenses\n\n <span class=\"b\">Tuesday, November 24<\/span>                                       <span class=\"d\">1 of 3 done<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">TODAY<\/span>   <span class=\"d\">Suggested by Focus · swap: focus today &lt;no&gt;<\/span>\n<span class=\"d\">     ✓ file travel expenses<\/span>\n <span class=\"d\">  2<\/span> <span class=\"cyan\">▶<\/span> sketch strategy                                           <span class=\"d\">#work  <\/span>\n <span class=\"d\">  3<\/span> <span class=\"d\">·<\/span> buy running shoes                                         <span class=\"d\">#health<\/span>\n\n <span class=\"d\">3 more open · 1 waiting on others<\/span>\n <span class=\"d\">1 has been sitting for a while → focus review<\/span>"},{"day":"2026-11-26","cmd":"focus","caption":"Thursday. The slides are due tomorrow and come first.","out":" <span class=\"b\">Thursday, November 26<\/span>                                      <span class=\"d\">0 of 3 done<\/span>\n <span class=\"d\">──────────────────────────────────────────────────────────────────────<\/span>\n\n <span class=\"b\">TODAY<\/span>   <span class=\"d\">Suggested by Focus · swap: focus today &lt;no&gt;<\/span>\n <span class=\"d\">  7<\/span> <span class=\"cyan\">▶<\/span> prepare slides                              <span class=\"yellow\">due tomorrow<\/span>  <span class=\"d\">#work  <\/span>\n <span class=\"d\">  2<\/span> <span class=\"d\">·<\/span> sketch strategy                                           <span class=\"d\">#work  <\/span>\n <span class=\"d\">  3<\/span> <span class=\"d\">·<\/span> buy running shoes                                         <span class=\"d\">#health<\/span>\n\n <span class=\"d\">2 more open · 1 waiting on others<\/span>\n <span class=\"d\">2 have been sitting for a while → focus review<\/span>"},{"day":"2026-11-26","cmd":"focus waiting","caption":"What's with others: for almost two weeks, due tomorrow. Time to follow up.","out":"\n <span class=\"b\">WAITING FOR<\/span>   <span class=\"d\">→ follow up: focus review<\/span>\n <span class=\"d\">  5<\/span> <span class=\"d\">·<\/span> send holiday photos        <span class=\"yellow\">due tomorrow · with @anna<\/span>  <span class=\"yellow\">for 13 days<\/span>\n\n <span class=\"d\">Back to you: focus today &lt;no&gt; · came back done: focus done &lt;no&gt;<\/span>"}]};
+</script>
+<!-- demo:end -->
+<script>
+(function () {
+  var data = window.FOCUS_DEMO;
+  var box = document.getElementById('demo-player');
+  if (!data || !box) return;
+  var root = document.documentElement;
+  var screen = document.getElementById('demo-screen');
+  var title = document.getElementById('demo-title');
+  var dayEl = document.getElementById('demo-day');
+  var captionEl = document.getElementById('demo-caption');
+  var bar = document.getElementById('demo-progress');
+  var playBtn = document.getElementById('demo-play');
+  var dots = document.getElementById('demo-dots');
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var playing = !still, visible = false, step = 0, timers = [];
+  var names = {
+    de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
+    en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  };
+
+  function lang() { return root.dataset.lang === 'de' ? 'de' : 'en'; }
+  function steps() { return data[lang()]; }
+  function clear() { timers.forEach(clearTimeout); timers = []; }
+  function later(f, ms) { timers.push(setTimeout(f, ms)); }
+  function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function dayLabel(iso) {
+    var p = iso.split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    var wd = names[lang()][d.getUTCDay()];
+    return lang() === 'de' ? wd + ' ' + (+p[2]) + '.' + (+p[1]) + '.' : wd + ' ' + (+p[1]) + '/' + (+p[2]);
+  }
+  function lines(t) { return t.split('\n').length; }
+
+  // Keep the terminal the same height for every step, so the page doesn't jump.
+  function fitHeight() {
+    var most = 0;
+    steps().forEach(function (s) { most = Math.max(most, lines(s.out) + 1); });
+    var lh = parseFloat(getComputedStyle(screen).lineHeight) || 19;
+    screen.style.height = 'calc(' + (most * lh) + 'px + 30px)';
+  }
+
+  function label() {
+    var de = lang() === 'de';
+    playBtn.textContent = playing ? (de ? 'Pause' : 'Pause') : (de ? '▶ Abspielen' : '▶ Play');
+    document.getElementById('demo-prev').setAttribute('aria-label', de ? 'Zurück' : 'Back');
+    document.getElementById('demo-next').setAttribute('aria-label', de ? 'Weiter' : 'Next');
+  }
+
+  function buildDots() {
+    dots.innerHTML = '';
+    steps().forEach(function (s, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', s.cmd);
+      b.addEventListener('click', function () { show(i, false); });
+      dots.appendChild(b);
+    });
+  }
+
+  function block(s) {
+    return '<span class="cmd"><b>$</b> ' + esc(s.cmd) + '</span>\n' + s.out + '\n\n';
+  }
+
+  // Like a real terminal: earlier commands of the same day stay above.
+  function history(list, i) {
+    var h = '';
+    for (var k = 0; k < i; k++) if (list[k].day === list[i].day) h += block(list[k]);
+    return h;
+  }
+
+  function paint(html) {
+    screen.innerHTML = html;
+    screen.scrollTop = screen.scrollHeight;
+  }
+
+  function run(hold) {
+    later(function () { bar.style.transition = 'width ' + hold + 'ms linear'; bar.style.width = '100%'; }, 30);
+    later(function () { if (playing && visible) show(step + 1, true); }, hold);
+  }
+
+  function show(i, animate) {
+    clear();
+    var list = steps();
+    step = (i + list.length) % list.length;
+    var s = list[step];
+    var before = history(list, step);
+    dayEl.textContent = dayLabel(s.day);
+    // A step without its own caption keeps the previous one.
+    var cap = s.caption;
+    for (var k = step; !cap && k > 0; k--) cap = list[k - 1].caption;
+    captionEl.textContent = cap || '';
+    title.textContent = s.cmd;
+    Array.prototype.forEach.call(dots.children, function (b, k) { b.setAttribute('aria-current', k === step ? 'true' : 'false'); });
+    var hold = 2600 + lines(s.out) * 110;
+    bar.style.transition = 'none';
+    bar.style.width = '0';
+    var done = before + '<span class="cmd"><b>$</b> ' + esc(s.cmd) + '</span>\n<span class="out">' + s.out + '</span>';
+    if (!animate) {
+      paint(done);
+      if (playing && visible) run(hold);
+      return;
+    }
+    var typed = 0;
+    (function type() {
+      paint(before + '<span class="cmd"><b>$</b> ' + esc(s.cmd.slice(0, typed)) + '</span><span class="caret"></span>');
+      if (typed < s.cmd.length) {
+        typed++;
+        later(type, typed < 7 ? 70 : 38);
+        return;
+      }
+      later(function () { paint(done); run(hold); }, 350);
+    })();
+  }
+
+  function setPlaying(on) {
+    playing = on;
+    label();
+    show(step, playing && visible);
+  }
+
+  playBtn.addEventListener('click', function () { setPlaying(!playing); });
+  document.getElementById('demo-prev').addEventListener('click', function () { playing = false; label(); show(step - 1, false); });
+  document.getElementById('demo-next').addEventListener('click', function () { playing = false; label(); show(step + 1, false); });
+
+  // Only run while the demo is on screen.
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      var now = entries[0].isIntersecting;
+      if (now === visible) return;
+      visible = now;
+      if (visible && playing) show(step, true); else clear();
+    }, { threshold: 0.35 }).observe(box);
+  } else {
+    visible = true;
+  }
+
+  // Language switch: same step, other language.
+  new MutationObserver(function () { buildDots(); fitHeight(); label(); show(step, false); })
+    .observe(root, { attributes: true, attributeFilter: ['data-lang'] });
+  window.addEventListener('resize', fitHeight);
+
+  buildDots();
+  fitHeight();
+  label();
+  show(0, false);
 })();
 </script>
 </body>
