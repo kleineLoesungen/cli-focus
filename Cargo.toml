@@ -12,7 +12,11 @@ chrono = { version = "0.4.45", default-features = false, features = ["clock", "s
 crossterm = "0.29.0"
 unicode-width = "0.2.3"
 
-# Für die fertigen Programme im Release (dist).
+# No unsafe code anywhere; clippy warnings fail CI (`-D warnings`).
+[lints.rust]
+unsafe_code = "forbid"
+
+# For the release builds (dist).
 [profile.dist]
 inherits = "release"
 lto = "thin"

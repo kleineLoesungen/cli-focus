@@ -1,4 +1,4 @@
-//! `focus jetzt`: der Bildschirm wird leer, bis auf eine Aufgabe und eine Uhr.
+//! `focus jetzt`: the screen clears except for one task and a clock.
 
 use std::io::{self, Write, stdout};
 use std::time::{Duration, Instant};
@@ -13,7 +13,7 @@ use crate::{date, i18n, ops, term, tr, trs};
 
 const SESSION: Duration = Duration::from_secs(25 * 60);
 
-/// Stellt das Terminal wieder her, auch wenn unterwegs etwas schiefgeht.
+/// Restores the terminal, even if something goes wrong along the way.
 struct Screen;
 
 impl Screen {
@@ -92,7 +92,7 @@ pub fn run(store: &mut Store, nr: Option<u32>) -> Result<(), String> {
 }
 
 fn session(store: &Store, nr: u32) -> io::Result<Outcome> {
-    let i = store.find(nr).expect("Aufgabe ist vorhanden");
+    let i = store.find(nr).expect("task exists");
     let t = &store.tasks[i];
     let title = t.display();
     let mut sub: Vec<String> = Vec::new();
@@ -142,7 +142,7 @@ fn session(store: &Store, nr: u32) -> io::Result<Outcome> {
     }
 }
 
-/// Ein Kasten in der Mitte des Bildschirms.
+/// A box in the middle of the screen.
 fn draw_box(lines: &[String]) -> io::Result<()> {
     let (cols, rows) = terminal::size()?;
     let (cols, rows) = (cols as usize, rows as usize);
@@ -225,9 +225,9 @@ fn draw(title: &str, sub: &str, remaining: Duration, paused: bool, over: bool) -
     draw_box(&lines)
 }
 
-/// Nach dem Abhaken: die nächste Aufgabe anbieten.
+/// After checking off: offer the next task.
 fn ask_next(store: &Store, next: u32) -> io::Result<bool> {
-    let i = store.find(next).expect("Aufgabe ist vorhanden");
+    let i = store.find(next).expect("task exists");
     let text_w = inner_width().saturating_sub(8);
     let pad = |s: String| format!("    {s}");
     let lines = vec![

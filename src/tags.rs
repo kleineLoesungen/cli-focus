@@ -1,13 +1,13 @@
-//! `#thema` und `@person` in einem Aufgabentext.
+//! `#topic` and `@person` in a task text.
 
-/// Entfernt Zeichen vorn (`#`, `@`) und Satzzeichen hinten: `#arbeit,` → `arbeit`.
+/// Removes leading markers (`#`, `@`) and trailing punctuation: `#arbeit,` → `arbeit`.
 pub fn clean(word: &str) -> &str {
     word.trim_start_matches(['#', '@'])
         .trim_end_matches(|c: char| !c.is_alphanumeric())
 }
 
-/// Vergleichsschlüssel: klein, nur Buchstaben und Ziffern.
-/// So ist `#eigenes-projekt` dasselbe Thema wie „Eigenes Projekt“.
+/// Comparison key: lowercase, only letters and digits.
+/// That way `#eigenes-projekt` is the same topic as “Eigenes Projekt”.
 pub fn key(s: &str) -> String {
     s.chars()
         .filter(|c| c.is_alphanumeric())
@@ -15,19 +15,19 @@ pub fn key(s: &str) -> String {
         .collect()
 }
 
-/// `#ohne` ist kein Thema, sondern heißt überall „kein Thema“: `focus #ohne`
-/// zeigt die Aufgaben ohne Thema, `focus ändern 3 #ohne` nimmt es weg. Ein
-/// Thema „Ohne“ legt Focus deshalb nie an.
+/// `#ohne` isn't a topic but means “no topic” everywhere: `focus #ohne`
+/// shows the tasks without a topic, `focus ändern 3 #ohne` removes it. So Focus
+/// never creates a topic “Ohne”.
 pub const NO_TOPIC: &str = "ohne";
-/// Dasselbe auf Englisch: `#none`. Beide gelten immer.
+/// The same in English: `#none`. Both always work.
 pub const NO_TOPIC_EN: &str = "none";
 
-/// Heißt dieser Schlüssel „kein Thema“?
+/// Does this key mean “no topic”?
 pub fn is_no_topic_key(k: &str) -> bool {
     k == NO_TOPIC || k == NO_TOPIC_EN
 }
 
-/// `#ohne` oder `#none`, je nach Sprache.
+/// `#ohne` or `#none`, depending on the language.
 pub fn no_topic_tag() -> String {
     format!(
         "#{}",
@@ -39,12 +39,12 @@ pub fn no_topic_tag() -> String {
     )
 }
 
-/// Ist das Wort `#ohne` (oder `#none`)?
+/// Is the word `#ohne` (or `#none`)?
 pub fn is_no_topic(word: &str) -> bool {
     word.starts_with('#') && is_no_topic_key(&key(clean(word)))
 }
 
-/// Der Text ohne `#ohne`.
+/// The text without `#ohne`.
 pub fn without_no_topic(text: &str) -> String {
     if !text.split_whitespace().any(is_no_topic) {
         return text.to_string();
@@ -55,12 +55,12 @@ pub fn without_no_topic(text: &str) -> String {
         .join(" ")
 }
 
-/// Ist das Wort ein Thema (`#`) bzw. eine Person (`@`)? `#ohne` ist keins.
+/// Is the word a topic (`#`) or a person (`@`)? `#ohne` is neither.
 pub fn is_tag(word: &str, sigil: char) -> bool {
     word.starts_with(sigil) && !key(clean(word)).is_empty() && !(sigil == '#' && is_no_topic(word))
 }
 
-/// Anzeigename: `#eigenes-projekt` → „Eigenes projekt“, `@anna` → „Anna“.
+/// Display name: `#eigenes-projekt` → “Eigenes projekt”, `@anna` → “Anna”.
 pub fn display(tag: &str) -> String {
     let s = clean(tag).replace(['-', '_'], " ");
     let mut chars = s.chars();
@@ -70,17 +70,17 @@ pub fn display(tag: &str) -> String {
     }
 }
 
-/// So zeigt Focus ein Thema: mit `#`, so wie man es tippt. „Eigenes Projekt“ → `#eigenes-projekt`.
+/// How Focus shows a topic: with `#`, the way you type it. “Eigenes Projekt” → `#eigenes-projekt`.
 pub fn topic_label(name: &str) -> String {
     format!("#{}", to_tag(&display(name)))
 }
 
-/// So zeigt Focus eine Person: mit `@`, so wie man sie tippt. „Anna“ → `@anna`.
+/// How Focus shows a person: with `@`, the way you type it. “Anna” → `@anna`.
 pub fn person_label(raw: &str) -> String {
     format!("@{}", clean(raw).to_lowercase())
 }
 
-/// Aus einem Themennamen das Wort für den Aufgabentext: „Eigenes Projekt“ → `eigenes-projekt`.
+/// The word for the task text from a topic name: “Eigenes Projekt” → `eigenes-projekt`.
 pub fn to_tag(name: &str) -> String {
     name.split_whitespace()
         .map(str::to_lowercase)
@@ -93,7 +93,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn themen_und_personen_mit_vorzeichen() {
+    fn topics_and_people_with_prefix() {
         assert_eq!(topic_label("Eigenes Projekt"), "#eigenes-projekt");
         assert_eq!(topic_label("arbeit"), "#arbeit");
         assert_eq!(person_label("Anna"), "@anna");
@@ -101,19 +101,19 @@ mod tests {
     }
 
     #[test]
-    fn satzzeichen_gehoeren_nicht_zum_namen() {
+    fn punctuation_is_not_part_of_the_name() {
         assert_eq!(clean("#arbeit,"), "arbeit");
         assert_eq!(clean("@anna!"), "anna");
     }
 
     #[test]
-    fn bindestrich_und_leerzeichen_sind_dasselbe_thema() {
+    fn hyphen_and_space_are_the_same_topic() {
         assert_eq!(key("eigenes-projekt"), key("Eigenes Projekt"));
         assert_eq!(key("Gesundheit"), "gesundheit");
     }
 
     #[test]
-    fn ohne_ist_kein_thema() {
+    fn none_is_no_topic() {
         assert!(is_no_topic("#ohne"));
         assert!(is_no_topic("#Ohne,"));
         assert!(!is_tag("#ohne", '#'));
@@ -124,7 +124,7 @@ mod tests {
     }
 
     #[test]
-    fn ein_einzelnes_zeichen_ist_kein_tag() {
+    fn a_single_character_is_no_tag() {
         assert!(!is_tag("#", '#'));
         assert!(!is_tag("@", '@'));
         assert!(is_tag("#haus", '#'));
@@ -132,7 +132,7 @@ mod tests {
     }
 
     #[test]
-    fn anzeigename_beginnt_gross() {
+    fn display_name_starts_uppercase() {
         assert_eq!(display("#eigenes-projekt"), "Eigenes projekt");
         assert_eq!(display("@änne"), "Änne");
         assert_eq!(to_tag("Eigenes Projekt"), "eigenes-projekt");

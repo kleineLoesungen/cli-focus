@@ -1,22 +1,22 @@
-//! Unterwegs über einen Link statt eines Sync-Ordners: ein Nextcloud-Freigabelink
-//! (`https://cloud…/s/TOKEN`) oder ein WebDAV-Ordner mit Benutzer und Passwort.
+//! On the go via a link instead of a sync folder: a Nextcloud share link
+//! (`https://cloud…/s/TOKEN`) or a WebDAV folder with user and password.
 //!
-//! Focus arbeitet dabei mit lokalen Kopien neben den Einstellungen: Die Seite
-//! und die Datei für Neues schreibt es wie bei einem Ordner, nur eben dorthin.
-//! Nach jedem Aufruf gleicht ein zweiter Focus-Prozess im Hintergrund ab, damit
-//! niemand auf das Netz wartet:
+//! Focus works with local copies next to the settings: it writes the page and
+//! the file for new tasks as it would for a folder, just there.
+//! After every call a second Focus process syncs in the background, so
+//! nobody waits for the network:
 //!
-//! 1. Die Datei für Neues vom Server holen. Stehen unter „Neu“ Zeilen, leert
-//!    Focus sie auf dem Server – nur, wenn sie seit dem Holen niemand geändert
-//!    hat (`If-Match`) – und legt die Zeilen in den lokalen Eingang.
-//! 2. `Focus.html` hochladen, wenn sie sich seit dem letzten Mal geändert hat.
+//! 1. Fetch the file for new tasks from the server. If there are lines under
+//!    “New”, Focus empties them on the server – only if nobody changed it since
+//!    fetching (`If-Match`) – and puts the lines into the local inbox.
+//! 2. Upload `Focus.html` if it changed since last time.
 //!
-//! Beim nächsten Aufruf übernimmt Focus die Zeilen aus dem Eingang wie aus der
-//! Datei für Neues. Was beim Abgleich schiefging, steht in einer Statusdatei und
-//! erscheint beim nächsten Aufruf als Hinweis.
+//! On the next call Focus picks up the lines from the inbox just like from the
+//! file for new tasks. Whatever went wrong while syncing is written to a status
+//! file and shows up as a hint on the next call.
 //!
-//! Für die Anfragen ruft Focus `curl` auf. Adresse und Zugangsdaten gehen über
-//! die Standardeingabe an curl, damit sie nicht in der Prozessliste stehen.
+//! Focus calls `curl` for the requests. Address and credentials are passed to
+//! curl via stdin, so they don't show up in the process list.
 
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Write};
@@ -29,16 +29,16 @@ use crate::{away, config, tr, trs};
 pub const USER_KEY: &str = "unterwegs-benutzer";
 pub const PASSWORD_KEY: &str = "unterwegs-passwort";
 
-/// Ein Link, wie er in den Einstellungen steht, aufgelöst für WebDAV.
+/// A link as stored in the settings, resolved for WebDAV.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Link {
-    /// Wie eingegeben, mit Dateinamen: so steht es in den Einstellungen.
+    /// As entered, with file name: that's how it is stored in the settings.
     pub configured: String,
-    /// Der WebDAV-Ordner, mit `/` am Ende.
+    /// The WebDAV folder, with a trailing `/`.
     pub base: String,
-    /// Der Name der Datei für Neues.
+    /// The name of the file for new tasks.
     pub inbox: String,
-    /// Ein Nextcloud-Freigabelink (sonst ein WebDAV-Ordner).
+    /// A Nextcloud share link (otherwise a WebDAV folder).
     pub share: bool,
 }
 
@@ -48,14 +48,14 @@ pub fn is_url(s: &str) -> bool {
 }
 
 impl Link {
-    /// Aus dem eingetippten oder gespeicherten Link. Ohne Dateinamen am Ende
-    /// bekommt er den üblichen Namen der Datei für Neues.
+    /// From the typed or stored link. Without a file name at the end it gets the
+    /// usual name of the file for new tasks.
     pub fn parse(input: &str) -> Option<Link> {
         let input = input.trim();
         if !is_url(input) {
             return None;
         }
-        // Anker und Parameter gehören nicht zum Ort.
+        // Fragment and query don't belong to the location.
         let url = input.split(['#', '?']).next().unwrap_or(input);
         let url = url.trim_end_matches('/');
         let (folder, inbox) = match url.rsplit_once('/') {
@@ -76,7 +76,7 @@ impl Link {
         })
     }
 
-    /// Was am Handy abgerufen wird: die Seite und die Datei für Neues.
+    /// What the phone opens: the page and the file for new tasks.
     pub fn page_url(&self) -> String {
         format!("{}{}", self.base, away::PAGE_NAME)
     }
@@ -85,7 +85,7 @@ impl Link {
         format!("{}{}", self.base, self.inbox)
     }
 
-    /// Für Anzeigen: der Link ohne den Dateinamen.
+    /// For display: the link without the file name.
     pub fn shown(&self) -> &str {
         self.configured
             .rsplit_once('/')
@@ -99,7 +99,7 @@ fn is_inbox_name(s: &str) -> bool {
     (s.ends_with(".md") || s.ends_with(".txt")) && !s.contains(':')
 }
 
-/// `https://cloud.example.org/s/TOKEN` oder `…/index.php/s/TOKEN` → Server und Token.
+/// `https://cloud.example.org/s/TOKEN` or `…/index.php/s/TOKEN` → server and token.
 fn share_parts(url: &str) -> Option<(String, String)> {
     let (server, token) = url
         .rsplit_once("/index.php/s/")
@@ -109,7 +109,7 @@ fn share_parts(url: &str) -> Option<(String, String)> {
     (ok && server.contains("://")).then(|| (server.to_string(), token.to_string()))
 }
 
-/// Wo Focus die lokalen Kopien hält: neben den Einstellungen.
+/// Where Focus keeps the local copies: next to the settings.
 pub fn cache_dir() -> PathBuf {
     config::path()
         .parent()
@@ -117,7 +117,7 @@ pub fn cache_dir() -> PathBuf {
         .join("unterwegs")
 }
 
-/// Die lokale Kopie der Datei für Neues. Den Ordner legt Focus an.
+/// The local copy of the file for new tasks. Focus creates the folder.
 pub fn local_inbox(link: &Link) -> PathBuf {
     let dir = cache_dir();
     let _ = fs::create_dir_all(&dir);
@@ -136,7 +136,7 @@ fn uploaded_marker() -> PathBuf {
     cache_dir().join(".hochgeladen.html")
 }
 
-/// Zugangsdaten aus den Einstellungen.
+/// Credentials from the settings.
 #[derive(Default, Clone)]
 pub struct Login {
     pub user: Option<String>,
@@ -151,8 +151,8 @@ impl Login {
         }
     }
 
-    /// Für curl: Ein Freigabelink meldet sich als „anonymous“ mit dem Passwort
-    /// der Freigabe an.
+    /// For curl: a share link logs in as “anonymous” with the password of the
+    /// share.
     fn credentials(&self, link: &Link) -> Option<String> {
         match (&self.user, &self.password) {
             (_, Some(p)) if link.share => Some(format!("anonymous:{p}")),
@@ -178,14 +178,14 @@ enum Body<'a> {
     },
 }
 
-/// Nur schreiben, wenn die Datei noch so ist wie beim Holen, oder es sie noch nicht gibt.
+/// Only write if the file is still as it was when fetched, or doesn't exist yet.
 enum Condition {
     Always,
     Unchanged(String),
     Missing,
 }
 
-/// Ein Text für curls Konfiguration: in Anführungszeichen, `\` und `"` maskiert.
+/// A string for curl's config: in quotes, with `\` and `"` escaped.
 fn quote(s: &str) -> String {
     let mut out = String::from("\"");
     for c in s.chars() {
@@ -200,7 +200,7 @@ fn quote(s: &str) -> String {
     out
 }
 
-/// Das letzte ETag aus den Kopfzeilen (nach einem „100 Continue“ kommen zwei Blöcke).
+/// The last ETag from the headers (after a “100 Continue” there are two blocks).
 fn etag_in(headers: &str) -> Option<String> {
     headers
         .lines()
@@ -303,7 +303,7 @@ fn host(url: &str) -> &str {
     rest.split('/').next().unwrap_or(rest)
 }
 
-/// Ein Fehler zu einem Statuscode, verständlich formuliert.
+/// An error for a status code, in plain words.
 fn http_error(link: &Link, code: u16, url: &str) -> String {
     match code {
         401 | 403 if link.share => tr!(
@@ -331,7 +331,7 @@ fn ok(code: u16) -> bool {
     (200..300).contains(&code)
 }
 
-/// Prüft beim Einrichten, ob der Link geht, und legt die Datei für Neues an.
+/// Checks during setup whether the link works, and creates the file for new tasks.
 pub fn check(link: &Link, login: &Login) -> Result<(), String> {
     let url = link.inbox_url();
     let r = request(link, login, &url, Body::None)?;
@@ -359,18 +359,18 @@ pub fn check(link: &Link, login: &Login) -> Result<(), String> {
     }
 }
 
-/// Was ein Abgleich gebracht hat.
+/// What a sync brought.
 #[derive(Default, Debug)]
 pub struct Report {
-    /// So viele Zeilen kamen vom Handy in den Eingang.
+    /// This many lines came from the phone into the inbox.
     pub fetched: usize,
     pub uploaded: bool,
-    /// Ein anderer Abgleich lief schon.
+    /// Another sync was already running.
     pub skipped: bool,
 }
 
-/// Sperre, damit nie zwei Abgleiche gleichzeitig laufen. Eine Sperre, die älter
-/// als zwei Minuten ist, stammt von einem abgebrochenen Abgleich.
+/// Lock, so two syncs never run at the same time. A lock older than two
+/// minutes comes from an aborted sync.
 struct Lock(PathBuf);
 
 impl Lock {
@@ -395,7 +395,7 @@ impl Lock {
         None
     }
 
-    /// Wartet kurz: Der Eingang ist nur für Augenblicke gesperrt.
+    /// Waits briefly: the inbox is only locked for moments.
     fn wait(path: PathBuf) -> Option<Lock> {
         for _ in 0..150 {
             if let Some(l) = Lock::take(path.clone(), Duration::from_secs(30)) {
@@ -417,7 +417,7 @@ fn spool_lock() -> PathBuf {
     cache_dir().join(".eingang.sperre")
 }
 
-/// Gleicht jetzt ab: Neues holen, die Seite hochladen.
+/// Syncs now: fetch new tasks, upload the page.
 pub fn sync(link: &Link, login: &Login) -> Result<Report, String> {
     let dir = cache_dir();
     fs::create_dir_all(&dir).map_err(|e| crate::setup::cant_create(&dir, &e))?;
@@ -429,7 +429,7 @@ pub fn sync(link: &Link, login: &Login) -> Result<Report, String> {
     };
     let mut report = Report::default();
 
-    // 1. Neues vom Handy holen.
+    // 1. Fetch new tasks from the phone.
     let url = link.inbox_url();
     let r = request(link, login, &url, Body::None)?;
     let empty = away::render_inbox(&[]);
@@ -450,7 +450,7 @@ pub fn sync(link: &Link, login: &Login) -> Result<Report, String> {
                     condition,
                 },
             )?;
-            // 412: Das Handy hat gerade etwas angehängt. Nächstes Mal.
+            // 412: the phone just appended something. Next time.
             if ok(w.code) {
                 if !lines.is_empty() {
                     append_spool(&lines)?;
@@ -478,7 +478,7 @@ pub fn sync(link: &Link, login: &Login) -> Result<Report, String> {
         return Err(http_error(link, r.code, &url));
     }
 
-    // 2. Die Seite hochladen, wenn sie neu ist.
+    // 2. Upload the page if it's new.
     let page = dir.join(away::PAGE_NAME);
     if let Ok(html) = fs::read_to_string(&page)
         && fs::read_to_string(uploaded_marker()).ok().as_deref() != Some(html.as_str())
@@ -503,7 +503,7 @@ pub fn sync(link: &Link, login: &Login) -> Result<Report, String> {
     Ok(report)
 }
 
-/// Zeilen vom Handy in den lokalen Eingang, bis Focus sie übernimmt.
+/// Lines from the phone into the local inbox, until Focus picks them up.
 fn append_spool(lines: &[String]) -> Result<(), String> {
     let _lock = Lock::wait(spool_lock()).ok_or_else(|| {
         tr!(
@@ -521,8 +521,8 @@ fn append_spool(lines: &[String]) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Vor dem Abholen: Was der letzte Abgleich geholt hat, kommt unter „Neu“ in
-/// die lokale Datei für Neues. Ist der Eingang gerade gesperrt, beim nächsten Mal.
+/// Before fetching: what the last sync fetched goes under “New” in the local
+/// file for new tasks. If the inbox is locked right now, next time.
 pub fn take_spool(inbox: &Path) -> Result<(), String> {
     let Some(_lock) = Lock::take(spool_lock(), Duration::from_secs(30)) else {
         return Ok(());
@@ -549,8 +549,8 @@ pub fn take_spool(inbox: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Abgleich im Hintergrund anstoßen. Mit `FOCUS_ABGLEICH=sofort` (für Tests)
-/// gleich hier und jetzt.
+/// Start a background sync. With `FOCUS_ABGLEICH=sofort` (for tests)
+/// right here and now.
 pub fn sync_later() {
     if std::env::var("FOCUS_ABGLEICH").is_ok_and(|v| v == "sofort") {
         run_quietly();
@@ -567,13 +567,13 @@ pub fn sync_later() {
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
-        // Eigene Prozessgruppe: Strg-C im Terminal trifft den Abgleich nicht.
+        // Own process group: Ctrl-C in the terminal doesn't hit the sync.
         cmd.process_group(0);
     }
     let _ = cmd.spawn();
 }
 
-/// Der Abgleich im Hintergrund: ohne Ausgabe, das Ergebnis steht in der Statusdatei.
+/// The background sync: no output, the result goes to the status file.
 pub fn run_quietly() {
     let Some(link) = away::link() else {
         return;
@@ -594,7 +594,7 @@ pub fn set_error(e: &str) {
     let _ = fs::write(status_file(), e);
 }
 
-/// Was beim letzten Abgleich schiefging, falls etwas schiefging.
+/// What went wrong in the last sync, if anything.
 pub fn last_error() -> Option<String> {
     fs::read_to_string(status_file())
         .ok()
@@ -602,18 +602,18 @@ pub fn last_error() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
-/// Beim Einrichten eines neuen Links: alte Spuren des vorigen weg.
+/// When setting up a new link: remove traces of the previous one.
 pub fn reset() {
     let _ = fs::remove_file(status_file());
     let _ = fs::remove_file(uploaded_marker());
 }
 
-/// Beim Abschalten: die lokalen Kopien weg. Was auf dem Server liegt, bleibt.
+/// When turning it off: remove the local copies. What is on the server stays.
 pub fn forget() {
     let _ = fs::remove_dir_all(cache_dir());
 }
 
-/// Die beiden Adressen fürs Handy, je eine Zeile.
+/// The two addresses for the phone, one line each.
 pub fn places(link: &Link) -> String {
     tr!(
         " Ansehen:  {}\n Neues:    {}",
@@ -623,20 +623,20 @@ pub fn places(link: &Link) -> String {
     )
 }
 
-/// Speichert Link und Zugangsdaten. Die Einstellungen sind danach nur für dich lesbar.
+/// Stores link and credentials. The settings are then readable only by you.
 pub fn save(link: &Link, login: &Login) -> Result<(), String> {
     config::set_str(config::AWAY_KEY, Some(&link.configured))?;
     config::set_str(USER_KEY, login.user.as_deref())?;
     config::set_secret(PASSWORD_KEY, login.password.as_deref())
 }
 
-/// Entfernt Link und Zugangsdaten aus den Einstellungen.
+/// Removes link and credentials from the settings.
 pub fn unsave() -> Result<(), String> {
     config::set_str(USER_KEY, None)?;
     config::set_str(PASSWORD_KEY, None)
 }
 
-/// Fragt beim Einrichten nach den Zugangsdaten. Ohne Terminal: keine.
+/// Asks for credentials during setup. Without a terminal: none.
 pub fn ask_login(link: &Link) -> Result<Login, String> {
     if !crate::term::is_interactive() {
         return Ok(Login::default());
@@ -672,7 +672,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn ein_freigabelink_wird_zur_webdav_adresse() {
+    fn a_share_link_becomes_a_webdav_address() {
         let l = Link::parse("https://cloud.example.org/s/AbC123").unwrap();
         assert!(l.share);
         assert_eq!(
@@ -695,12 +695,12 @@ mod tests {
         let l = Link::parse("https://cloud.example.org/s/AbC123/Liste.txt").unwrap();
         assert_eq!(l.inbox, "Liste.txt");
         assert_eq!(l.configured, "https://cloud.example.org/s/AbC123/Liste.txt");
-        // Gespeichert und wieder gelesen: dasselbe.
+        // Stored and read back: the same.
         assert_eq!(Link::parse(&l.configured), Some(l));
     }
 
     #[test]
-    fn ein_webdav_ordner_bleibt_wie_er_ist() {
+    fn a_webdav_folder_stays_as_it_is() {
         let l = Link::parse("https://dav.example.org/remote.php/dav/files/seb/Focus/").unwrap();
         assert!(!l.share);
         assert_eq!(
@@ -711,7 +711,7 @@ mod tests {
     }
 
     #[test]
-    fn zugangsdaten_fuer_curl() {
+    fn credentials_for_curl() {
         let share = Link::parse("https://c.example.org/s/T1").unwrap();
         let dav = Link::parse("https://c.example.org/dav/").unwrap();
         let login = Login {
@@ -728,7 +728,7 @@ mod tests {
     }
 
     #[test]
-    fn das_letzte_etag_zaehlt() {
+    fn the_last_etag_counts() {
         let h = "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nETag: \"abc\"\r\nX: y\r\n";
         assert_eq!(etag_in(h).as_deref(), Some("\"abc\""));
         assert_eq!(etag_in("HTTP/1.1 200 OK\r\n"), None);

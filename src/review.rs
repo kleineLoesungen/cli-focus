@@ -1,10 +1,10 @@
-//! `focus aufräumen`: eine Taste je Aufgabe, die überfällig ist oder lange liegt.
+//! `focus aufräumen`: one key per task that is overdue or has been sitting for a while.
 
 use crate::store::{STALE_OPEN_DAYS, Status, Store};
 use crate::{date, i18n, input, ops, tags, term, tr, trs, view};
 
-/// Erst Überfälliges (ab dem Tag nach dem Termin), dann lange Liegendes;
-/// je zuerst, was bei dir liegt, dann, was bei anderen liegt.
+/// Overdue first (from the day after the due date), then long-sitting tasks;
+/// in each, first what is with you, then what is with others.
 fn candidates(store: &Store) -> Vec<u32> {
     let pick = |status: Status, overdue: bool| -> Vec<usize> {
         let mut v: Vec<usize> = (0..store.tasks.len())
@@ -38,7 +38,7 @@ pub fn run(store: &mut Store) -> Result<(), String> {
     let nrs = candidates(store);
 
     if nrs.is_empty() {
-        // Überfälliges auf der Liste für heute ist schon eingeplant – aber nicht „frisch“.
+        // Overdue tasks on today's list are already planned – but not “fresh”.
         let planned = store
             .tasks
             .iter()
@@ -191,8 +191,8 @@ pub fn run(store: &mut Store) -> Result<(), String> {
     clean_archive(store)
 }
 
-/// Der letzte Schritt beim Aufräumen: Erledigtes und Gestrichenes zeigen und
-/// fragen, ob etwas davon unwiderruflich weg soll. Ohne Archiv kein Schritt.
+/// The last step of the review: show done and dropped tasks and ask whether
+/// any of them should go for good. Without an archive there is no step.
 pub fn clean_archive(store: &mut Store) -> Result<(), String> {
     let count = ops::archived_count(store);
     if count == 0 {
@@ -242,7 +242,7 @@ pub fn clean_archive(store: &mut Store) -> Result<(), String> {
     store.save()
 }
 
-/// Jede Aufgabe aus dem Archiv einzeln: [l] löschen, Enter behalten, q fertig.
+/// Each archived task on its own: [l] delete, Enter keep, q done.
 fn one_by_one(store: &mut Store) -> Result<(), String> {
     let today = store.today;
     let mut nrs: Vec<(Option<chrono::NaiveDate>, u32)> = store
@@ -301,7 +301,7 @@ fn one_by_one(store: &mut Store) -> Result<(), String> {
     Ok(())
 }
 
-/// Die englischen Tasten führen zu denselben Schritten wie die deutschen.
+/// The English keys lead to the same steps as the German ones.
 fn german_key(key: char, waiting: bool) -> char {
     if !i18n::en() {
         return key;
@@ -356,7 +356,7 @@ fn ask_due(store: &mut Store, nr: u32) -> Result<String, String> {
                 return ops::change(store, nr, "ohne termin");
             }
             _ => {
-                // Nur einen Termin annehmen, nie aus Versehen den Text überschreiben.
+                // Only accept a due date, never overwrite the text by accident.
                 let parsed = input::parse_change(&answer, store.today);
                 if parsed.due.is_some() && parsed.text.trim().is_empty() {
                     return ops::change(store, nr, &answer);

@@ -1,8 +1,8 @@
-//! Die Aufgabendatei: lesen, in Ordnung bringen, schreiben.
+//! The task file: read it, tidy it up, write it.
 //!
-//! Die Datei ist Markdown, damit man sie mit jedem Texteditor lesen und ändern
-//! kann. Der Abschnitt bestimmt den Zustand einer Aufgabe (`## Heute`,
-//! `## Warte auf`, …), die eckige Klammer am Zeilenende trägt Nummer und Daten.
+//! The file is Markdown, so it can be read and changed with any text editor.
+//! The section decides the state of a task (`## Heute`, `## Warte auf`, …),
+//! the bracket at the end of the line carries number and dates.
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -13,24 +13,24 @@ use chrono::NaiveDate;
 
 use crate::{config, date, tags, tr, trs};
 
-/// So viele offene Aufgaben auf heute und Themen über der Linie, solange in den
-/// Einstellungen nichts anderes steht.
+/// This many open tasks on today and topics above the line, as long as the
+/// settings don't say otherwise.
 pub const DEFAULT_LIMIT: usize = 3;
-/// Mehr lässt sich nicht einstellen: Sonst wäre Wählen nicht mehr nötig.
+/// No more can be set: otherwise choosing wouldn't be necessary any more.
 pub const MAX_LIMIT: usize = 9;
 
-/// Höchstens so viele offene Aufgaben stehen auf heute (`heute = 3`).
+/// At most this many open tasks are on today (`heute = 3`).
 pub fn today_limit() -> usize {
     limit(config::TODAY_KEY)
 }
 
-/// Höchstens so viele Themen stehen über der Linie (`wichtig = 3`).
+/// At most this many topics are above the line (`wichtig = 3`).
 pub fn important_limit() -> usize {
     limit(config::IMPORTANT_KEY)
 }
 
-/// `wochenende = nein` heißt: Samstag und Sonntag zählen nicht mit. Ohne Eintrag
-/// zählen sie, wie bisher.
+/// `wochenende = nein` means: Saturday and Sunday don't count. Without an entry
+/// they count, as before.
 pub fn weekend_counts() -> bool {
     if cfg!(test) {
         return true;
@@ -52,14 +52,14 @@ fn limit(key: &str) -> usize {
         .filter(|n| (1..=MAX_LIMIT).contains(n))
         .unwrap_or(DEFAULT_LIMIT)
 }
-/// Dringend ist, was in so vielen Tagen fällig ist (oder schon überfällig).
+/// Urgent is what's due within this many days (or already overdue).
 pub const URGENT_DAYS: i64 = 2;
-/// Ab so vielen Tagen ohne Bewegung fragt `focus aufräumen` nach.
+/// After this many days without activity `focus aufräumen` asks.
 pub const STALE_OPEN_DAYS: i64 = 14;
 pub const STALE_WAITING_DAYS: i64 = 7;
-/// Unwichtiges ohne Termin wandert nach so vielen Tagen ins Archiv.
+/// Unimportant tasks without a due date move to the archive after this many days.
 pub const ARCHIVE_DAYS: i64 = 30;
-/// So lange stehen Erledigtes und Gestrichenes im Archiv; danach löscht Focus sie.
+/// This long done and dropped tasks stay in the archive; then Focus deletes them.
 pub const KEEP_DAYS: i64 = 14;
 
 fn header() -> &'static str {
@@ -84,22 +84,22 @@ pub enum Status {
 
 #[derive(Clone, Debug)]
 pub struct Task {
-    /// Nummer für die Befehle; nur offene Aufgaben haben eine (sonst 0).
+    /// Number for the commands; only open tasks have one (otherwise 0).
     pub nr: u32,
-    /// Der Text, wie er eingegeben wurde, mit `#thema` und `@person`.
+    /// The text as entered, with `#topic` and `@person`.
     pub text: String,
     pub status: Status,
     pub due: Option<NaiveDate>,
-    /// Seit wann sich an der Aufgabe nichts getan hat.
+    /// Since when nothing has happened to the task.
     pub since: NaiveDate,
     pub waiting_for: Option<String>,
     pub done_on: Option<NaiveDate>,
-    /// Nur bei erledigten: stand heute auf der Liste für heute.
+    /// Only for done tasks: was on today's list today.
     pub on_today: bool,
     pub archived_on: Option<NaiveDate>,
-    /// Wiederholung: alle so viele Wochen, am Wochentag des Termins.
+    /// Repeat: every so many weeks, on the weekday of the due date.
     pub every: Option<u32>,
-    /// Notizen und Links, je eine Zeile. In der Datei eingerückt unter der Aufgabe.
+    /// Notes and links, one line each. In the file indented below the task.
     pub notes: Vec<String>,
 }
 
@@ -107,7 +107,7 @@ impl Task {
     pub fn new(text: impl Into<String>, due: Option<NaiveDate>, today: NaiveDate) -> Self {
         Task {
             nr: 0,
-            // `#ohne` heißt „kein Thema“ und gehört nicht in den Text.
+            // `#ohne` means “no topic” and doesn't belong in the text.
             text: tags::without_no_topic(&text.into()),
             status: Status::Open,
             due,
@@ -125,7 +125,7 @@ impl Task {
         matches!(self.status, Status::Today | Status::Open | Status::Waiting)
     }
 
-    /// Seit wie vielen Tagen erledigt oder gestrichen (sonst `None`).
+    /// For how many days done or dropped (otherwise `None`).
     pub fn inactive_age(&self, today: NaiveDate) -> Option<i64> {
         match self.status {
             Status::Done => self.done_on.map(|d| (today - d).num_days()),
@@ -134,12 +134,12 @@ impl Task {
         }
     }
 
-    /// Steht im Archiv und lässt sich mit `focus zurück` holen.
+    /// Is in the archive and can be brought back with `focus zurück`.
     pub fn is_restorable(&self, today: NaiveDate) -> bool {
         self.inactive_age(today).is_some_and(|a| a <= KEEP_DAYS)
     }
 
-    /// Das erste `#thema` im Text.
+    /// The first `#topic` in the text.
     pub fn topic_tag(&self) -> Option<String> {
         self.text
             .split_whitespace()
@@ -147,7 +147,7 @@ impl Task {
             .map(|w| tags::clean(w).to_string())
     }
 
-    /// Hinter dem Text in Listen: ↗ bei einem Link, ✎ bei anderen Notizen.
+    /// After the text in lists: ↗ for a link, ✎ for other notes.
     pub fn marker(&self) -> &'static str {
         if self.notes.iter().any(|n| !links(n).is_empty()) {
             "↗"
@@ -158,7 +158,7 @@ impl Task {
         }
     }
 
-    /// Alle `@personen` im Text, ohne Doppelte.
+    /// All `@people` in the text, without duplicates.
     pub fn persons(&self) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for w in self
@@ -178,7 +178,7 @@ impl Task {
         self.persons().iter().any(|p| tags::key(p) == person_key)
     }
 
-    /// Der Text zum Anzeigen: ohne `#thema` (das steht in einer eigenen Spalte).
+    /// The text for display: without `#topic` (that has its own column).
     pub fn display(&self) -> String {
         let words: Vec<&str> = self
             .text
@@ -209,27 +209,27 @@ enum Section {
 
 pub struct Store {
     pub path: PathBuf,
-    /// Themen über der Linie, in ihrer Reihenfolge. Höchstens `important_limit()`.
+    /// Topics above the line (no order among them). At most `important_limit()`.
     pub important: Vec<String>,
-    /// Themen unter der Linie.
+    /// Topics below the line.
     pub other: Vec<String>,
     pub today: NaiveDate,
-    /// Zählt das Wochenende mit, wenn Focus „fällig in … Tagen“ rechnet?
-    /// (`wochenende = nein` in den Einstellungen: nur Werktage.)
+    /// Does the weekend count when Focus computes “due in … days”?
+    /// (`wochenende = nein` in the settings: weekdays only.)
     pub weekend: bool,
-    /// Die Liste für heute ist noch Focus' Vorschlag.
+    /// Today's list is still Focus' suggestion.
     pub suggested: bool,
     pub tasks: Vec<Task>,
-    /// Zeilen, die Focus nicht versteht. Sie bleiben unter „Notizen“ erhalten.
+    /// Lines Focus doesn't understand. They are kept under “Notes”.
     pub notes: Vec<String>,
-    /// Notizen zu Themen, nach `tags::key` des Themas.
+    /// Notes for topics, by `tags::key` of the topic.
     pub topic_notes: HashMap<String, Vec<String>>,
-    /// Hinweise, die beim Laden entstanden sind (etwa: ins Archiv geräumt).
+    /// Hints that came up while loading (e.g. moved to the archive).
     pub messages: Vec<String>,
     original: String,
 }
 
-/// Was in `FOCUS_DATEI` steht, sonst der Ort aus den Einstellungen, sonst
+/// What `FOCUS_DATEI` says, otherwise the location from the settings, otherwise
 /// `~/Documents/Focus.md`.
 pub fn file_path() -> PathBuf {
     if let Some(p) = play_file() {
@@ -238,7 +238,7 @@ pub fn file_path() -> PathBuf {
     config::get(config::DATA_KEY).unwrap_or_else(default_path)
 }
 
-/// Die Spieldatei aus `FOCUS_DATEI`, wenn eine gesetzt ist.
+/// The practice file from `FOCUS_DATEI`, if one is set.
 pub fn play_file() -> Option<PathBuf> {
     std::env::var_os("FOCUS_DATEI")
         .filter(|s| !s.is_empty())
@@ -248,8 +248,8 @@ pub fn play_file() -> Option<PathBuf> {
 pub fn default_path() -> PathBuf {
     let docs = config::home().join("Documents");
     let new = docs.join("Focus.md");
-    // Aus der Zeit, als Focus „fokus“ hieß: Die Datei behält ihren Namen, damit
-    // nichts verloren geht und auch ein altes Programm sie noch findet.
+    // From the time Focus was called “fokus”: the file keeps its name, so nothing
+    // gets lost and an old program still finds it.
     let old = docs.join("Fokus.md");
     if !new.exists() && old.exists() {
         old
@@ -292,7 +292,7 @@ impl Store {
         let mut below_line = false;
         let mut list_date: Option<NaiveDate> = None;
         let mut topics: Vec<(String, bool)> = Vec::new();
-        // Wem eine eingerückte Zeile gehört: der Aufgabe oder dem Thema darüber.
+        // Who an indented line belongs to: the task or the topic above.
         let mut last_task: Option<usize> = None;
         let mut last_topic: Option<String> = None;
 
@@ -385,11 +385,11 @@ impl Store {
         store
     }
 
-    /// Alles, was beim Laden geradegerückt wird: neuer Tag, Archiv, Nummern, Themen.
+    /// Everything that gets straightened out while loading: new day, archive, numbers, topics.
     fn normalize(&mut self, list_date: Option<NaiveDate>) {
         let today = self.today;
 
-        // Wer „wartet“, braucht jemanden, auf den gewartet wird.
+        // Anyone “waiting” needs someone to wait for.
         for t in &mut self.tasks {
             if t.status == Status::Waiting && t.waiting_for.is_none() {
                 match t.persons().into_iter().next() {
@@ -402,11 +402,11 @@ impl Store {
             }
         }
 
-        // Nach 14 Tagen im Archiv ist etwas endgültig weg.
+        // After 14 days in the archive something is gone for good.
         self.tasks
             .retain(|t| t.inactive_age(today).is_none_or(|a| a <= KEEP_DAYS));
 
-        // Verpasste Wiederholung: Ist der nächste Termin erreicht, rückt sie dorthin.
+        // Missed repeat: once the next date is reached, it moves there.
         for t in &mut self.tasks {
             if t.is_active()
                 && let Some(n) = t.every
@@ -420,7 +420,7 @@ impl Store {
             }
         }
 
-        // Ein neuer Tag: Liegengebliebenes zurück, dann ein frischer Vorschlag.
+        // A new day: leftovers go back, then a fresh suggestion.
         let new_day = list_date != Some(today);
         let mut leftovers = Vec::new();
         if new_day {
@@ -436,7 +436,7 @@ impl Store {
             }
         }
 
-        // Unwichtig, ohne Termin und lange nicht angefasst: ins Archiv.
+        // Unimportant, without a due date and untouched for a long time: into the archive.
         let mut archived = 0;
         for i in 0..self.tasks.len() {
             let t = &self.tasks[i];
@@ -463,7 +463,7 @@ impl Store {
             ));
         }
 
-        // Themen, die in Aufgaben vorkommen, aber nicht in der Liste stehen.
+        // Topics that occur in tasks but aren't in the list.
         let tags_in_use: Vec<String> = self
             .tasks
             .iter()
@@ -476,7 +476,7 @@ impl Store {
                 self.other.push(tags::display(tag));
             }
         }
-        // Unter der Linie bleibt nur, was noch Aufgaben hat.
+        // Below the line only what still has tasks stays.
         let keys: HashSet<String> = tags_in_use.iter().map(|t| tags::key(t)).collect();
         let notes = &self.topic_notes;
         self.other.retain(|n| {
@@ -490,8 +490,8 @@ impl Store {
         }
     }
 
-    /// Focus' Vorschlag für heute: dringend und wichtig, dann was gestern liegen
-    /// blieb, dann wichtig ohne Eile. Unwichtiges schlägt Focus nie vor.
+    /// Focus' suggestion for today: urgent and important, then what was left over
+    /// yesterday, then important without a rush. Focus never suggests unimportant tasks.
     pub fn suggestion(&self, leftovers: &[usize]) -> Vec<usize> {
         let open: Vec<usize> = (0..self.tasks.len())
             .filter(|&i| self.tasks[i].status == Status::Open)
@@ -528,7 +528,7 @@ impl Store {
 
     fn propose(&mut self, leftovers: &[usize]) {
         let picks = self.suggestion(leftovers);
-        // Die Reihenfolge der Liste ist die Reihenfolge im Vektor: Vorschläge nach vorn.
+        // The order of the list is the order in the vector: suggestions to the front.
         let mut tasks = Vec::with_capacity(self.tasks.len());
         for &i in &picks {
             let mut t = self.tasks[i].clone();
@@ -544,9 +544,9 @@ impl Store {
         self.suggested = !picks.is_empty();
     }
 
-    /// Jede offene Aufgabe bekommt eine Nummer. Was im Archiv steht, behält seine
-    /// Nummer, solange es dort steht: So bleibt `focus zurück 3` eindeutig, und wer
-    /// nach einer älteren Ansicht `focus fertig 2` tippt, erwischt keine andere.
+    /// Every open task gets a number. What is in the archive keeps its number as
+    /// long as it's there: that way `focus zurück 3` stays unambiguous, and anyone
+    /// typing `focus fertig 2` from an older view doesn't hit a different task.
     fn assign_numbers(&mut self) {
         let today = self.today;
         let mut used = HashSet::new();
@@ -578,7 +578,7 @@ impl Store {
         self.tasks.len() - 1
     }
 
-    /// Legt ein Thema an, wenn es neu ist. `Some(true)`: über der Linie gelandet.
+    /// Creates a topic if it's new. `Some(true)`: landed above the line.
     pub fn ensure_topic(&mut self, tag: &str) -> Option<bool> {
         let k = tags::key(tag);
         if k.is_empty() || tags::is_no_topic_key(&k) || self.all_topics().any(|n| tags::key(n) == k)
@@ -599,7 +599,7 @@ impl Store {
         self.important.iter().chain(self.other.iter())
     }
 
-    /// Eine erledigte oder gestrichene Aufgabe, die noch im Archiv steht.
+    /// A done or dropped task that is still in the archive.
     pub fn find_restorable(&self, nr: u32) -> Option<usize> {
         if nr == 0 {
             return None;
@@ -616,7 +616,7 @@ impl Store {
         self.tasks.iter().position(|t| t.is_active() && t.nr == nr)
     }
 
-    /// Das Thema einer Aufgabe zum Anzeigen: `#arbeit`.
+    /// The topic of a task for display: `#arbeit`.
     pub fn topic_label(&self, t: &Task) -> Option<String> {
         self.topic_name(t).map(|n| tags::topic_label(&n))
     }
@@ -632,8 +632,8 @@ impl Store {
         )
     }
 
-    /// Rang des Themas: 0 über der Linie (dort gibt es keine Reihenfolge),
-    /// 1 darunter, 2 ohne Thema.
+    /// Rank of the topic: 0 above the line (there's no order there),
+    /// 1 below, 2 no topic.
     pub fn topic_rank(&self, t: &Task) -> usize {
         match t.topic_tag() {
             Some(_) if self.is_important(t) => 0,
@@ -642,15 +642,15 @@ impl Store {
         }
     }
 
-    /// Alle Themen nach dem Alphabet. So bleiben die Nummern in
-    /// `focus themen ordnen` gleich, egal welche gerade wichtig sind.
+    /// All topics in alphabetical order. That way the numbers in
+    /// `focus themen ordnen` stay the same, whichever are important right now.
     pub fn numbered_topics(&self) -> Vec<String> {
         let mut all: Vec<String> = self.all_topics().cloned().collect();
         all.sort_by_key(|n| tags::key(n));
         all
     }
 
-    /// Offene Aufgaben (auch bei anderen) in einem Thema.
+    /// Open tasks (also with others) in a topic.
     pub fn open_in_topic(&self, name: &str) -> usize {
         let k = tags::key(name);
         self.tasks
@@ -674,7 +674,7 @@ impl Store {
             .is_some_and(|d| date::days_until(self.today, d, self.weekend) <= URGENT_DAYS)
     }
 
-    /// Termin verstrichen und nicht auf heute. Wiederholungen rücken selbst weiter.
+    /// Due date passed and not on today. Repeats move on by themselves.
     pub fn is_overdue(&self, t: &Task) -> bool {
         matches!(t.status, Status::Open | Status::Waiting)
             && t.every.is_none()
@@ -690,7 +690,7 @@ impl Store {
         }
     }
 
-    /// Offene Aufgaben auf heute, in ihrer Reihenfolge.
+    /// Open tasks on today, in their order.
     pub fn today_open(&self) -> Vec<usize> {
         (0..self.tasks.len())
             .filter(|&i| self.tasks[i].status == Status::Today)
@@ -706,7 +706,7 @@ impl Store {
             .collect()
     }
 
-    /// Schiebt eine Aufgabe ans Ende, damit sie in ihrem Abschnitt zuletzt steht.
+    /// Moves a task to the end, so it comes last in its section.
     pub fn move_to_end(&mut self, i: usize) -> usize {
         let t = self.tasks.remove(i);
         self.tasks.push(t);
@@ -808,7 +808,7 @@ impl Store {
             .unwrap_or_default()
     }
 
-    /// Die Notizen eines Themas (leer, wenn es keine gibt).
+    /// The notes of a topic (empty if there are none).
     pub fn notes_of_topic(&self, name: &str) -> &[String] {
         self.topic_notes
             .get(&tags::key(name))
@@ -816,7 +816,7 @@ impl Store {
             .unwrap_or(&[])
     }
 
-    /// Schreibt die Datei, aber nur, wenn sich etwas geändert hat.
+    /// Writes the file, but only if something changed.
     pub fn save(&mut self) -> Result<(), String> {
         self.assign_numbers();
         let text = self.render();
@@ -849,7 +849,7 @@ fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
 fn section_of(heading: &str) -> Section {
     let h = heading.trim().to_lowercase();
     let starts = |p: &str| h.starts_with(p);
-    // Beide Sprachen, damit ein Wechsel nichts kaputt macht.
+    // Both languages, so switching breaks nothing.
     if starts("themen") || starts("topics") {
         Section::Topics
     } else if starts("heute") || starts("today") {
@@ -871,7 +871,7 @@ fn section_of(heading: &str) -> Section {
     }
 }
 
-/// `1. Arbeit`, `- Haus`, `* Haus` → der Name.
+/// `1. Arbeit`, `- Haus`, `* Haus` → the name.
 fn strip_marker(s: &str) -> &str {
     let s = s.trim();
     if let Some(r) = s.strip_prefix("- ").or_else(|| s.strip_prefix("* ")) {
@@ -901,7 +901,7 @@ fn parse_meta(inner: &str) -> Option<Vec<Meta>> {
     let mut out = Vec::new();
     for part in inner.split('·') {
         let p = part.trim();
-        // Beide Sprachen: „Nr. 4 · fällig … · seit …“ und „No. 4 · due … · since …“.
+        // Both languages: “Nr. 4 · fällig … · seit …” and “No. 4 · due … · since …”.
         let prefix = |words: &[&str]| words.iter().find_map(|w| p.strip_prefix(w));
         let m = if let Some(r) = prefix(&["Nr.", "No.", "Nr", "No"]) {
             Meta::Nr(r.trim().parse().ok()?)
@@ -936,8 +936,8 @@ fn parse_meta(inner: &str) -> Option<Vec<Meta>> {
     Some(out)
 }
 
-/// Trennt `Text  [Nr. 4 · seit 20.11.2026]` in Text und Daten. Eine Klammer, die
-/// nicht nach Focus-Daten aussieht, gehört zum Text.
+/// Splits `Text  [Nr. 4 · seit 20.11.2026]` into text and data. A bracket that
+/// doesn't look like Focus data belongs to the text.
 fn split_meta(s: &str) -> (&str, Vec<Meta>) {
     if s.ends_with(']')
         && let Some(i) = s.rfind('[')
@@ -961,10 +961,12 @@ fn parse_task(
         .or_else(|| line.strip_prefix("- [X]"))
     {
         (true, r)
-    } else if let Some(r) = line.strip_prefix("- ").or_else(|| line.strip_prefix("* ")) {
-        (false, r)
     } else {
-        return None;
+        (
+            false,
+            line.strip_prefix("- ")
+                .or_else(|| line.strip_prefix("* "))?,
+        )
     };
     let (text, meta) = split_meta(rest.trim());
     if tags::without_no_topic(text).is_empty() {
@@ -1012,7 +1014,7 @@ fn parse_task(
 fn line(t: &Task) -> String {
     let mut meta = Vec::new();
     if !t.is_active() && t.nr > 0 {
-        // Bleibt reserviert, solange es im Archiv steht, siehe `assign_numbers`.
+        // Stays reserved as long as it is in the archive, see `assign_numbers`.
         meta.push(tr!("Nr. {}", "No. {}", t.nr));
     }
     let due = |d| tr!("fällig {}", "due {}", date::to_file(d));
@@ -1057,14 +1059,14 @@ fn line(t: &Task) -> String {
     out
 }
 
-/// Eine eingerückte Zeile mit Kästchen bleibt eine Aufgabe, keine Notiz.
+/// An indented line with a checkbox stays a task, not a note.
 fn is_checkbox(line: &str) -> bool {
     ["- [ ]", "- [x]", "- [X]", "* [ ]"]
         .iter()
         .any(|p| line.starts_with(p))
 }
 
-/// Die Links in einer Zeile (`https://…`, `http://…`).
+/// The links in a line (`https://…`, `http://…`).
 pub fn links(line: &str) -> Vec<String> {
     line.split_whitespace()
         .filter_map(|w| {
@@ -1087,7 +1089,7 @@ mod tests {
         tag(2026, 11, 26)
     }
 
-    fn lies(text: &str) -> Store {
+    fn parse_text(text: &str) -> Store {
         Store::parse(text, PathBuf::from("test.md"), heute())
     }
 
@@ -1114,9 +1116,9 @@ mod tests {
 ";
 
     #[test]
-    fn eine_eigene_datei_bleibt_beim_lesen_und_schreiben_gleich() {
-        let s = lies(BEISPIEL);
-        let wieder = lies(&s.render());
+    fn an_own_file_stays_the_same_when_read_and_written() {
+        let s = parse_text(BEISPIEL);
+        let wieder = parse_text(&s.render());
         assert_eq!(s.render(), wieder.render());
         assert_eq!(s.tasks.len(), 5);
         assert!(!s.suggested);
@@ -1127,8 +1129,8 @@ mod tests {
     }
 
     #[test]
-    fn abschnitt_bestimmt_den_zustand() {
-        let s = lies(BEISPIEL);
+    fn section_decides_the_state() {
+        let s = parse_text(BEISPIEL);
         let status = |nr| s.tasks[s.find(nr).unwrap()].status;
         assert_eq!(status(2), Status::Today);
         assert_eq!(status(5), Status::Waiting);
@@ -1137,8 +1139,8 @@ mod tests {
     }
 
     #[test]
-    fn wichtig_ist_nur_was_ueber_der_linie_steht() {
-        let s = lies(BEISPIEL);
+    fn only_topics_above_the_line_are_important() {
+        let s = parse_text(BEISPIEL);
         let t = |nr| &s.tasks[s.find(nr).unwrap()];
         assert!(s.is_important(t(2)));
         assert!(!s.is_important(t(3)));
@@ -1147,16 +1149,16 @@ mod tests {
     }
 
     #[test]
-    fn mehr_als_drei_themen_ueber_der_linie_rutschen_nach_unten() {
-        let s = lies("## Themen\n1. A\n2. B\n3. C\n4. D\n---\n- E\n");
+    fn more_than_three_topics_above_the_line_move_down() {
+        let s = parse_text("## Themen\n1. A\n2. B\n3. C\n4. D\n---\n- E\n");
         assert_eq!(s.important, vec!["A", "B", "C"]);
-        // D und E haben keine Aufgaben und fallen deshalb ganz weg.
+        // D and E have no tasks and are therefore dropped completely.
         assert!(s.other.is_empty());
     }
 
     #[test]
-    fn von_hand_geschriebene_zeilen_bekommen_nummer_und_datum() {
-        let s = lies("## Offen\n- Steuererklärung #finanzen\n- [ ] Fahrrad reparieren\n");
+    fn hand_written_lines_get_number_and_date() {
+        let s = parse_text("## Offen\n- Steuererklärung #finanzen\n- [ ] Fahrrad reparieren\n");
         assert_eq!(s.tasks.iter().filter(|t| t.nr > 0).count(), 2);
         assert_eq!(s.other, vec!["Finanzen"]);
         assert!(
@@ -1166,8 +1168,8 @@ mod tests {
     }
 
     #[test]
-    fn doppelte_nummern_werden_neu_vergeben() {
-        let s = lies(
+    fn duplicate_numbers_are_reassigned() {
+        let s = parse_text(
             "## Offen\n- [ ] A  [Nr. 1 · seit 26.11.2026]\n- [ ] B  [Nr. 1 · seit 26.11.2026]\n",
         );
         let mut nrs: Vec<u32> = s.tasks.iter().map(|t| t.nr).collect();
@@ -1176,15 +1178,16 @@ mod tests {
     }
 
     #[test]
-    fn eckige_klammern_im_text_bleiben_text() {
-        let s =
-            lies("## Offen\n- [ ] Notiz [wichtig]  [Nr. 1 · seit 26.11.2026]\n- [ ] Liste [a]\n");
+    fn square_brackets_in_the_text_stay_text() {
+        let s = parse_text(
+            "## Offen\n- [ ] Notiz [wichtig]  [Nr. 1 · seit 26.11.2026]\n- [ ] Liste [a]\n",
+        );
         assert_eq!(s.tasks[0].text, "Notiz [wichtig]");
         assert_eq!(s.tasks[1].text, "Liste [a]");
     }
 
     #[test]
-    fn neuer_tag_schlaegt_dringend_und_wichtig_zuerst_vor() {
+    fn a_new_day_suggests_urgent_and_important_first() {
         let gestern = BEISPIEL.replace("## Heute · 26.11.2026", "## Heute · 25.11.2026");
         let mut text = gestern.replace(
             "## Offen\n",
@@ -1193,7 +1196,7 @@ mod tests {
         text.push_str(
             "- [ ] Unwichtig dringend #haus  [Nr. 11 · fällig 26.11.2026 · seit 25.11.2026]\n",
         );
-        let s = lies(&text);
+        let s = parse_text(&text);
         assert!(s.suggested);
         let heute: Vec<&str> = s
             .today_open()
@@ -1208,17 +1211,17 @@ mod tests {
                 "Laufen #gesundheit"
             ]
         );
-        // Das Erledigte von gestern zählt heute nicht mehr mit.
+        // Yesterday's done task doesn't count today any more.
         assert!(s.done_today().is_empty());
-        // Erledigtes behält seine Nummer, solange es im Archiv steht.
+        // Done tasks keep their number as long as they're in the archive.
         assert!(s.render().contains(
             "## Erledigt\n- [x] Angebot schicken #arbeit  [Nr. 1 · erledigt 26.11.2026]"
         ));
     }
 
     #[test]
-    fn unwichtiges_ohne_termin_wandert_nach_30_tagen_ins_archiv() {
-        let s = lies(
+    fn unimportant_without_date_moves_to_archive_after_30_days() {
+        let s = parse_text(
             "## Offen\n\
              - [ ] Alt  [Nr. 1 · seit 20.10.2026]\n\
              - [ ] Alt mit Termin  [Nr. 2 · fällig 20.12.2026 · seit 20.10.2026]\n\
@@ -1235,15 +1238,15 @@ mod tests {
     }
 
     #[test]
-    fn unbekannte_zeilen_gehen_nicht_verloren() {
-        let s = lies("## Offen\nirgendein Gedanke\n\n## Notizen\nIdee für später\n");
+    fn unknown_lines_are_not_lost() {
+        let s = parse_text("## Offen\nirgendein Gedanke\n\n## Notizen\nIdee für später\n");
         let out = s.render();
         assert!(out.contains("## Notizen\nirgendein Gedanke\nIdee für später\n"));
     }
 
     #[test]
-    fn nach_14_tagen_ist_das_archiv_weg() {
-        let s = lies(
+    fn the_archive_is_gone_after_14_days() {
+        let s = parse_text(
             "## Erledigt\n\
              - [x] Frisch  [Nr. 4 · erledigt 13.11.2026]\n\
              - [x] Alt  [Nr. 5 · erledigt 11.11.2026]\n\
@@ -1252,25 +1255,25 @@ mod tests {
         );
         let texte: Vec<&str> = s.tasks.iter().map(|t| t.text.as_str()).collect();
         assert_eq!(texte, vec!["Frisch", "Gestrichen"]);
-        // Was im Archiv steht, hat eine Nummer zum Zurückholen.
+        // What is in the archive has a number for restoring.
         assert!(s.find_restorable(4).is_some());
         assert!(s.tasks[1].nr > 0);
         assert!(s.find(4).is_none());
     }
 
     #[test]
-    fn verpasste_wiederholung_rueckt_weiter() {
-        // 26.11.2026 ist ein Donnerstag; fällig war Montag, der 9.11.
-        let s = lies(
+    fn a_missed_repeat_moves_on() {
+        // 2026-11-26 is a Thursday; it was due on Monday, Nov 9.
+        let s = parse_text(
             "## Offen\n- [ ] Wochenplan  [Nr. 1 · fällig 09.11.2026 · seit 01.11.2026 · jede Woche]\n",
         );
         assert_eq!(s.tasks[0].due, Some(tag(2026, 11, 23)));
-        let s = lies(
+        let s = parse_text(
             "## Offen\n- [ ] Gießen  [Nr. 1 · fällig 09.11.2026 · seit 01.11.2026 · alle 2 Wochen]\n",
         );
         assert_eq!(s.tasks[0].due, Some(tag(2026, 11, 23)));
         assert!(s.render().contains("alle 2 Wochen]"));
-        let s = lies(
+        let s = parse_text(
             "## Offen\n- [ ] Miete  [Nr. 1 · fällig 16.11.2026 · seit 01.11.2026 · alle 4 Wochen]\n",
         );
         assert_eq!(s.tasks[0].due, Some(tag(2026, 11, 16)));
@@ -1278,9 +1281,10 @@ mod tests {
     }
 
     #[test]
-    fn wartende_ohne_person_sind_wieder_offen() {
-        let s =
-            lies("## Warte auf\n- [ ] Rückmeldung  [Nr. 1 · seit 26.11.2026]\n- [ ] Fotos @anna\n");
+    fn waiting_without_person_is_open_again() {
+        let s = parse_text(
+            "## Warte auf\n- [ ] Rückmeldung  [Nr. 1 · seit 26.11.2026]\n- [ ] Fotos @anna\n",
+        );
         assert_eq!(s.tasks[0].status, Status::Open);
         assert_eq!(s.tasks[1].status, Status::Waiting);
         assert_eq!(s.tasks[1].waiting_for.as_deref(), Some("anna"));

@@ -1,4 +1,4 @@
-//! Datum: heute, Termine auf Deutsch und Englisch lesen, freundlich anzeigen.
+//! Dates: today, reading due dates in German and English, showing them nicely.
 
 use chrono::{Datelike, Days, Local, Months, NaiveDate, Weekday};
 
@@ -53,7 +53,7 @@ const MONTHS: [&str; 12] = [
     "Dezember",
 ];
 
-/// Heute. `FOCUS_HEUTE=2026-11-26` stellt den Tag fest ein (für Tests).
+/// Today. `FOCUS_HEUTE=2026-11-26` fixes the day (for tests).
 pub fn today() -> NaiveDate {
     if let Ok(s) = std::env::var("FOCUS_HEUTE")
         && let Ok(d) = NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d")
@@ -63,7 +63,7 @@ pub fn today() -> NaiveDate {
     Local::now().date_naive()
 }
 
-/// So steht ein Datum in der Datei: `27.11.2026`, auf Englisch `2026-11-27`.
+/// How a date is written in the file: `27.11.2026`, in English `2026-11-27`.
 pub fn to_file(d: NaiveDate) -> String {
     match i18n::lang() {
         Lang::De => d.format("%d.%m.%Y").to_string(),
@@ -71,7 +71,7 @@ pub fn to_file(d: NaiveDate) -> String {
     }
 }
 
-/// Liest beide Schreibweisen, damit ein Wechsel der Sprache nichts kaputt macht.
+/// Reads both formats, so switching the language breaks nothing.
 pub fn from_file(s: &str) -> Option<NaiveDate> {
     let s = s.trim();
     NaiveDate::parse_from_str(s, "%d.%m.%Y")
@@ -94,7 +94,7 @@ fn month(d: NaiveDate) -> &'static str {
     }
 }
 
-/// `27.11.`, auf Englisch `Nov 27`
+/// `27.11.`, in English `Nov 27`
 pub fn short(d: NaiveDate) -> String {
     match i18n::lang() {
         Lang::De => format!("{}.{}.", d.day(), d.month()),
@@ -102,7 +102,7 @@ pub fn short(d: NaiveDate) -> String {
     }
 }
 
-/// „Mittwoch, 26. November“ · „Wednesday, November 26“
+/// “Mittwoch, 26. November” · “Wednesday, November 26”
 pub fn long(d: NaiveDate) -> String {
     match i18n::lang() {
         Lang::De => format!("{}, {}. {}", weekday(d), d.day(), month(d)),
@@ -110,7 +110,7 @@ pub fn long(d: NaiveDate) -> String {
     }
 }
 
-/// „Donnerstag 27.11.“ – eindeutig, für Bestätigungen.
+/// “Donnerstag 27.11.” – unambiguous, for confirmations.
 pub fn exact(d: NaiveDate) -> String {
     match i18n::lang() {
         Lang::De => format!("{} {}", weekday(d), short(d)),
@@ -126,7 +126,7 @@ fn short_or_full(d: NaiveDate, today: NaiveDate) -> String {
     }
 }
 
-/// „fällig morgen“, „fällig Freitag“, „3 Tage überfällig“
+/// “due tomorrow”, “due Friday”, “3 days overdue”
 pub fn due_label(due: NaiveDate, today: NaiveDate) -> String {
     let n = (due - today).num_days();
     match n {
@@ -140,7 +140,7 @@ pub fn due_label(due: NaiveDate, today: NaiveDate) -> String {
     }
 }
 
-/// Kurzform für enge Spalten: „morgen“, „Freitag“, „überfällig“
+/// Short form for narrow columns: “tomorrow”, “Friday”, “overdue”
 pub fn due_short(due: NaiveDate, today: NaiveDate) -> String {
     match (due - today).num_days() {
         i64::MIN..=-1 => tr!("überfällig", "overdue"),
@@ -152,7 +152,7 @@ pub fn due_short(due: NaiveDate, today: NaiveDate) -> String {
     }
 }
 
-/// „seit 5 Tagen“
+/// “for 5 days”
 pub fn age_label(since: NaiveDate, today: NaiveDate) -> String {
     match (today - since).num_days() {
         i64::MIN..=0 => tr!("seit heute", "since today"),
@@ -161,10 +161,10 @@ pub fn age_label(since: NaiveDate, today: NaiveDate) -> String {
     }
 }
 
-/// Wie viele Tage bis `due`, mit oder ohne Samstag und Sonntag. Ohne zählen
-/// nur Montag bis Freitag zwischen morgen und dem Termin: Am Freitag ist eine
-/// Aufgabe für Montag dann in einem Tag fällig, nicht in drei. Ein Termin am
-/// Wochenende zählt wie der Freitag davor.
+/// How many days until `due`, with or without Saturday and Sunday. Without them,
+/// only Monday to Friday between tomorrow and the due date count: on Friday a
+/// task for Monday is then due in one day, not three. A due date on the
+/// weekend counts like the Friday before.
 pub fn days_until(today: NaiveDate, due: NaiveDate, weekend: bool) -> i64 {
     let n = (due - today).num_days();
     if weekend || n <= 0 {
@@ -180,21 +180,21 @@ pub fn days_until(today: NaiveDate, due: NaiveDate, weekend: bool) -> i64 {
         .count() as i64
 }
 
-/// Der Sonntag dieser Woche (heute, wenn heute Sonntag ist).
+/// Sunday of this week (today if today is Sunday).
 pub fn end_of_week(today: NaiveDate) -> NaiveDate {
     let left = 6 - today.weekday().num_days_from_monday();
     today + Days::new(left as u64)
 }
 
-/// Liest einen Termin wie `morgen`, `freitag`, `3.12.`, `in 2 wochen`, `bis nächste woche`.
-/// Die Wörter müssen vollständig einen Termin ergeben, sonst `None`.
+/// Reads a due date like `morgen`, `freitag`, `3.12.`, `in 2 wochen`, `bis nächste woche`.
+/// The words must form a complete date, otherwise `None`.
 pub fn parse_phrase(words: &[String], today: NaiveDate) -> Option<NaiveDate> {
     let mut w: Vec<String> = words
         .iter()
         .map(|s| {
             let s = s.to_lowercase();
             let s = s.trim_end_matches([',', '!', '?', ';', ')']);
-            // Ein Punkt am Ende gehört nur bei Zahlen zum Datum („3.12.“), sonst zum Satz.
+            // A trailing dot only belongs to the date after numbers (“3.12.”), otherwise to the sentence.
             if s.chars().any(|c| c.is_ascii_digit()) {
                 s.to_string()
             } else {
@@ -237,8 +237,8 @@ pub fn parse_phrase(words: &[String], today: NaiveDate) -> Option<NaiveDate> {
     }
 }
 
-/// Liest eine Wiederholung wie `jeden montag`, `jede woche`, `alle 2 wochen freitag`,
-/// `alle 4 wochen am montag`. Ergebnis: alle so viele Wochen, ab diesem Termin.
+/// Reads a repeat like `jeden montag`, `jede woche`, `alle 2 wochen freitag`,
+/// `alle 4 wochen am montag`. Result: every so many weeks, from this date.
 pub fn parse_recurrence(words: &[String], today: NaiveDate) -> Option<(u32, NaiveDate)> {
     let w: Vec<String> = words
         .iter()
@@ -269,7 +269,7 @@ pub fn parse_recurrence(words: &[String], today: NaiveDate) -> Option<(u32, Naiv
     Some((n, due))
 }
 
-/// „jeden Montag“, „alle 2 Wochen am Freitag“
+/// “jeden Montag”, “alle 2 Wochen am Freitag”
 pub fn recurrence_label(every: u32, due: NaiveDate) -> String {
     if every == 1 {
         tr!("jeden {}", "every {}", weekday(due))
@@ -307,9 +307,9 @@ fn is_next(a: &str) -> bool {
     )
 }
 
-/// Wochentage, ausgeschrieben in beiden Sprachen. Abkürzungen nur in der
-/// gewählten Sprache: Auf Englisch sind „do“ und „mi“ ganz normale Wörter, auf
-/// Deutsch „so“ („… einfach so“). „sat“ und „sun“ fehlen aus demselben Grund.
+/// Weekdays written out in both languages. Abbreviations only in the chosen
+/// language: in English “do” and “mi” are ordinary words, in German “so”
+/// (“… einfach so”). “sat” and “sun” are missing for the same reason.
 pub(crate) fn weekday_of(a: &str) -> Option<Weekday> {
     let full = match a {
         "montag" | "monday" => Some(Weekday::Mon),
@@ -345,7 +345,7 @@ pub(crate) fn weekday_of(a: &str) -> Option<Weekday> {
     }
 }
 
-/// Der nächste solche Wochentag; heute zählt mit, außer `strictly` ist gesetzt.
+/// The next such weekday; today counts unless `strictly` is set.
 pub(crate) fn next_weekday(today: NaiveDate, wd: Weekday, strictly: bool) -> NaiveDate {
     let now = today.weekday().num_days_from_monday() as i64;
     let target = wd.num_days_from_monday() as i64;
@@ -385,7 +385,7 @@ pub(crate) fn number(s: &str) -> Option<u64> {
     })
 }
 
-/// `3.12.`, `3.12`, `3.12.26`, `3.12.2026`. Ohne Jahr: das nächste solche Datum.
+/// `3.12.`, `3.12`, `3.12.26`, `3.12.2026`. Without a year: the next such date.
 fn numeric(a: &str, today: NaiveDate) -> Option<NaiveDate> {
     let parts: Vec<&str> = a.trim_end_matches('.').split('.').collect();
     if parts.len() < 2
@@ -422,14 +422,14 @@ fn numeric(a: &str, today: NaiveDate) -> Option<NaiveDate> {
 mod tests {
     use super::*;
 
-    // Donnerstag
-    fn heute() -> NaiveDate {
+    // Thursday
+    fn today() -> NaiveDate {
         NaiveDate::from_ymd_opt(2026, 11, 26).unwrap()
     }
 
     fn p(s: &str) -> Option<NaiveDate> {
         let w: Vec<String> = s.split_whitespace().map(String::from).collect();
-        parse_phrase(&w, heute())
+        parse_phrase(&w, today())
     }
 
     fn d(y: i32, m: u32, t: u32) -> Option<NaiveDate> {
@@ -437,14 +437,14 @@ mod tests {
     }
 
     #[test]
-    fn heute_morgen_uebermorgen() {
+    fn today_tomorrow_day_after() {
         assert_eq!(p("heute"), d(2026, 11, 26));
         assert_eq!(p("morgen"), d(2026, 11, 27));
         assert_eq!(p("Übermorgen"), d(2026, 11, 28));
     }
 
     #[test]
-    fn wochentage_zaehlen_ab_heute() {
+    fn weekdays_count_from_today() {
         assert_eq!(p("freitag"), d(2026, 11, 27));
         assert_eq!(p("fr"), d(2026, 11, 27));
         assert_eq!(p("donnerstag"), d(2026, 11, 26));
@@ -455,12 +455,12 @@ mod tests {
     }
 
     #[test]
-    fn so_allein_ist_kein_sonntag() {
+    fn so_alone_is_no_sunday() {
         assert_eq!(p("so"), None);
     }
 
     #[test]
-    fn datum_ohne_jahr_liegt_in_der_zukunft() {
+    fn date_without_year_is_in_the_future() {
         assert_eq!(p("3.12."), d(2026, 12, 3));
         assert_eq!(p("3.12"), d(2026, 12, 3));
         assert_eq!(p("2.1."), d(2027, 1, 2));
@@ -470,7 +470,7 @@ mod tests {
     }
 
     #[test]
-    fn in_tagen_wochen_monaten() {
+    fn in_days_weeks_months() {
         assert_eq!(p("in 2 wochen"), d(2026, 12, 10));
         assert_eq!(p("in einer woche"), d(2026, 12, 3));
         assert_eq!(p("in drei tagen"), d(2026, 11, 29));
@@ -479,20 +479,20 @@ mod tests {
     }
 
     #[test]
-    fn normale_woerter_sind_kein_termin() {
+    fn ordinary_words_are_no_date() {
         assert_eq!(p("absagen"), None);
         assert_eq!(p("in der stadt"), None);
         assert_eq!(p("v2"), None);
     }
 
     #[test]
-    fn wiederholungen() {
+    fn repeats() {
         let r = |s: &str| {
             let w: Vec<String> = s.split_whitespace().map(String::from).collect();
-            parse_recurrence(&w, heute())
+            parse_recurrence(&w, today())
         };
         assert_eq!(r("jeden montag"), Some((1, d(2026, 11, 30).unwrap())));
-        assert_eq!(r("jeden donnerstag"), Some((1, heute())));
+        assert_eq!(r("jeden donnerstag"), Some((1, today())));
         assert_eq!(
             r("alle 2 wochen freitag"),
             Some((2, d(2026, 11, 27).unwrap()))
@@ -501,8 +501,8 @@ mod tests {
             r("alle 4 Wochen am Montag"),
             Some((4, d(2026, 11, 30).unwrap()))
         );
-        assert_eq!(r("alle zwei wochen"), Some((2, heute())));
-        assert_eq!(r("jede woche"), Some((1, heute())));
+        assert_eq!(r("alle zwei wochen"), Some((2, today())));
+        assert_eq!(r("jede woche"), Some((1, today())));
         assert_eq!(r("jeden tag"), None);
         assert_eq!(r("alle 0 wochen"), None);
         assert_eq!(
@@ -512,8 +512,8 @@ mod tests {
     }
 
     #[test]
-    fn anzeige_ist_freundlich() {
-        let t = heute();
+    fn display_is_friendly() {
+        let t = today();
         assert_eq!(due_label(d(2026, 11, 27).unwrap(), t), "fällig morgen");
         assert_eq!(due_label(d(2026, 11, 30).unwrap(), t), "fällig Montag");
         assert_eq!(due_label(d(2026, 11, 23).unwrap(), t), "3 Tage überfällig");
@@ -524,17 +524,17 @@ mod tests {
     }
 
     #[test]
-    fn ohne_wochenende_zaehlen_nur_werktage() {
-        // Freitag, 27.11.
+    fn without_weekend_only_workdays_count() {
+        // Friday, Nov 27.
         let fr = d(2026, 11, 27).unwrap();
         let mo = d(2026, 11, 30).unwrap();
         assert_eq!(days_until(fr, mo, true), 3);
         assert_eq!(days_until(fr, mo, false), 1);
-        // Termin am Sonntag: wie der Freitag davor, also heute.
+        // Due on Sunday: like the Friday before, so today.
         assert_eq!(days_until(fr, d(2026, 11, 29).unwrap(), false), 0);
-        // Überfälliges bleibt überfällig.
+        // Overdue stays overdue.
         assert_eq!(days_until(fr, d(2026, 11, 25).unwrap(), false), -2);
-        // Donnerstag bis Dienstag: Fr, Mo, Di.
-        assert_eq!(days_until(heute(), d(2026, 12, 1).unwrap(), false), 3);
+        // Thursday to Tuesday: Fri, Mon, Tue.
+        assert_eq!(days_until(today(), d(2026, 12, 1).unwrap(), false), 3);
     }
 }

@@ -1,4 +1,4 @@
-//! Terminal: Farben, Breite, eine Taste oder eine Zeile lesen.
+//! Terminal: colors, width, reading a key or a line.
 
 use std::io::{self, IsTerminal, Write};
 use std::sync::OnceLock;
@@ -9,7 +9,7 @@ use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 static COLOR: OnceLock<bool> = OnceLock::new();
 
-/// Farbe nur im Terminal (oder für `focus web`), und nie, wenn `NO_COLOR` gesetzt ist.
+/// Colors only in a terminal (or for `focus web`), and never when `NO_COLOR` is set.
 pub fn color() -> bool {
     *COLOR.get_or_init(|| {
         std::env::var_os("NO_COLOR").is_none()
@@ -44,7 +44,7 @@ pub fn cyan(s: &str) -> String {
     paint("36", s)
 }
 
-/// Das Programm, das Dateien und Links mit dem Standardprogramm öffnet.
+/// The program that opens files and links with their default application.
 pub fn opener() -> &'static str {
     if cfg!(target_os = "macos") {
         "open"
@@ -53,19 +53,19 @@ pub fn opener() -> &'static str {
     }
 }
 
-/// Läuft Focus für `focus web`?
+/// Is Focus running for `focus web`?
 pub fn web() -> bool {
     std::env::var_os("FOCUS_WEB").is_some()
 }
 
-/// Breite der Listen: im Terminal höchstens 90, damit das Auge die Zeile hält;
-/// im Browser so breit wie der Tab, damit weniger gekürzt werden muss.
+/// Width of lists: at most 90 in the terminal, so the eye can follow the line;
+/// in the browser as wide as the tab, so less needs to be cut.
 pub fn list_width() -> usize {
     if web() { width() } else { width().min(90) }
 }
 
-/// Kürzt wie `truncate`, schneidet aber kein `#thema` und keine `@person` an:
-/// lieber fällt das ganze Wort weg, als dass ein falscher Name stehen bleibt.
+/// Truncates like `truncate`, but never cuts into a `#topic` or `@person`:
+/// better drop the whole word than leave a wrong name.
 pub fn truncate_words(s: &str, max: usize) -> String {
     let cut = truncate(s, max);
     let Some(body) = cut.strip_suffix('…') else {
@@ -81,7 +81,7 @@ pub fn truncate_words(s: &str, max: usize) -> String {
     }
 }
 
-/// Breite für die Ansichten. Ohne Terminal (in eine Datei umgeleitet) 80.
+/// Width for the views. Without a terminal (redirected to a file) 80.
 pub fn width() -> usize {
     let w = if io::stdout().is_terminal() {
         crossterm::terminal::size().ok().map(|(w, _)| w as usize)
@@ -93,8 +93,8 @@ pub fn width() -> usize {
         .clamp(40, if web() { 140 } else { 100 })
 }
 
-/// Leert den sichtbaren Bereich und setzt den Cursor nach oben links. Der
-/// Verlauf bleibt: Hochscrollen zeigt, was vorher da stand. Nur im Terminal.
+/// Clears the visible area and moves the cursor to the top left. The
+/// scrollback stays: scrolling up shows what was there before. Terminal only.
 pub fn clear_screen() {
     if io::stdout().is_terminal() {
         print!("\x1b[H\x1b[2J");
@@ -109,7 +109,7 @@ pub fn text_width(s: &str) -> usize {
     UnicodeWidthStr::width(s)
 }
 
-/// Kürzt auf `max` Spalten, mit „…“ am Ende.
+/// Truncates to `max` columns, with “…” at the end.
 pub fn truncate(s: &str, max: usize) -> String {
     if text_width(s) <= max {
         return s.to_string();
@@ -149,7 +149,7 @@ pub fn pad_left(s: &str, w: usize) -> String {
     }
 }
 
-/// Genau `w` Spalten: gekürzt oder aufgefüllt.
+/// Exactly `w` columns: truncated or padded.
 pub fn fit(s: &str, w: usize) -> String {
     pad_right(&truncate(s, w), w)
 }
@@ -163,7 +163,7 @@ pub fn center(s: &str, w: usize) -> String {
     format!("{}{s}{}", " ".repeat(left), " ".repeat(w - tw - left))
 }
 
-/// Eine Taste, klein geschrieben. Enter ist `'\n'`, Esc und Strg-C sind `'\x1b'`.
+/// One key, lowercase. Enter is `'\n'`, Esc and Ctrl-C are `'\x1b'`.
 pub fn read_key() -> io::Result<char> {
     io::stdout().flush()?;
     crossterm::terminal::enable_raw_mode()?;
@@ -188,7 +188,7 @@ pub fn read_key() -> io::Result<char> {
     key
 }
 
-/// Eine Zeile, ohne Leerraum an den Rändern. `None`, wenn die Eingabe zu ist.
+/// One line, trimmed. `None` when input is closed.
 pub fn read_line(prompt: &str) -> io::Result<Option<String>> {
     print!("{prompt}");
     io::stdout().flush()?;
@@ -199,8 +199,8 @@ pub fn read_line(prompt: &str) -> io::Result<Option<String>> {
     Ok(Some(s.trim().to_string()))
 }
 
-/// Eine Zeile, ohne dass man sieht, was getippt wird: für Passwörter. `None`
-/// bei Esc oder Strg-C.
+/// One line without echoing what is typed: for passwords. `None` on Esc
+/// or Ctrl-C.
 pub fn read_secret(prompt: &str) -> io::Result<Option<String>> {
     print!("{prompt}");
     io::stdout().flush()?;
@@ -231,7 +231,7 @@ pub fn read_secret(prompt: &str) -> io::Result<Option<String>> {
     result
 }
 
-/// Ja oder nein, Enter heißt nein. Für alles, was sich schwer rückgängig machen lässt.
+/// Yes or no, Enter means no. For anything that is hard to undo.
 pub fn ask_no(prompt: &str) -> io::Result<bool> {
     print!("{prompt}");
     loop {
@@ -249,7 +249,7 @@ pub fn ask_no(prompt: &str) -> io::Result<bool> {
     }
 }
 
-/// Ja oder nein, Enter heißt ja.
+/// Yes or no, Enter means yes.
 pub fn ask_yes(prompt: &str) -> io::Result<bool> {
     print!("{prompt}");
     loop {
@@ -287,7 +287,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn kuerzen_beachtet_umlaute() {
+    fn truncating_respects_umlauts() {
         assert_eq!(truncate("Präsentation", 6), "Präse…");
         assert_eq!(fit("Haus", 6), "Haus  ");
         assert_eq!(pad_left("3", 3), "  3");

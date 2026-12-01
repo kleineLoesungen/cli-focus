@@ -1,5 +1,5 @@
-//! `focus anleitung`: das README, ins Programm eingebaut. So passt die
-//! Anleitung immer zur installierten Version und geht auch ohne Netz.
+//! `focus anleitung`: the README, built into the program. That way the
+//! manual always matches the installed version and works offline.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
@@ -9,12 +9,12 @@ use crate::{i18n, term, tr, trs};
 const README_EN: &str = include_str!("../README.md");
 const README_DE: &str = include_str!("../README.de.md");
 
-/// Die Anleitung in der gewählten Sprache.
+/// The manual in the chosen language.
 fn readme() -> &'static str {
     if i18n::en() { README_EN } else { README_DE }
 }
 
-/// `focus anleitung` zeigt alles, `focus anleitung unterwegs` nur, was passt.
+/// `focus anleitung` shows everything, `focus anleitung unterwegs` only what matches.
 pub fn run(args: &[String]) -> Result<(), String> {
     let query = args.join(" ");
     let query = query.trim();
@@ -47,8 +47,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// Seitenweise mit `less`, wenn es ein Terminal ist und nicht auf eine Seite
-/// passt (`-F`); sonst einfach ausgeben.
+/// Page by page with `less` if it's a terminal and doesn't fit on one screen
+/// (`-F`); otherwise just print it.
 fn show(text: &str) {
     if term::is_interactive()
         && let Ok(mut child) = Command::new("less")
@@ -65,8 +65,8 @@ fn show(text: &str) {
     print!("{text}");
 }
 
-/// Eine Zeile des README: Überschrift (mit Ebene) oder Text, und ob sie in
-/// einem Codeblock steht. Überschriften in Codeblöcken sind keine.
+/// A line of the README: heading (with level) or text, and whether it is in
+/// a code block. Headings inside code blocks aren't headings.
 enum Line<'a> {
     Heading(usize, &'a str),
     Fence,
@@ -105,8 +105,8 @@ fn headings(md: &str) -> Vec<(usize, &str)> {
         .collect()
 }
 
-/// Die Abschnitte, deren Überschrift passt; sonst die, in deren Text es steht.
-/// Ein Abschnitt reicht bis zur nächsten Überschrift derselben oder höheren Ebene.
+/// The sections whose heading matches; otherwise those whose text contains it.
+/// A section runs up to the next heading of the same or a higher level.
 fn find(md: &str, query: &str) -> Vec<String> {
     let q = fold(query);
     let all: Vec<&str> = md.lines().collect();
@@ -138,7 +138,7 @@ fn find(md: &str, query: &str) -> Vec<String> {
     }
 }
 
-/// Klein und ohne Umlaute: „Aufräumen“ findet sich auch mit „aufraeumen“.
+/// Lowercase and without umlauts: “Aufräumen” is also found with “aufraeumen”.
 fn fold(s: &str) -> String {
     s.to_lowercase()
         .replace('ä', "ae")
@@ -147,8 +147,8 @@ fn fold(s: &str) -> String {
         .replace('ß', "ss")
 }
 
-/// Markdown fürs Terminal: Überschriften fett, Code eingerückt, Tabellen als
-/// Spalten, Links mit Adresse, `Code` und **fett** ohne die Zeichen.
+/// Markdown for the terminal: headings bold, code indented, tables as
+/// columns, links with address, `code` and **bold** without the markers.
 fn render(md: &str) -> String {
     let parsed = lines(md);
     let mut out = String::from("\n");
@@ -188,9 +188,9 @@ fn render(md: &str) -> String {
             }
             Line::Text(l) => {
                 let t = l.trim_end();
-                // Trennlinien braucht es zwischen fetten Überschriften nicht.
+                // Separator lines aren't needed between bold headings.
                 let rule = t.len() >= 3 && t.chars().all(|c| matches!(c, '-' | '*' | '_'));
-                // Aufzählungen mit Punkt statt Sternchen.
+                // Lists with a dot instead of an asterisk.
                 let bullet = t
                     .strip_prefix("* ")
                     .or_else(|| t.strip_prefix("- "))
@@ -212,8 +212,8 @@ fn render(md: &str) -> String {
     out.trim_end().to_string() + "\n\n"
 }
 
-/// `| a | b |` als Spalten. Die Trennzeile `|---|---|` fällt weg, eine leere
-/// Kopfzeile auch.
+/// `| a | b |` as columns. The separator row `|---|---|` is dropped, and so is an
+/// empty header row.
 fn table(rows: &[&str]) -> String {
     let cells: Vec<Vec<String>> = rows
         .iter()
@@ -254,7 +254,7 @@ fn table(rows: &[&str]) -> String {
     out
 }
 
-/// Breite ohne Farbcodes.
+/// Width without color codes.
 fn visible_width(s: &str) -> usize {
     let mut plain = String::new();
     let mut esc = false;
@@ -269,7 +269,7 @@ fn visible_width(s: &str) -> usize {
     term::text_width(&plain)
 }
 
-/// `code` und **fett** ohne Zeichen, [Text](Adresse) als „Text (Adresse)“.
+/// `code` and **bold** without markers, [text](address) as “text (address)”.
 fn inline(s: &str) -> String {
     let mut out = String::new();
     let mut rest = s;
@@ -288,7 +288,7 @@ fn inline(s: &str) -> String {
             rest = &rest[end + 4..];
             continue;
         }
-        // *kursiv* ohne Sternchen (ein „* “ am Anfang ist eine Aufzählung).
+        // *italic* without asterisks (a leading “* ” is a list item).
         if c == '*'
             && !rest.starts_with("* ")
             && let Some(end) = rest[1..].find('*')
@@ -325,7 +325,7 @@ mod tests {
     const MD: &str = "# Focus\n\nKurz.\n\n## Typische Situationen\n\n### Morgens\n\n```\nfocus\n## Neu\n```\n\nText mit `focus heute`.\n\n### Einmal pro Woche: aufräumen\n\nGeht mit **Ruhe**.\n\n## Alle Befehle\n\n| Befehl | |\n|---|---|\n| `focus` | was dran ist |\n| `focus alles` | vier Felder |\n";
 
     #[test]
-    fn ueberschriften_in_codebloecken_zaehlen_nicht() {
+    fn headings_in_code_blocks_dont_count() {
         let titles: Vec<&str> = headings(MD).into_iter().map(|(_, t)| t).collect();
         assert_eq!(
             titles,
@@ -339,22 +339,22 @@ mod tests {
     }
 
     #[test]
-    fn ein_stichwort_findet_den_abschnitt() {
+    fn a_keyword_finds_the_section() {
         let found = find(MD, "aufraeumen");
         assert_eq!(found.len(), 1);
         assert!(found[0].starts_with("### Einmal pro Woche"));
         assert!(!found[0].contains("Alle Befehle"));
-        // Eine höhere Überschrift nimmt ihre Unterabschnitte mit.
+        // A higher heading takes its subsections along.
         let found = find(MD, "situationen");
         assert!(found[0].contains("### Morgens") && found[0].contains("Ruhe"));
-        // Steht es nur im Text, kommt der Abschnitt drumherum.
+        // If it's only in the text, the surrounding section is shown.
         let found = find(MD, "focus heute");
         assert!(found[0].starts_with("### Morgens"));
         assert!(find(MD, "gibtsnicht").is_empty());
     }
 
     #[test]
-    fn markdown_wird_lesbar() {
+    fn markdown_becomes_readable() {
         assert_eq!(inline("mit `focus` und **fett**"), "mit focus und fett");
         assert_eq!(inline("*Was ist dran?*"), "Was ist dran?");
         assert_eq!(

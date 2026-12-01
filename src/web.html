@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Focus</title>
-<!-- Ein Prompt mit Cursor: › _ und der Punkt von „steht auf heute“. -->
+<!-- A prompt with cursor: › _ and the dot of “is on today”. -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E %3Crect width='64' height='64' rx='14' fill='%2315171a'/%3E %3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%232a2e34' stroke-width='2'/%3E %3Cpath d='M15 20 L29 32 L15 44' fill='none' stroke='%237fc77f' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E %3Crect x='33' y='41' width='17' height='6' rx='2' fill='%237fc77f'/%3E %3Ccircle cx='49' cy='17' r='4' fill='%236cc5d6'/%3E %3C/svg%3E">
 <script>
-  // Gewähltes Hell/Dunkel sofort setzen, damit nichts aufblitzt.
+  // Apply the chosen light/dark right away so nothing flashes.
   try { const t = localStorage.getItem('focus-thema'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
 <style>
@@ -16,7 +16,7 @@
     --green: #7fc77f; --red: #ef7b72; --yellow: #e2c46c; --cyan: #6cc5d6; --link: #8fb8f0;
     --rain: 127, 199, 127; --rain-alpha: 0.30; --veil: rgba(21, 23, 26, 0.80);
   }
-  /* Hell: wenn das System hell ist und nichts anderes gewählt, oder wenn „hell“ gewählt ist. */
+  /* Light: when the system is light and nothing else is chosen, or when “light” is chosen. */
   @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) {
       --bg: #fbfbf8; --fg: #24272b; --dim: #868b93; --line: #e3e3de;
@@ -36,7 +36,7 @@
     font: 14px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     display: flex; flex-direction: column; align-items: center;
   }
-  /* Der Zeichenregen liegt hinter allem; hinter dem Text dämpft ein Schleier ihn noch einmal. */
+  /* The character rain sits behind everything; behind the text a veil dims it once more. */
   #regen { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
   main { background: var(--veil); position: relative; width: 100%; max-width: 144ch; height: 100%; display: flex; flex-direction: column; padding: 12px 16px; }
   pre { margin: 0; white-space: pre; overflow-x: auto; font: inherit; }
@@ -47,7 +47,7 @@
   #leiste button:hover { color: var(--fg); }
   #liste { flex: 0 0 auto; height: var(--liste-hoehe, auto); max-height: 80%; overflow-y: auto; padding-bottom: 10px; }
   main.zu #liste { display: none; }
-  /* Zum Ziehen: die Linie zwischen Übersicht und Antwort. */
+  /* For dragging: the line between overview and answer. */
   #griff { flex: 0 0 9px; cursor: row-resize; display: flex; align-items: center; touch-action: none; }
   #griff::before { content: ""; flex: 1; border-top: 1px solid var(--line); }
   #griff:hover::before, #griff.zieht::before { border-top-color: var(--dim); }
@@ -89,7 +89,7 @@ const liste = document.getElementById('liste');
 const antwort = document.getElementById('antwort');
 const eingabe = document.getElementById('eingabe');
 
-// Wie viele Zeichen passen in eine Zeile? Focus richtet seine Spalten danach aus.
+// How many characters fit in a line? Focus aligns its columns to that.
 function cols() {
   const w = document.getElementById('mass').getBoundingClientRect().width / 10;
   return Math.max(40, Math.min(140, Math.floor(antwort.clientWidth / w) - 1));
@@ -117,8 +117,8 @@ async function refresh() {
 async function run(cmd) {
   cmd = cmd.trim().replace(/^(focus|f)(\s+|$)/, '');
   const head = '<span class="d"> › ' + escape(('focus ' + cmd).trim()) + '</span>\n\n';
-  // „focus“ und „focus heute“ zeigen dasselbe wie die Übersicht. Ist sie offen,
-  // genügt es, sie aufzufrischen; ist sie eingeklappt, kommt die Liste als Antwort.
+  // “focus” and “focus today” show the same as the overview. If it's open,
+  // refreshing it is enough; if it's collapsed, the list comes as the answer.
   if ((cmd === '' || cmd === 'heute' || cmd === 'today') && !document.querySelector('main').classList.contains('zu')) {
     antwort.innerHTML = '';
     return refresh();
@@ -129,7 +129,7 @@ async function run(cmd) {
   refresh();
 }
 
-// Frühere Befehle mit ↑ und ↓, wie in der Shell.
+// Earlier commands with ↑ and ↓, as in the shell.
 let verlauf = [];
 try { verlauf = JSON.parse(localStorage.getItem('focus-verlauf') || '[]'); } catch (e) {}
 let pos = verlauf.length;
@@ -165,13 +165,13 @@ eingabe.addEventListener('keydown', async (e) => {
   }
 });
 
-// Die Tab-Taste fragt Focus nach Vorschlägen für das letzte Wort.
+// The Tab key asks Focus for suggestions for the last word.
 async function ergaenzen() {
   const line = eingabe.value.replace(/^(focus|f)\s+/, '');
   let text;
   try { text = await post('/ergaenzen', line); } catch (e) { return; }
-  // Focus liefert alles, was an der Stelle passt; das Filtern nach dem
-  // Angefangenen macht sonst die Shell.
+  // Focus returns everything that fits at this point; filtering by what
+  // has been typed is otherwise done by the shell.
   const start = line.lastIndexOf(' ') + 1;
   const word = line.slice(start).toLowerCase();
   const items = text.split('\n').filter(Boolean).map((l) => l.split('\t'))
@@ -192,24 +192,24 @@ async function ergaenzen() {
   }
 }
 
-// Klick auf eine Aufgabennummer zeigt die Aufgabe.
+// Clicking a task number shows the task.
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[data-cmd]');
   if (a) { e.preventDefault(); run(a.dataset.cmd); eingabe.focus(); return; }
   if (!e.target.closest('a') && !String(window.getSelection())) eingabe.focus();
 });
 
-// Wer zurück in den Tab kommt, sieht den aktuellen Stand, auch nach Änderungen im Terminal.
+// Coming back to the tab shows the current state, even after changes in the terminal.
 window.addEventListener('focus', refresh);
 let warte;
 window.addEventListener('resize', () => { clearTimeout(warte); warte = setTimeout(refresh, 200); });
 refresh();
 
-// Kleine Einstellungen der Seite, nur in diesem Browser gemerkt.
+// Small page settings, remembered only in this browser.
 function lies(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }
 function merk(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
-// Übersicht: einklappen mit dem Knopf oder Doppelklick auf die Linie, Höhe durch Ziehen.
+// Overview: collapse with the button or a double click on the line, height by dragging.
 const main = document.querySelector('main');
 const klappe = document.getElementById('klappe');
 const griff = document.getElementById('griff');
@@ -243,7 +243,7 @@ griff.addEventListener('pointerdown', (e) => {
   griff.addEventListener('pointerup', los, { once: true });
 });
 
-// Hell, dunkel oder wie das System: der Knopf oben rechts schaltet weiter.
+// Light, dark or like the system: the button at the top right cycles.
 const themaKnopf = document.getElementById('thema');
 const themen = { auto: '◐ auto', light: '○ hell', dark: '● dunkel' };
 function thema(t) {
@@ -259,9 +259,9 @@ themaKnopf.addEventListener('click', () => {
   eingabe.focus();
 });
 
-// Ein leiser Zeichenregen im Hintergrund: wenige Spalten, langsam, blass.
-// „regen“ in der Eingabe schaltet ihn aus und an; wer im System weniger
-// Bewegung eingestellt hat, bekommt ihn gar nicht erst.
+// A quiet character rain in the background: few columns, slow, pale.
+// “regen” in the input turns it off and on; anyone who has reduced motion
+// in the system doesn't get it at all.
 const regen = (() => {
   const canvas = document.getElementById('regen');
   const ctx = canvas.getContext('2d');
@@ -276,7 +276,7 @@ const regen = (() => {
     canvas.height = innerHeight * devicePixelRatio;
     ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
     const n = Math.ceil(innerWidth / groesse);
-    // Nur jede dritte Spalte regnet, jede mit eigenem Tempo.
+    // Only every third column rains, each at its own pace.
     spalten = Array.from({ length: n }, (_, i) => i % 3 === 0 ? {
       y: (Math.random() * 2 - 1) * innerHeight, v: 0.25 + Math.random() * 0.5, spur: [],
     } : null);
@@ -286,7 +286,7 @@ const regen = (() => {
     if (!an) return;
     requestAnimationFrame(bild);
     if (t - letzte < schritt) return;
-    // Nach der Zeit bewegen, nicht nach Bildern: gedrosselte Tabs regnen gleich schnell.
+    // Move by time, not by frames: throttled tabs rain just as fast.
     const tempo = Math.min((t - letzte) / schritt, 10);
     letzte = t;
     const css = getComputedStyle(document.documentElement);

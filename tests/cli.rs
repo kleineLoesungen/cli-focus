@@ -1,4 +1,4 @@
-//! Das fertige Programm, von außen aufgerufen: mit eigener Datei und festem Tag.
+//! The finished program, called from outside: with its own file and a fixed day.
 
 use std::fs;
 use std::path::PathBuf;
@@ -27,7 +27,7 @@ impl Sandbox {
             .unwrap()
     }
 
-    /// Ohne Spieldatei, mit eigenem Zuhause und eigenen Einstellungen: wie echt.
+    /// Without a practice file, with its own home and its own settings: like the real thing.
     fn run_at_home(&self, args: &[&str]) -> Output {
         self.command("2026-11-26", args)
             .env_remove("FOCUS_DATEI")
@@ -43,7 +43,7 @@ impl Sandbox {
             .env("FOCUS_SPRACHE", "de")
             .env("FOCUS_EINSTELLUNGEN", self.dir.join("einstellungen"))
             .env_remove("FOCUS_UNTERWEGS")
-            // Abgleichen mit einem Link gleich im Aufruf, nicht im Hintergrund.
+            // Sync with a link right in the call, not in the background.
             .env("FOCUS_ABGLEICH", "sofort")
             .env_remove("XDG_CONFIG_HOME")
             .env("NO_COLOR", "1")
@@ -51,7 +51,7 @@ impl Sandbox {
         c
     }
 
-    /// Wie `ok`, aber in einer anderen Sprache.
+    /// Like `ok`, but in another language.
     fn ok_lang(&self, lang: &str, args: &[&str]) -> String {
         let out = self
             .command("2026-11-26", args)
@@ -61,13 +61,13 @@ impl Sandbox {
             .unwrap();
         assert!(
             out.status.success(),
-            "focus {args:?} schlug fehl:\n{}",
+            "focus {args:?} failed:\n{}",
             String::from_utf8_lossy(&out.stderr)
         );
         String::from_utf8(out.stdout).unwrap()
     }
 
-    /// Wie bei einer echten Installation: eigenes Zuhause, Sprache nicht festgelegt.
+    /// As with a real installation: own home, language not set.
     fn ok_fresh(&self, args: &[&str]) -> String {
         let out = self
             .command("2026-11-26", args)
@@ -78,7 +78,7 @@ impl Sandbox {
             .unwrap();
         assert!(
             out.status.success(),
-            "focus {args:?} schlug fehl:\n{}",
+            "focus {args:?} failed:\n{}",
             String::from_utf8_lossy(&out.stderr)
         );
         String::from_utf8(out.stdout).unwrap()
@@ -88,23 +88,23 @@ impl Sandbox {
         let out = self.run_at_home(args);
         assert!(
             out.status.success(),
-            "focus {args:?} schlug fehl:\n{}",
+            "focus {args:?} failed:\n{}",
             String::from_utf8_lossy(&out.stderr)
         );
         String::from_utf8(out.stdout).unwrap()
     }
 
-    /// Die Datei für Neues von unterwegs.
+    /// The file for new tasks from the phone.
     fn away(&self) -> PathBuf {
         self.dir.join("icloud").join("Focus-neu.md")
     }
 
-    /// Die Seite zum Ansehen am Handy, neben der Datei für Neues.
+    /// The page for viewing on the phone, next to the file for new tasks.
     fn page(&self) -> PathBuf {
         self.dir.join("icloud").join("Focus.html")
     }
 
-    /// Mit Spieldatei und ausdrücklich gesetzter Unterwegs-Datei.
+    /// With a practice file and an explicitly set mobile file.
     fn ok_away(&self, args: &[&str]) -> String {
         let out = self
             .command("2026-11-26", args)
@@ -114,7 +114,7 @@ impl Sandbox {
             .unwrap();
         assert!(
             out.status.success(),
-            "focus {args:?} schlug fehl:\n{}",
+            "focus {args:?} failed:\n{}",
             String::from_utf8_lossy(&out.stderr)
         );
         String::from_utf8(out.stdout).unwrap()
@@ -128,7 +128,7 @@ impl Sandbox {
         let out = self.run_on(day, args);
         assert!(
             out.status.success(),
-            "focus {args:?} schlug fehl:\n{}",
+            "focus {args:?} failed:\n{}",
             String::from_utf8_lossy(&out.stderr)
         );
         String::from_utf8(out.stdout).unwrap()
@@ -136,10 +136,7 @@ impl Sandbox {
 
     fn fails(&self, args: &[&str]) -> String {
         let out = self.run_on("2026-11-26", args);
-        assert!(
-            !out.status.success(),
-            "focus {args:?} hätte fehlschlagen sollen"
-        );
+        assert!(!out.status.success(), "focus {args:?} should have failed");
         String::from_utf8(out.stderr).unwrap()
     }
 }
@@ -151,7 +148,7 @@ impl Drop for Sandbox {
 }
 
 #[test]
-fn ohne_aufgaben_erklaert_focus_den_ersten_schritt() {
+fn without_tasks_focus_explains_the_first_step() {
     let s = Sandbox::new("leer");
     let out = s.ok(&[]);
     assert!(out.contains("Donnerstag, 26. November"));
@@ -159,7 +156,7 @@ fn ohne_aufgaben_erklaert_focus_den_ersten_schritt() {
 }
 
 #[test]
-fn aufschreiben_erkennt_thema_person_und_termin() {
+fn adding_recognizes_topic_person_and_date() {
     let s = Sandbox::new("plus");
     let out = s.ok(&["+", "Urlaub", "abstimmen", "@anna", "#familie", "morgen"]);
     assert!(
@@ -167,14 +164,14 @@ fn aufschreiben_erkennt_thema_person_und_termin() {
             "Aufgabe 1: Urlaub abstimmen @anna · #familie · fällig morgen (Freitag 27.11.)"
         )
     );
-    let datei = fs::read_to_string(s.file()).unwrap();
-    assert!(datei.contains(
+    let task_file = fs::read_to_string(s.file()).unwrap();
+    assert!(task_file.contains(
         "- [ ] Urlaub abstimmen @anna #familie  [Nr. 1 · fällig 27.11.2026 · seit 26.11.2026]"
     ));
 }
 
 #[test]
-fn heute_hat_hoechstens_drei_plaetze() {
+fn today_has_at_most_three_places() {
     let s = Sandbox::new("heute");
     for t in ["A", "B", "C", "D"] {
         s.ok(&["+", t]);
@@ -188,7 +185,7 @@ fn heute_hat_hoechstens_drei_plaetze() {
 }
 
 #[test]
-fn eine_erledigte_nummer_bleibt_14_tage_im_archiv_reserviert() {
+fn a_done_number_stays_reserved_for_14_days() {
     let s = Sandbox::new("nummern");
     s.ok(&["+", "Erste"]);
     s.ok(&["+", "Zweite"]);
@@ -199,7 +196,7 @@ fn eine_erledigte_nummer_bleibt_14_tage_im_archiv_reserviert() {
             .contains("Aufgabe 4:")
     );
     assert!(s.ok_on("2026-11-27", &["archiv"]).contains("Erste"));
-    // Nach 14 Tagen ist sie endgültig weg, und die Nummer ist wieder frei.
+    // After 14 days it's gone for good, and the number is free again.
     assert!(
         s.ok_on("2026-12-11", &["+", "Fünfte"])
             .contains("Aufgabe 1:")
@@ -208,44 +205,44 @@ fn eine_erledigte_nummer_bleibt_14_tage_im_archiv_reserviert() {
 }
 
 #[test]
-fn vier_wichtige_themen_gibt_es_nicht() {
+fn there_are_no_four_important_topics() {
     let s = Sandbox::new("themen");
     for t in ["A #eins", "B #zwei", "C #drei", "D #vier"] {
         s.ok(&["+", t]);
     }
     let err = s.fails(&["themen", "ordnen", "1", "2", "3", "4"]);
     assert!(err.contains("Höchstens 3 Themen"));
-    // Nur mit Nummern, nach dem Alphabet: 1 Drei, 2 Eins, 3 Vier, 4 Zwei.
+    // Numbers only, alphabetical: 1 Drei, 2 Eins, 3 Vier, 4 Zwei.
     let err = s.fails(&["themen", "ordnen", "vier", "1"]);
     assert!(err.contains("„vier“ ist keine"), "{err}");
     let out = s.ok(&["themen", "ordnen", "3", "2"]);
     assert!(out.contains("Wichtig sind jetzt: Eins, Vier"), "{out}");
     assert!(out.contains("Über der Linie ist noch Platz für ein Thema."));
-    // Unter „Themen“ keine Nummern mehr: Die wichtigen haben keine Reihenfolge.
+    // No numbers under “topics” any more: the important ones have no order.
     assert!(!out.contains(" 1  #"), "{out}");
 }
 
 #[test]
-fn themen_ordnen_zeigt_alles_und_tauscht_mit_statt() {
+fn topic_order_shows_everything_and_swaps_with_instead() {
     let s = Sandbox::new("themen-tauschen");
     for t in ["A #eins", "B #zwei", "C #drei", "D #vier", "E #eins"] {
         s.ok(&["+", t]);
     }
-    // Ohne Terminal: die ganze Liste mit Nummern, offenen Aufgaben und
-    // welche wichtig sind, dazu wie man ordnet und tauscht.
+    // Without a terminal: the whole list with numbers, open tasks and
+    // which are important, plus how to order and swap.
     let out = s.ok(&["themen", "ordnen"]);
-    let at = |w: &str| out.find(w).unwrap_or_else(|| panic!("{w} fehlt:\n{out}"));
+    let at = |w: &str| out.find(w).unwrap_or_else(|| panic!("{w} missing:\n{out}"));
     assert!(out.contains("3 von 3 wichtig"), "{out}");
     assert!(at(" 1  #drei") < at(" 2  #eins"));
     assert!(at(" 2  #eins") < at(" 3  #vier"));
-    let zeile = |w: &str| {
+    let line_of = |w: &str| {
         out.lines()
             .find(|l| l.contains(w))
             .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
             .unwrap_or_default()
     };
-    assert_eq!(zeile("#eins"), "2 #eins 2 offen wichtig");
-    assert_eq!(zeile("#vier"), "3 #vier 1 offen");
+    assert_eq!(line_of("#eins"), "2 #eins 2 offen wichtig");
+    assert_eq!(line_of("#vier"), "3 #vier 1 offen");
     assert!(out.contains("focus themen ordnen 1 2 4"), "{out}");
     assert!(out.contains("focus themen ordnen 3 statt 1"), "{out}");
 
@@ -254,10 +251,10 @@ fn themen_ordnen_zeigt_alles_und_tauscht_mit_statt() {
         out.contains("Vier ist jetzt wichtig, Zwei nicht mehr."),
         "{out}"
     );
-    let datei = fs::read_to_string(s.file()).unwrap();
+    let task_file = fs::read_to_string(s.file()).unwrap();
     assert!(
-        datei.contains("## Themen\n- Drei\n- Eins\n- Vier\n---\n- Zwei\n"),
-        "{datei}"
+        task_file.contains("## Themen\n- Drei\n- Eins\n- Vier\n---\n- Zwei\n"),
+        "{task_file}"
     );
     assert!(
         s.fails(&["themen", "ordnen", "2", "statt", "3"])
@@ -271,7 +268,7 @@ fn themen_ordnen_zeigt_alles_und_tauscht_mit_statt() {
 }
 
 #[test]
-fn abgeben_erscheint_bei_der_person() {
+fn delegated_task_shows_up_at_the_person() {
     let s = Sandbox::new("personen");
     s.ok(&["+", "Fotos", "schicken"]);
     s.ok(&["+", "Ausflug", "klären", "@anna"]);
@@ -280,15 +277,12 @@ fn abgeben_erscheint_bei_der_person() {
     assert!(p.contains("Ausflug klären @anna"));
     assert!(p.contains("WARTE AUF @anna"));
     assert!(p.contains("Fotos schicken"));
-    let alle = s.ok(&["personen"]);
-    assert!(
-        alle.contains("@anna               1            1"),
-        "{alle}"
-    );
+    let all = s.ok(&["personen"]);
+    assert!(all.contains("@anna               1            1"), "{all}");
 }
 
 #[test]
-fn ein_neuer_tag_bringt_einen_vorschlag() {
+fn a_new_day_brings_a_suggestion() {
     let s = Sandbox::new("vorschlag");
     s.ok(&["+", "Bericht", "#arbeit", "morgen"]);
     s.ok(&["+", "Keller", "#haus"]);
@@ -298,12 +292,12 @@ fn ein_neuer_tag_bringt_einen_vorschlag() {
     let out = s.ok_on("2026-11-27", &[]);
     assert!(out.contains("Vorschlag von Focus"));
     assert!(out.contains("1 ▶ Bericht"), "{out}");
-    // #verein ist das vierte Thema und damit unwichtig: nie im Vorschlag.
+    // #verein is the fourth topic and therefore unimportant: never suggested.
     assert!(!out.contains("Vereinskram"));
 }
 
 #[test]
-fn unbekannte_befehle_helfen_weiter() {
+fn unknown_commands_help() {
     let s = Sandbox::new("unbekannt");
     let err = s.fails(&["kaufen", "Milch"]);
     assert!(err.contains("focus hilfe"));
@@ -311,7 +305,7 @@ fn unbekannte_befehle_helfen_weiter() {
 }
 
 #[test]
-fn die_vier_felder_passen_in_80_spalten() {
+fn the_four_quadrants_fit_into_80_columns() {
     let s = Sandbox::new("matrix");
     s.ok(&[
         "+", "Eine", "ziemlich", "lange", "Aufgabe", "mit", "viel", "Text", "#arbeit", "morgen",
@@ -321,15 +315,15 @@ fn die_vier_felder_passen_in_80_spalten() {
     assert!(out.contains("TUN"));
     assert!(out.contains("STREICHEN?"));
     for line in out.lines() {
-        assert!(unicode_width(line) <= 80, "zu breit: {line}");
+        assert!(unicode_width(line) <= 80, "too wide: {line}");
     }
     s.ok(&["+", "Fotos", "schicken"]);
     s.ok(&["abgeben", "3", "@anna"]);
     let out = s.ok(&["alles"]);
     for line in out.lines() {
-        assert!(unicode_width(line) <= 80, "zu breit: {line}");
+        assert!(unicode_width(line) <= 80, "too wide: {line}");
     }
-    // Im Kasten sind alle Zeilen gleich breit, sonst springt der rechte Rand.
+    // Inside the box all lines are equally wide, otherwise the right edge jumps.
     let box_widths: Vec<usize> = out
         .lines()
         .filter(|l| l.contains('│') || l.contains('┌'))
@@ -343,16 +337,16 @@ fn unicode_width(s: &str) -> usize {
 }
 
 #[test]
-fn deinstallieren_ohne_terminal_aendert_nichts() {
+fn uninstall_without_terminal_changes_nothing() {
     let s = Sandbox::new("deinstallieren");
     let err = s.fails(&["deinstallieren"]);
     assert!(err.contains("Terminalfenster"));
-    // Auch keine leere Aufgabendatei angelegt.
+    // No empty task file created either.
     assert!(!s.file().exists());
 }
 
 #[test]
-fn ein_thema_zeigt_offenes_abgegebenes_und_erledigtes() {
+fn a_topic_shows_open_delegated_and_done_tasks() {
     let s = Sandbox::new("thema");
     s.ok(&["+", "Präsentation", "#arbeit", "morgen"]);
     s.ok(&["+", "Vertrag", "prüfen", "#arbeit"]);
@@ -370,7 +364,7 @@ fn ein_thema_zeigt_offenes_abgegebenes_und_erledigtes() {
 }
 
 #[test]
-fn warten_zeigt_das_aelteste_zuerst() {
+fn waiting_shows_the_oldest_first() {
     let s = Sandbox::new("warten");
     assert!(s.ok(&["warten"]).contains("auf niemanden"));
     s.ok_on("2026-11-10", &["+", "Alt"]);
@@ -378,15 +372,15 @@ fn warten_zeigt_das_aelteste_zuerst() {
     s.ok(&["+", "Neu"]);
     s.ok(&["abgeben", "2", "@anna"]);
     let out = s.ok(&["warten"]);
-    let alt = out.find("Alt").unwrap();
-    let neu = out.find("Neu").unwrap();
-    assert!(alt < neu, "{out}");
+    let old = out.find("Alt").unwrap();
+    let inbox = out.find("Neu").unwrap();
+    assert!(old < inbox, "{out}");
     assert!(out.contains("seit 16 Tagen"));
     assert!(out.contains("nachhaken"));
 }
 
 #[test]
-fn versehentlich_abgehakt_kommt_zurueck() {
+fn checked_off_by_accident_comes_back() {
     let s = Sandbox::new("zurueck");
     s.ok(&["+", "Präsentation"]);
     s.ok(&["heute", "1"]);
@@ -396,9 +390,9 @@ fn versehentlich_abgehakt_kommt_zurueck() {
 }
 
 #[test]
-fn ueberfaelliges_erscheint_am_naechsten_tag_im_aufraeumen() {
+fn overdue_shows_up_in_review_the_next_day() {
     let s = Sandbox::new("ueberfaellig");
-    // Ohne Thema, also unwichtig: Focus schlägt sie morgens nicht für heute vor.
+    // No topic, so unimportant: Focus doesn't suggest it for today in the morning.
     s.ok(&["+", "Steuer", "heute"]);
     s.ok(&["später", "1"]);
     assert!(s.ok(&["aufräumen"]).contains("Nichts aufzuräumen"));
@@ -409,48 +403,51 @@ fn ueberfaelliges_erscheint_am_naechsten_tag_im_aufraeumen() {
 }
 
 #[test]
-fn unterwegs_aufgeschriebenes_wird_abgeholt_und_der_stand_geschrieben() {
+fn tasks_from_the_phone_are_picked_up_and_the_state_written() {
     let s = Sandbox::new("unterwegs");
     fs::create_dir_all(s.dir.join("icloud")).unwrap();
     s.ok_away(&["+", "Präsentation", "vorbereiten", "#arbeit", "morgen"]);
     s.ok_away(&["+", "Vertrag", "prüfen", "@tom", "#arbeit"]);
     s.ok_away(&["abgeben", "2", "@tom"]);
 
-    // Die Seite zum Ansehen, mit Datum statt „morgen“: Am Handy liest man sie
-    // vielleicht später.
-    let seite = fs::read_to_string(s.page()).unwrap();
-    assert!(seite.starts_with("<!doctype html>"));
-    assert!(seite.contains("<p class=\"stand\">Stand: Donnerstag 26.11., "));
-    // „Bald fällig“ ist nach Thema gruppiert wie „Offen“: das Thema als Überschrift.
-    let bald = &seite[seite.find("Bald fällig").unwrap()..];
+    // The page for viewing, with a date instead of “tomorrow”: on the phone it
+    // may be read later.
+    let page = fs::read_to_string(s.page()).unwrap();
+    assert!(page.starts_with("<!doctype html>"));
+    assert!(page.contains("<p class=\"stand\">Stand: Donnerstag 26.11., "));
+    // “Due soon” is grouped by topic like “Open”: the topic as heading.
+    let soon = &page[page.find("Bald fällig").unwrap()..];
     assert!(
-        bald.starts_with(
+        soon.starts_with(
             "Bald fällig</h2>\n<h3>Arbeit <span class=\"yellow\">· wichtig</span></h3>"
         ),
-        "{seite}"
+        "{page}"
     );
-    assert!(seite.contains(
+    assert!(page.contains(
         "<span class=\"nr\">1</span><div><span class=\"t\">Präsentation vorbereiten</span><span class=\"meta\"><span class=\"yellow\">fällig Freitag 27.11.</span></span>"
-    ), "{seite}");
-    assert!(seite.contains("<span class=\"t\">Vertrag prüfen <span class=\"cyan\">@tom</span></span><span class=\"meta\">bei Tom seit 26.11.</span>"));
-    assert!(seite.find("Warte auf").unwrap() > seite.find("Bald fällig").unwrap());
+    ), "{page}");
+    assert!(page.contains("<span class=\"t\">Vertrag prüfen <span class=\"cyan\">@tom</span></span><span class=\"meta\">bei Tom seit 26.11.</span>"));
+    assert!(page.find("Warte auf").unwrap() > page.find("Bald fällig").unwrap());
     assert!(
-        !seite.contains("<script"),
+        !page.contains("<script"),
         "ohne Skript, damit auch eine Vorschau sie zeigt"
     );
 
-    // Die Datei für Neues hat nur „Neu“, ganz unten, damit Angehängtes von selbst
-    // dort landet.
-    let neu = fs::read_to_string(s.away()).unwrap();
-    assert!(neu.ends_with("## Neu\n"), "„Neu“ gehört ans Ende:\n{neu}");
-    assert!(!neu.contains("Präsentation"));
-    assert!(neu.contains("Focus.html"));
+    // The file for new tasks only has “New”, at the very bottom, so appended lines
+    // land there by themselves.
+    let inbox = fs::read_to_string(s.away()).unwrap();
+    assert!(
+        inbox.ends_with("## Neu\n"),
+        "“Neu” belongs at the end:\n{inbox}"
+    );
+    assert!(!inbox.contains("Präsentation"));
+    assert!(inbox.contains("Focus.html"));
 
-    // Am Handy: zwei Zeilen, eine davon ohne Strich, und ein leerer Strich –
-    // angehängt, wie es ein Kurzbefehl täte.
-    let mut vom_handy = neu.clone();
-    vom_handy.push_str("- Trikots bestellen #verein Samstag\nIdee für den Talentpfad\n-\n");
-    fs::write(s.away(), vom_handy).unwrap();
+    // On the phone: two lines, one of them without a dash, and an empty dash –
+    // appended the way a shortcut would.
+    let mut from_phone = inbox.clone();
+    from_phone.push_str("- Trikots bestellen #verein Samstag\nIdee für den Talentpfad\n-\n");
+    fs::write(s.away(), from_phone).unwrap();
 
     let out = s.ok_away(&[]);
     assert!(out.contains("Von unterwegs:"));
@@ -459,35 +456,35 @@ fn unterwegs_aufgeschriebenes_wird_abgeholt_und_der_stand_geschrieben() {
     );
     assert!(out.contains("Aufgabe 4: Idee für den Talentpfad"));
 
-    let datei = fs::read_to_string(s.file()).unwrap();
-    assert!(datei.contains("Trikots bestellen #verein"));
-    assert!(datei.contains("Idee für den Talentpfad"));
+    let task_file = fs::read_to_string(s.file()).unwrap();
+    assert!(task_file.contains("Trikots bestellen #verein"));
+    assert!(task_file.contains("Idee für den Talentpfad"));
 
     assert_eq!(
         fs::read_to_string(s.away()).unwrap(),
-        neu,
-        "„Neu“ sollte wieder leer sein"
+        inbox,
+        "“Neu” should be empty again"
     );
-    let seite = fs::read_to_string(s.page()).unwrap();
+    let page = fs::read_to_string(s.page()).unwrap();
     assert!(
-        seite.contains("<h3>Verein <span class=\"yellow\">· wichtig</span></h3>"),
-        "{seite}"
+        page.contains("<h3>Verein <span class=\"yellow\">· wichtig</span></h3>"),
+        "{page}"
     );
-    assert!(seite.contains("<span class=\"t\">Trikots bestellen</span><span class=\"meta\"><span class=\"yellow\">fällig Samstag 28.11.</span>"), "{seite}");
+    assert!(page.contains("<span class=\"t\">Trikots bestellen</span><span class=\"meta\"><span class=\"yellow\">fällig Samstag 28.11.</span>"), "{page}");
 
-    // Ein zweiter Aufruf legt nichts doppelt an.
+    // A second call creates nothing twice.
     let out = s.ok_away(&[]);
     assert!(!out.contains("Von unterwegs:"));
-    assert_eq!(fs::read_to_string(s.file()).unwrap(), datei);
+    assert_eq!(fs::read_to_string(s.file()).unwrap(), task_file);
 }
 
 #[test]
-fn ohne_aenderung_bleibt_die_unterwegs_datei_unberuehrt() {
+fn without_changes_the_mobile_file_stays_untouched() {
     let s = Sandbox::new("unterwegs-ruhe");
     fs::create_dir_all(s.dir.join("icloud")).unwrap();
     s.ok_away(&["+", "Brot", "kaufen"]);
-    // Eine andere Uhrzeit allein ist kein Grund zum Schreiben.
-    let alt: String = fs::read_to_string(s.page())
+    // A different time alone is no reason to write.
+    let old: String = fs::read_to_string(s.page())
         .unwrap()
         .lines()
         .map(|l| {
@@ -499,29 +496,29 @@ fn ohne_aenderung_bleibt_die_unterwegs_datei_unberuehrt() {
         })
         .map(|l| l + "\n")
         .collect();
-    fs::write(s.page(), &alt).unwrap();
-    let neu = fs::read_to_string(s.away()).unwrap();
+    fs::write(s.page(), &old).unwrap();
+    let inbox = fs::read_to_string(s.away()).unwrap();
     s.ok_away(&["alles"]);
-    assert_eq!(fs::read_to_string(s.page()).unwrap(), alt);
-    assert_eq!(fs::read_to_string(s.away()).unwrap(), neu);
+    assert_eq!(fs::read_to_string(s.page()).unwrap(), old);
+    assert_eq!(fs::read_to_string(s.away()).unwrap(), inbox);
 }
 
 #[test]
-fn eine_spieldatei_schreibt_nie_in_die_echte_unterwegs_datei() {
+fn a_practice_file_never_writes_to_the_real_mobile_file() {
     let s = Sandbox::new("unterwegs-spiel");
-    let echt = s.dir.join("echt").join("Focus-neu.md");
+    let real = s.dir.join("echt").join("Focus-neu.md");
     fs::write(
         s.dir.join("einstellungen"),
-        format!("unterwegs = {}\n", echt.display()),
+        format!("unterwegs = {}\n", real.display()),
     )
     .unwrap();
     s.ok(&["+", "Spielzeug"]);
-    assert!(!echt.exists());
-    assert!(!echt.parent().unwrap().exists());
+    assert!(!real.exists());
+    assert!(!real.parent().unwrap().exists());
 }
 
 #[test]
-fn ein_verschwundener_ordner_wird_gemeldet_statt_angelegt() {
+fn a_missing_folder_is_reported_not_created() {
     let s = Sandbox::new("unterwegs-weg");
     let out = s.ok_away(&["+", "Brot"]);
     assert!(out.contains("Den Ordner für unterwegs gibt es nicht mehr"));
@@ -529,7 +526,7 @@ fn ein_verschwundener_ordner_wird_gemeldet_statt_angelegt() {
 }
 
 #[test]
-fn eine_nicht_geladene_icloud_datei_wird_nicht_ueberschrieben() {
+fn an_icloud_file_not_downloaded_is_not_overwritten() {
     let s = Sandbox::new("unterwegs-icloud");
     let dir = s.dir.join("icloud");
     fs::create_dir_all(&dir).unwrap();
@@ -541,12 +538,12 @@ fn eine_nicht_geladene_icloud_datei_wird_nicht_ueberschrieben() {
 }
 
 #[test]
-fn die_unterwegs_datei_wird_eingeschaltet_und_abgeschaltet() {
+fn the_mobile_file_is_turned_on_and_off() {
     let s = Sandbox::new("unterwegs-befehl");
     fs::create_dir_all(s.dir.join("home").join("Documents")).unwrap();
     s.ok_at_home(&["+", "Brot", "kaufen"]);
-    let ordner = s.dir.join("home").join("iCloud").join("Focus");
-    let out = s.ok_at_home(&["unterwegs", ordner.to_str().unwrap()]);
+    let folder = s.dir.join("home").join("iCloud").join("Focus");
+    let out = s.ok_at_home(&["unterwegs", folder.to_str().unwrap()]);
     assert!(
         out.contains("Focus schreibt jetzt fürs Handy nach"),
         "{out}"
@@ -554,17 +551,17 @@ fn die_unterwegs_datei_wird_eingeschaltet_und_abgeschaltet() {
     assert!(out.contains("Focus.html"), "{out}");
     assert!(out.contains("Focus-neu.md"), "{out}");
     assert!(
-        fs::read_to_string(ordner.join("Focus.html"))
+        fs::read_to_string(folder.join("Focus.html"))
             .unwrap()
             .contains("<span class=\"t\">Brot kaufen</span>")
     );
     assert!(
-        fs::read_to_string(ordner.join("Focus-neu.md"))
+        fs::read_to_string(folder.join("Focus-neu.md"))
             .unwrap()
             .ends_with("## Neu\n")
     );
-    let einstellungen = fs::read_to_string(s.dir.join("einstellungen")).unwrap();
-    assert!(einstellungen.contains("unterwegs = ~/iCloud/Focus/Focus-neu.md"));
+    let settings = fs::read_to_string(s.dir.join("einstellungen")).unwrap();
+    assert!(settings.contains("unterwegs = ~/iCloud/Focus/Focus-neu.md"));
 
     let out = s.ok_at_home(&["unterwegs"]);
     assert!(out.contains("Ansehen:") && out.contains("Neues:"), "{out}");
@@ -580,7 +577,7 @@ fn die_unterwegs_datei_wird_eingeschaltet_und_abgeschaltet() {
 }
 
 #[test]
-fn die_unterwegs_datei_kann_nicht_die_aufgabendatei_sein() {
+fn the_mobile_file_cannot_be_the_task_file() {
     let s = Sandbox::new("unterwegs-gleich");
     let docs = s.dir.join("home").join("Documents");
     fs::create_dir_all(&docs).unwrap();
@@ -591,20 +588,20 @@ fn die_unterwegs_datei_kann_nicht_die_aufgabendatei_sein() {
 }
 
 #[test]
-fn die_aufgabendatei_zieht_um_und_focus_findet_sie_wieder() {
+fn the_task_file_moves_and_focus_finds_it_again() {
     let s = Sandbox::new("verschieben");
     let docs = s.dir.join("home").join("Documents");
     fs::create_dir_all(&docs).unwrap();
     s.ok_at_home(&["+", "Brot", "kaufen"]);
     assert!(docs.join("Focus.md").exists());
 
-    let ziel = s.dir.join("home").join("Planung");
-    let out = s.ok_at_home(&["datei", "verschieben", ziel.to_str().unwrap()]);
+    let target = s.dir.join("home").join("Planung");
+    let out = s.ok_at_home(&["datei", "verschieben", target.to_str().unwrap()]);
     assert!(out.contains("Deine Aufgaben liegen jetzt in"));
     assert!(!docs.join("Focus.md").exists());
-    assert!(ziel.join("Focus.md").exists());
-    let einstellungen = fs::read_to_string(s.dir.join("einstellungen")).unwrap();
-    assert!(einstellungen.contains("datei = ~/Planung/Focus.md"));
+    assert!(target.join("Focus.md").exists());
+    let settings = fs::read_to_string(s.dir.join("einstellungen")).unwrap();
+    assert!(settings.contains("datei = ~/Planung/Focus.md"));
 
     let out = s.ok_at_home(&["alles"]);
     assert!(out.contains("Brot kaufen"));
@@ -614,27 +611,27 @@ fn die_aufgabendatei_zieht_um_und_focus_findet_sie_wieder() {
     );
     assert!(s.ok_at_home(&["hilfe"]).contains("Planung/Focus.md"));
 
-    // Zurück an den Standardort: Die Einstellung verschwindet wieder.
+    // Back to the default location: the setting disappears again.
     s.ok_at_home(&["datei", "verschieben", docs.to_str().unwrap()]);
     assert!(docs.join("Focus.md").exists());
     assert!(!s.dir.join("einstellungen").exists());
 }
 
 #[test]
-fn beim_umziehen_wird_keine_vorhandene_datei_ueberschrieben() {
+fn moving_never_overwrites_an_existing_file() {
     let s = Sandbox::new("verschieben-belegt");
     let docs = s.dir.join("home").join("Documents");
     fs::create_dir_all(&docs).unwrap();
     s.ok_at_home(&["+", "Brot"]);
-    let ziel = s.dir.join("anderswo");
-    fs::create_dir_all(&ziel).unwrap();
-    fs::write(ziel.join("Focus.md"), "## Offen\n- Fremd\n").unwrap();
+    let target = s.dir.join("anderswo");
+    fs::create_dir_all(&target).unwrap();
+    fs::write(target.join("Focus.md"), "## Offen\n- Fremd\n").unwrap();
 
-    let out = s.run_at_home(&["datei", "verschieben", ziel.to_str().unwrap()]);
+    let out = s.run_at_home(&["datei", "verschieben", target.to_str().unwrap()]);
     assert!(!out.status.success());
     assert!(String::from_utf8_lossy(&out.stderr).contains("Die überschreibe ich nicht"));
     assert_eq!(
-        fs::read_to_string(ziel.join("Focus.md")).unwrap(),
+        fs::read_to_string(target.join("Focus.md")).unwrap(),
         "## Offen\n- Fremd\n"
     );
     assert!(docs.join("Focus.md").exists());
@@ -642,14 +639,14 @@ fn beim_umziehen_wird_keine_vorhandene_datei_ueberschrieben() {
 }
 
 #[test]
-fn mit_spieldatei_wird_nichts_verschoben() {
+fn nothing_is_moved_with_a_practice_file() {
     let s = Sandbox::new("verschieben-spiel");
     let err = s.fails(&["datei", "verschieben", "/tmp/irgendwo"]);
     assert!(err.contains("Spieldatei"));
 }
 
 #[test]
-fn ohne_heisst_ueberall_kein_thema() {
+fn none_means_no_topic_everywhere() {
     let s = Sandbox::new("ohne");
     s.ok(&["+", "Bericht", "#arbeit"]);
     s.ok(&["+", "Mama", "anrufen"]);
@@ -661,17 +658,17 @@ fn ohne_heisst_ueberall_kein_thema() {
     assert!(out.contains("Idee"));
     assert!(!out.contains("Bericht"));
 
-    // Ein Thema geben: Die Aufgabe steht nicht mehr unter #ohne.
+    // Give it a topic: the task is no longer under #ohne.
     s.ok(&["ändern", "2", "#arbeit"]);
     assert!(!s.ok(&["#ohne"]).contains("Mama anrufen"));
-    // #ohne nimmt das Thema wieder weg.
+    // #ohne removes the topic again.
     s.ok(&["ändern", "1", "#ohne"]);
     assert!(s.ok(&["#ohne"]).contains("Bericht"));
 
-    let datei = fs::read_to_string(s.file()).unwrap();
+    let task_file = fs::read_to_string(s.file()).unwrap();
     assert!(
-        !datei.to_lowercase().contains("ohne"),
-        "„ohne“ darf nicht in der Datei landen:\n{datei}"
+        !task_file.to_lowercase().contains("ohne"),
+        "“ohne” must not end up in the file:\n{task_file}"
     );
     assert!(s.ok(&["themen"]).contains("#ohne"));
     assert!(
@@ -682,7 +679,7 @@ fn ohne_heisst_ueberall_kein_thema() {
 }
 
 #[test]
-fn ohne_in_einer_von_hand_geaenderten_datei_wird_kein_thema() {
+fn none_in_a_hand_edited_file_is_no_topic() {
     let s = Sandbox::new("ohne-von-hand");
     fs::write(
         s.file(),
@@ -692,14 +689,14 @@ fn ohne_in_einer_von_hand_geaenderten_datei_wird_kein_thema() {
     let out = s.ok(&["#ohne"]);
     assert!(out.contains("Brot"));
     assert!(!out.contains("Bericht"));
-    let datei = fs::read_to_string(s.file()).unwrap();
-    assert!(!datei.contains("#ohne"));
-    assert!(!datei.contains("1. Ohne"));
-    assert!(datei.contains("## Themen\n- Arbeit"));
+    let task_file = fs::read_to_string(s.file()).unwrap();
+    assert!(!task_file.contains("#ohne"));
+    assert!(!task_file.contains("1. Ohne"));
+    assert!(task_file.contains("## Themen\n- Arbeit"));
 }
 
 #[test]
-fn ohne_ohne_aufgaben_ohne_thema() {
+fn none_without_tasks_without_topic() {
     let s = Sandbox::new("ohne-leer");
     s.ok(&["+", "Bericht", "#arbeit"]);
     assert!(
@@ -709,27 +706,27 @@ fn ohne_ohne_aufgaben_ohne_thema() {
 }
 
 #[test]
-fn die_anleitung_zeigt_den_passenden_abschnitt() {
+fn the_manual_shows_the_matching_section() {
     let s = Sandbox::new("anleitung");
     let out = s.ok(&["anleitung", "aufraeumen"]);
     assert!(out.contains("Einmal pro Woche: aufräumen"));
     assert!(out.contains("focus aufräumen"));
     assert!(!out.contains("```"));
     assert!(!out.contains("ALLE BEFEHLE"));
-    // Lesen legt keine Aufgabendatei an.
+    // Reading doesn't create a task file.
     assert!(!s.file().exists());
 
     let out = s.ok(&["anleitung", "gibtsnicht"]);
     assert!(out.contains("Zu „gibtsnicht“ steht nichts in der Anleitung"));
     assert!(out.contains("Typische Situationen"));
 
-    let alles = s.ok(&["anleitung"]);
-    assert!(alles.contains("ALLE BEFEHLE"));
-    assert!(alles.contains("LIZENZ"));
+    let all = s.ok(&["anleitung"]);
+    assert!(all.contains("ALLE BEFEHLE"));
+    assert!(all.contains("LIZENZ"));
 }
 
 #[test]
-fn notizen_aufschreiben_aendern_loeschen_und_zeigen() {
+fn notes_are_added_edited_deleted_and_shown() {
     let s = Sandbox::new("notizen");
     s.ok(&["+", "Website-Relaunch", "#arbeit", "12.12."]);
     s.ok(&["+", "Mama", "anrufen"]);
@@ -748,15 +745,15 @@ fn notizen_aufschreiben_aendern_loeschen_und_zeigen() {
     assert!(detail.contains("1.1  Figma: https://figma.com/file/abc"));
     assert!(detail.contains("1.2  Ansprechpartnerin Lisa"));
 
-    // In den Listen nur ein Zeichen, nicht die Notiz selbst.
-    let alles = s.ok(&["#arbeit"]);
-    assert!(alles.contains("Website-Relaunch ↗"));
-    assert!(!alles.contains("figma"));
+    // In lists only a marker, not the note itself.
+    let all = s.ok(&["#arbeit"]);
+    assert!(all.contains("Website-Relaunch ↗"));
+    assert!(!all.contains("figma"));
     assert!(s.ok(&["#ohne"]).contains("Mama anrufen ✎"));
 
-    // In der Datei eingerückt unter der Aufgabe.
-    let datei = fs::read_to_string(s.file()).unwrap();
-    assert!(datei.contains(
+    // In the file indented below the task.
+    let task_file = fs::read_to_string(s.file()).unwrap();
+    assert!(task_file.contains(
         "#arbeit  [Nr. 1 · fällig 12.12.2026 · seit 26.11.2026]\n  Figma: https://figma.com/file/abc\n  Ansprechpartnerin Lisa\n"
     ));
 
@@ -777,7 +774,7 @@ fn notizen_aufschreiben_aendern_loeschen_und_zeigen() {
 }
 
 #[test]
-fn notizen_bleiben_beim_aendern_archivieren_und_wiederholen() {
+fn notes_stay_when_editing_archiving_and_repeating() {
     let s = Sandbox::new("notizen-bleiben");
     s.ok(&["+", "Wochenplan", "#arbeit", "jeden", "freitag"]);
     s.ok(&["notiz", "1", "Vorlage", "https://docs.example.org/plan"]);
@@ -788,12 +785,12 @@ fn notizen_bleiben_beim_aendern_archivieren_und_wiederholen() {
             .contains("1.1  Vorlage https://docs.example.org/plan")
     );
 
-    // Beim Abhaken kommt die nächste Wiederholung mit derselben Notiz.
+    // Checking off brings the next repeat with the same note.
     let out = s.ok(&["fertig", "1"]);
     assert!(out.contains("Nächstes Mal: Aufgabe"));
-    let datei = fs::read_to_string(s.file()).unwrap();
+    let task_file = fs::read_to_string(s.file()).unwrap();
     assert_eq!(
-        datei
+        task_file
             .matches("  Vorlage https://docs.example.org/plan")
             .count(),
         2
@@ -801,7 +798,7 @@ fn notizen_bleiben_beim_aendern_archivieren_und_wiederholen() {
 }
 
 #[test]
-fn eingerueckte_zeilen_von_hand_werden_notizen() {
+fn indented_lines_written_by_hand_become_notes() {
     let s = Sandbox::new("notizen-von-hand");
     fs::write(
         s.file(),
@@ -812,25 +809,25 @@ fn eingerueckte_zeilen_von_hand_werden_notizen() {
     assert!(detail.contains("1.1  Gliederung steht im Wiki"));
     assert!(detail.contains("1.2  - Kapitel 3 fehlt"));
     assert!(s.ok(&["2"]).contains("Unteraufgabe bleibt eine Aufgabe"));
-    let thema = s.ok(&["#arbeit"]);
-    assert!(thema.contains("NOTIZEN"));
-    assert!(thema.contains("#arbeit.1  Wiki: https://wiki.example.org"));
-    let datei = fs::read_to_string(s.file()).unwrap();
+    let topic = s.ok(&["#arbeit"]);
+    assert!(topic.contains("NOTIZEN"));
+    assert!(topic.contains("#arbeit.1  Wiki: https://wiki.example.org"));
+    let task_file = fs::read_to_string(s.file()).unwrap();
     assert!(
-        !datei.contains("## Notizen"),
-        "nichts darf nach „Notizen“ wandern:\n{datei}"
+        !task_file.contains("## Notizen"),
+        "nothing may move to “Notizen”:\n{task_file}"
     );
-    assert!(datei.contains("- Arbeit\n  Wiki: https://wiki.example.org\n"));
+    assert!(task_file.contains("- Arbeit\n  Wiki: https://wiki.example.org\n"));
 }
 
 #[test]
-fn themen_mit_notizen_bleiben_und_ziehen_beim_umbenennen_mit() {
+fn topics_with_notes_stay_and_move_along_when_renamed() {
     let s = Sandbox::new("notizen-themen");
     s.ok(&["+", "A", "#eins"]);
     s.ok(&["+", "B", "#zwei"]);
     s.ok(&["+", "C", "#drei"]);
     s.ok(&["+", "D", "#vier"]);
-    // „Vier“ steht unter der Linie; mit Notiz bleibt es, auch ohne Aufgaben.
+    // “Vier” is below the line; with a note it stays, even without tasks.
     s.ok(&["notiz", "#vier", "Idee", "für", "später"]);
     s.ok(&["streichen", "4"]);
     assert!(s.ok(&["themen"]).contains("#vier"));
@@ -841,12 +838,12 @@ fn themen_mit_notizen_bleiben_und_ziehen_beim_umbenennen_mit() {
             .contains("#garten.1  Idee für später")
     );
     s.ok(&["notiz", "#garten.1", "löschen"]);
-    let datei = fs::read_to_string(s.file()).unwrap();
-    assert!(!datei.contains("Idee für später"));
+    let task_file = fs::read_to_string(s.file()).unwrap();
+    assert!(!task_file.contains("Idee für später"));
 }
 
 #[test]
-fn links_werden_geoeffnet() {
+fn links_are_opened() {
     let s = Sandbox::new("oeffnen");
     s.ok(&["+", "Artikel", "lesen", "https://example.org/artikel"]);
     s.ok(&[
@@ -872,7 +869,7 @@ fn links_werden_geoeffnet() {
     assert!(String::from_utf8_lossy(&out.stdout).contains("https://example.org/kommentare"));
     let out = run(&["öffnen", "1.2"]);
     assert!(String::from_utf8_lossy(&out.stderr).contains("In Notiz 1.2 steht kein Link"));
-    // Zwei Links, kein Terminal zum Fragen: Focus nennt beide.
+    // Two links, no terminal to ask in: Focus names both.
     let out = run(&["öffnen", "1"]);
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("2 Links"));
@@ -880,26 +877,26 @@ fn links_werden_geoeffnet() {
 }
 
 #[test]
-fn notizen_stehen_in_der_unterwegs_datei() {
+fn notes_are_in_the_mobile_file() {
     let s = Sandbox::new("notizen-unterwegs");
     fs::create_dir_all(s.dir.join("icloud")).unwrap();
     s.ok_away(&["+", "Bericht", "#arbeit"]);
     s.ok_away(&["notiz", "1", "Gliederung", "im", "Wiki"]);
     s.ok_away(&["notiz", "#arbeit", "Wiki:", "https://wiki.example.org"]);
-    let seite = fs::read_to_string(s.page()).unwrap();
+    let page = fs::read_to_string(s.page()).unwrap();
     assert!(
-        seite.contains(
+        page.contains(
             "<span class=\"t\">Bericht</span><span class=\"note\">Gliederung im Wiki</span>"
         ),
-        "{seite}"
+        "{page}"
     );
-    assert!(seite.contains(
+    assert!(page.contains(
         "<h3>Arbeit <span class=\"yellow\">· wichtig</span></h3>\n<p class=\"topic-note\">Wiki: <a href=\"https://wiki.example.org\">https://wiki.example.org</a></p>"
-    ), "{seite}");
+    ), "{page}");
 }
 
 #[test]
-fn suche_findet_auch_in_notizen_und_im_archiv() {
+fn search_also_finds_in_notes_and_the_archive() {
     let s = Sandbox::new("suche");
     s.ok(&["+", "Angebot", "prüfen", "#arbeit"]);
     s.ok(&["+", "Keller", "ausmisten"]);
@@ -923,7 +920,7 @@ fn suche_findet_auch_in_notizen_und_im_archiv() {
 }
 
 #[test]
-fn dateien_aus_der_zeit_als_focus_noch_fokus_hiess_werden_weiter_benutzt() {
+fn files_from_when_focus_was_called_fokus_are_still_used() {
     let s = Sandbox::new("alter-name");
     let home = s.dir.join("home");
     let docs = home.join("Documents");
@@ -964,7 +961,7 @@ fn dateien_aus_der_zeit_als_focus_noch_fokus_hiess_werden_weiter_benutzt() {
 }
 
 #[test]
-fn neue_installationen_sprechen_englisch() {
+fn new_installations_speak_english() {
     let s = Sandbox::new("englisch-neu");
     fs::create_dir_all(s.dir.join("home").join("Documents")).unwrap();
     let out = s.ok_fresh(&[]);
@@ -985,12 +982,12 @@ fn neue_installationen_sprechen_englisch() {
         ),
         "{file}"
     );
-    // Keine Einstellung nötig: Englisch ist der Standard.
+    // No setting needed: English is the default.
     assert!(!s.dir.join("einstellungen").exists());
 }
 
 #[test]
-fn eine_deutsche_aufgabendatei_bleibt_deutsch() {
+fn a_german_task_file_stays_german() {
     let s = Sandbox::new("deutsch-bleibt");
     let docs = s.dir.join("home").join("Documents");
     fs::create_dir_all(&docs).unwrap();
@@ -1002,12 +999,12 @@ fn eine_deutsche_aufgabendatei_bleibt_deutsch() {
     let out = s.ok_fresh(&["alles"]);
     assert!(out.contains("Brot kaufen"));
     assert!(out.contains("WICHTIG"), "{out}");
-    let einstellungen = fs::read_to_string(s.dir.join("einstellungen")).unwrap();
-    assert!(einstellungen.contains("sprache = de"));
+    let settings = fs::read_to_string(s.dir.join("einstellungen")).unwrap();
+    assert!(settings.contains("sprache = de"));
 }
 
 #[test]
-fn beim_sprachwechsel_geht_nichts_verloren() {
+fn switching_language_loses_nothing() {
     let s = Sandbox::new("sprachwechsel");
     s.ok(&["+", "Präsentation", "#arbeit", "morgen", "@tom"]);
     s.ok(&["+", "Wochenplan", "#arbeit", "jeden", "montag"]);
@@ -1015,25 +1012,25 @@ fn beim_sprachwechsel_geht_nichts_verloren() {
     s.ok(&["abgeben", "1", "@tom"]);
     s.ok(&["+", "Brot"]);
     s.ok(&["fertig", "3"]);
-    let deutsch = fs::read_to_string(s.file()).unwrap();
+    let german = fs::read_to_string(s.file()).unwrap();
 
-    // Auf Englisch gelesen und geschrieben …
+    // Read and written in English …
     let out = s.ok_lang("en", &["all"]);
     assert!(
         out.contains("weekly plan") || out.contains("Wochenplan"),
         "{out}"
     );
-    let englisch = fs::read_to_string(s.file()).unwrap();
-    assert!(englisch.contains("## Waiting for\n- [ ] Präsentation #arbeit @tom  [No. 1 · due 2026-11-27 · waiting for @tom · since 2026-11-26]\n  https://example.org\n"), "{englisch}");
-    assert!(englisch.contains("· every week]"));
-    assert!(englisch.contains("done 2026-11-26"));
-    // … und zurück auf Deutsch: wieder genau dieselbe Datei.
+    let english = fs::read_to_string(s.file()).unwrap();
+    assert!(english.contains("## Waiting for\n- [ ] Präsentation #arbeit @tom  [No. 1 · due 2026-11-27 · waiting for @tom · since 2026-11-26]\n  https://example.org\n"), "{english}");
+    assert!(english.contains("· every week]"));
+    assert!(english.contains("done 2026-11-26"));
+    // … and back to German: exactly the same file again.
     s.ok(&["alles"]);
-    assert_eq!(fs::read_to_string(s.file()).unwrap(), deutsch);
+    assert_eq!(fs::read_to_string(s.file()).unwrap(), german);
 }
 
 #[test]
-fn englische_befehle_und_termine_gehen_immer() {
+fn english_commands_and_dates_always_work() {
     let s = Sandbox::new("englische-woerter");
     s.ok(&["+", "Bericht", "#arbeit", "tomorrow"]);
     let out = s.ok(&["today", "1"]);
@@ -1049,9 +1046,9 @@ fn englische_befehle_und_termine_gehen_immer() {
 }
 
 #[test]
-fn auf_englisch_gelten_englische_kuerzel_nicht_deutsche() {
+fn english_uses_english_abbreviations_not_german() {
     let s = Sandbox::new("kuerzel");
-    // „do“ ist auf Englisch ein Wort, kein Donnerstag.
+    // “do” is a word in English, not Thursday.
     let out = s.ok_lang("en", &["+", "things", "to", "do"]);
     assert!(out.contains("Task 1: things to do · no topic"), "{out}");
     let out = s.ok_lang("en", &["+", "call", "Anna", "on", "friday"]);
@@ -1061,7 +1058,7 @@ fn auf_englisch_gelten_englische_kuerzel_nicht_deutsche() {
 }
 
 #[test]
-fn die_englische_unterwegs_datei_hat_new_am_ende() {
+fn the_english_mobile_file_has_new_at_the_end() {
     let s = Sandbox::new("mobile-englisch");
     fs::create_dir_all(s.dir.join("icloud")).unwrap();
     let run = |args: &[&str]| {
@@ -1075,17 +1072,17 @@ fn die_englische_unterwegs_datei_hat_new_am_ende() {
         String::from_utf8(out.stdout).unwrap()
     };
     run(&["+", "report", "#work"]);
-    let seite = fs::read_to_string(s.page()).unwrap();
-    assert!(seite.contains("<html lang=\"en\">"));
+    let page = fs::read_to_string(s.page()).unwrap();
+    assert!(page.contains("<html lang=\"en\">"));
     assert!(
-        seite.contains("<p class=\"stand\">As of: Thursday, Nov 26, "),
-        "{seite}"
+        page.contains("<p class=\"stand\">As of: Thursday, Nov 26, "),
+        "{page}"
     );
     let file = s.dir.join("icloud").join("Focus-new.md");
-    let neu = fs::read_to_string(&file).unwrap();
-    assert!(neu.starts_with("# Focus · new\n"), "{neu}");
-    assert!(neu.ends_with("## New\n"));
-    fs::write(&file, neu + "order jerseys #club friday\n").unwrap();
+    let inbox = fs::read_to_string(&file).unwrap();
+    assert!(inbox.starts_with("# Focus · new\n"), "{inbox}");
+    assert!(inbox.ends_with("## New\n"));
+    fs::write(&file, inbox + "order jerseys #club friday\n").unwrap();
     let out = run(&[]);
     assert!(out.contains("From your phone:"), "{out}");
     assert!(out.contains("Task 2: order jerseys · #club"));
@@ -1093,14 +1090,14 @@ fn die_englische_unterwegs_datei_hat_new_am_ende() {
 }
 
 #[test]
-fn die_anleitung_gibt_es_in_beiden_sprachen() {
+fn the_manual_exists_in_both_languages() {
     let s = Sandbox::new("anleitung-englisch");
     let out = s.ok_lang("en", &["manual", "review"]);
     assert!(out.contains("Once a week: review"), "{out}");
     assert!(!out.contains("aufräumen"));
-    let alles = s.ok_lang("en", &["manual"]);
-    assert!(alles.contains("ALL COMMANDS"));
-    assert!(!alles.contains("Command  "));
+    let all = s.ok_lang("en", &["manual"]);
+    assert!(all.contains("ALL COMMANDS"));
+    assert!(!all.contains("Command  "));
     assert!(
         s.ok(&["anleitung", "aufraeumen"])
             .contains("Einmal pro Woche: aufräumen")
@@ -1108,16 +1105,16 @@ fn die_anleitung_gibt_es_in_beiden_sprachen() {
 }
 
 #[test]
-fn die_hoechstzahlen_kommen_aus_den_einstellungen() {
+fn the_limits_come_from_the_settings() {
     let s = Sandbox::new("hoechstzahlen");
     fs::write(s.dir.join("einstellungen"), "heute = 2\nwichtig = 1\n").unwrap();
     s.ok(&["+", "A", "#eins"]);
     s.ok(&["+", "B", "#zwei"]);
     s.ok(&["+", "C", "#eins"]);
-    let datei = fs::read_to_string(s.file()).unwrap();
+    let task_file = fs::read_to_string(s.file()).unwrap();
     assert!(
-        datei.contains("## Themen\n- Eins\n---\n- Zwei\n"),
-        "{datei}"
+        task_file.contains("## Themen\n- Eins\n---\n- Zwei\n"),
+        "{task_file}"
     );
     s.ok(&["heute", "1", "3"]);
     let err = s.fails(&["heute", "2"]);
@@ -1126,19 +1123,19 @@ fn die_hoechstzahlen_kommen_aus_den_einstellungen() {
     let err = s.fails(&["themen", "ordnen", "1", "2"]);
     assert!(err.contains("Höchstens 1 Themen"), "{err}");
 
-    // Unsinnige Werte gelten nicht: Dann bleibt es bei drei.
+    // Nonsensical values don't count: then it stays at three.
     fs::write(s.dir.join("einstellungen"), "heute = 0\nwichtig = 50\n").unwrap();
     s.ok(&["heute", "2"]);
     assert!(s.ok(&[]).contains("0 von 3 erledigt"));
 }
 
 #[test]
-fn wer_ohne_terminal_etwas_unwichtigeres_auf_heute_legt_bekommt_einen_hinweis() {
+fn without_terminal_a_less_important_task_gets_a_hint() {
     let s = Sandbox::new("fokus-hinweis");
     s.ok(&["+", "Steuer", "#arbeit", "morgen"]);
     s.ok(&["+", "Website", "#arbeit"]);
     s.ok(&["+", "Keller", "ausmisten"]);
-    // Was Focus morgens schon vorgeschlagen hat, kommt erst wieder herunter.
+    // What Focus suggested in the morning comes off first.
     for nr in ["1", "2"] {
         s.run_on("2026-11-26", &["später", nr]);
     }
@@ -1148,36 +1145,39 @@ fn wer_ohne_terminal_etwas_unwichtigeres_auf_heute_legt_bekommt_einen_hinweis() 
         out.contains("Hinweis: 2 wichtigere Aufgaben sind offen, etwa 1, 2."),
         "{out}"
     );
-    // Was im selben Befehl mit auf heute kommt, zählt nicht als wichtiger.
+    // What goes onto today in the same command doesn't count as more important.
     s.ok(&["später", "3"]);
     for nr in ["1", "2"] {
         s.run_on("2026-11-26", &["später", nr]);
     }
     let out = s.ok(&["heute", "1", "2", "3"]);
     assert!(!out.contains("Hinweis"), "{out}");
-    // Für die wichtigste gibt es nichts Wichtigeres: kein Hinweis.
+    // Nothing is more important than the most important one: no hint.
     s.ok(&["später", "1"]);
     assert!(!s.ok(&["heute", "1"]).contains("Hinweis"));
 }
 
 #[test]
-fn ohne_wochenende_ist_montag_am_freitag_schon_dringend() {
+fn without_weekend_monday_is_urgent_on_friday() {
     let s = Sandbox::new("wochenende");
-    // Freitag, 27.11.: Montag ist drei Tage weg, mit Wochenende also nicht dringend.
+    // Friday, Nov 27: Monday is three days away, so with the weekend not urgent.
     s.ok_on("2026-11-27", &["+", "Bericht", "#arbeit", "montag"]);
     s.ok_on("2026-11-27", &["+", "Mama", "anrufen", "montag"]);
-    let heute = s.ok_on("2026-11-27", &[]);
-    assert!(!heute.contains("DRINGEND, ABER NICHT WICHTIG"), "{heute}");
+    let today = s.ok_on("2026-11-27", &[]);
+    assert!(!today.contains("DRINGEND, ABER NICHT WICHTIG"), "{today}");
 
     fs::write(s.dir.join("einstellungen"), "wochenende = nein\n").unwrap();
-    let ohne = s.ok_on("2026-11-27", &[]);
-    assert!(ohne.contains("DRINGEND, ABER NICHT WICHTIG"), "{ohne}");
-    assert!(ohne.contains("Mama anrufen"));
+    let without = s.ok_on("2026-11-27", &[]);
+    assert!(
+        without.contains("DRINGEND, ABER NICHT WICHTIG"),
+        "{without}"
+    );
+    assert!(without.contains("Mama anrufen"));
 }
 
-/// Ein kleiner WebDAV-Server für die Tests, der sich wie eine Nextcloud verhält:
-/// Passwort, ETag, `If-Match` und `If-None-Match`, bei Freigaben
-/// `X-Requested-With` für alles außer GET.
+/// A small WebDAV server for the tests that behaves like a Nextcloud:
+/// password, ETag, `If-Match` and `If-None-Match`, for shares
+/// `X-Requested-With` for everything except GET.
 mod dav {
     use std::collections::HashMap;
     use std::io::{BufRead, BufReader, Read, Write};
@@ -1188,7 +1188,7 @@ mod dav {
     struct State {
         files: HashMap<String, (String, u32)>,
         version: u32,
-        /// Beim nächsten GET der Datei für Neues hängt „das Handy“ das hier an.
+        /// On the next GET of the file for new tasks “the phone” appends this.
         race: Option<String>,
     }
 
@@ -1217,8 +1217,8 @@ mod dav {
     }
 
     impl Server {
-        /// `login`: „benutzer:passwort“, das der Server verlangt. `share`: verlangt
-        /// `X-Requested-With` wie die Freigabe-Adresse einer Nextcloud.
+        /// `login`: “user:password” the server requires. `share`: requires
+        /// `X-Requested-With` like the share address of a Nextcloud.
         pub fn start(login: Option<&str>, share: bool) -> Server {
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
             let url = format!("http://{}", listener.local_addr().unwrap());
@@ -1242,7 +1242,7 @@ mod dav {
                 .map(|f| f.0.clone())
         }
 
-        /// Wie das Handy: eine Zeile anhängen.
+        /// Like the phone: append a line.
         pub fn append(&self, path: &str, line: &str) {
             let mut st = self.state.lock().unwrap();
             st.version += 1;
@@ -1305,7 +1305,7 @@ mod dav {
                         let old = f.0.clone();
                         f.0.push_str(&line);
                         f.1 = v;
-                        // Geliefert wird noch der Stand davor, mit dem alten ETag.
+                        // Still delivers the state before, with the old ETag.
                         let etag = format!("\"v{}\"", v - 1);
                         drop(st);
                         return respond(out, 200, &old, Some(etag));
@@ -1352,7 +1352,7 @@ mod dav {
     }
 }
 
-/// Mit Spieldatei und einem Link für unterwegs.
+/// With a practice file and a link for the phone.
 fn with_link(s: &Sandbox, link: &str, args: &[&str]) -> String {
     let out = s
         .command("2026-11-26", args)
@@ -1362,7 +1362,7 @@ fn with_link(s: &Sandbox, link: &str, args: &[&str]) -> String {
         .unwrap();
     assert!(
         out.status.success(),
-        "focus {args:?} schlug fehl:\n{}",
+        "focus {args:?} failed:\n{}",
         String::from_utf8_lossy(&out.stderr)
     );
     String::from_utf8(out.stdout).unwrap()
@@ -1372,7 +1372,7 @@ const INBOX: &str = "/public.php/dav/files/AbC123/Focus-neu.md";
 const PAGE: &str = "/public.php/dav/files/AbC123/Focus.html";
 
 #[test]
-fn ein_freigabelink_bekommt_die_seite_und_bringt_neues_mit() {
+fn a_share_link_gets_the_page_and_brings_new_tasks() {
     let s = Sandbox::new("link");
     let server = dav::Server::start(Some("anonymous:geheim"), true);
     fs::write(s.dir.join("einstellungen"), "unterwegs-passwort = geheim\n").unwrap();
@@ -1383,8 +1383,8 @@ fn ein_freigabelink_bekommt_die_seite_und_bringt_neues_mit() {
         !out.contains("Verbindung") && !out.contains("Passwort"),
         "{out}"
     );
-    let neu = server.get(INBOX).expect("Datei für Neues auf dem Server");
-    assert!(neu.ends_with("## Neu\n"), "{neu}");
+    let inbox = server.get(INBOX).expect("file for new tasks on the server");
+    assert!(inbox.ends_with("## Neu\n"), "{inbox}");
     assert!(
         server
             .get(PAGE)
@@ -1392,11 +1392,11 @@ fn ein_freigabelink_bekommt_die_seite_und_bringt_neues_mit() {
             .contains("<span class=\"t\">Brot kaufen</span>")
     );
 
-    // Am Handy angehängt. Der nächste Abgleich holt es und leert die Datei.
+    // Appended on the phone. The next sync fetches it and empties the file.
     server.append(INBOX, "- Milch #haus\n");
     with_link(&s, &link, &[]);
-    assert_eq!(server.get(INBOX).unwrap(), neu);
-    // Der Aufruf danach übernimmt es; die Seite auf dem Server zeigt es.
+    assert_eq!(server.get(INBOX).unwrap(), inbox);
+    // The call after that picks it up; the page on the server shows it.
     let out = with_link(&s, &link, &[]);
     assert!(out.contains("Von unterwegs:"), "{out}");
     assert!(out.contains("Aufgabe 2: Milch"), "{out}");
@@ -1411,7 +1411,7 @@ fn ein_freigabelink_bekommt_die_seite_und_bringt_neues_mit() {
             .unwrap()
             .contains("<span class=\"t\">Milch</span>")
     );
-    // Nichts doppelt.
+    // Nothing twice.
     with_link(&s, &link, &[]);
     let out = with_link(&s, &link, &[]);
     assert!(!out.contains("Von unterwegs:"), "{out}");
@@ -1425,34 +1425,37 @@ fn ein_freigabelink_bekommt_die_seite_und_bringt_neues_mit() {
 }
 
 #[test]
-fn was_das_handy_waehrend_des_abgleichs_anhaengt_geht_nicht_verloren() {
+fn what_the_phone_appends_during_sync_is_not_lost() {
     let s = Sandbox::new("link-gleichzeitig");
     let server = dav::Server::start(None, true);
     let link = format!("{}/s/AbC123", server.url);
     with_link(&s, &link, &["+", "Brot"]);
     server.append(INBOX, "- Milch\n");
-    // Zwischen Holen und Leeren hängt das Handy noch etwas an: Focus leert nicht.
+    // Between fetching and emptying the phone appends something else: Focus doesn't empty.
     server.race_once("- Eier\n");
     with_link(&s, &link, &[]);
-    let neu = server.get(INBOX).unwrap();
-    assert!(neu.contains("- Milch") && neu.contains("- Eier"), "{neu}");
+    let inbox = server.get(INBOX).unwrap();
+    assert!(
+        inbox.contains("- Milch") && inbox.contains("- Eier"),
+        "{inbox}"
+    );
     with_link(&s, &link, &[]);
     let out = with_link(&s, &link, &[]);
     assert!(out.contains("Aufgabe 2: Milch"), "{out}");
     assert!(out.contains("Aufgabe 3: Eier"), "{out}");
-    let datei = fs::read_to_string(s.file()).unwrap();
-    assert_eq!(datei.matches("Milch").count(), 1);
-    assert_eq!(datei.matches("Eier").count(), 1);
+    let task_file = fs::read_to_string(s.file()).unwrap();
+    assert_eq!(task_file.matches("Milch").count(), 1);
+    assert_eq!(task_file.matches("Eier").count(), 1);
 }
 
 #[test]
-fn ein_falsches_passwort_und_keine_verbindung_werden_gemeldet() {
+fn a_wrong_password_and_no_connection_are_reported() {
     let s = Sandbox::new("link-fehler");
     let server = dav::Server::start(Some("anonymous:geheim"), true);
     fs::write(s.dir.join("einstellungen"), "unterwegs-passwort = falsch\n").unwrap();
     let link = format!("{}/s/AbC123", server.url);
     with_link(&s, &link, &["+", "Brot"]);
-    // Der Abgleich läuft nach dem Aufruf; gemeldet wird beim nächsten.
+    // The sync runs after the call; it's reported on the next one.
     let out = with_link(&s, &link, &[]);
     assert!(out.contains("nimmt das Passwort nicht an"), "{out}");
     assert!(server.get(PAGE).is_none());
@@ -1461,12 +1464,12 @@ fn ein_falsches_passwort_und_keine_verbindung_werden_gemeldet() {
     with_link(&s, "http://127.0.0.1:1/s/AbC123", &["+", "Brot"]);
     let out = with_link(&s, "http://127.0.0.1:1/s/AbC123", &[]);
     assert!(out.contains("Keine Verbindung zu 127.0.0.1:1"), "{out}");
-    // Die Arbeit geht trotzdem weiter.
+    // Work goes on anyway.
     assert!(fs::read_to_string(s.file()).unwrap().contains("Brot"));
 }
 
 #[test]
-fn ein_webdav_ordner_mit_benutzer_und_passwort() {
+fn a_webdav_folder_with_user_and_password() {
     let s = Sandbox::new("link-webdav");
     let server = dav::Server::start(Some("seb:app-passwort"), false);
     fs::write(
@@ -1494,7 +1497,7 @@ fn ein_webdav_ordner_mit_benutzer_und_passwort() {
 }
 
 #[test]
-fn ein_link_wird_eingerichtet_abgeglichen_und_abgeschaltet() {
+fn a_link_is_set_up_synced_and_turned_off() {
     let s = Sandbox::new("link-befehl");
     fs::create_dir_all(s.dir.join("home").join("Documents")).unwrap();
     let server = dav::Server::start(None, true);
@@ -1510,8 +1513,8 @@ fn ein_link_wird_eingerichtet_abgeglichen_und_abgeschaltet() {
         out.contains(&format!("Neues:    {}{INBOX}", server.url)),
         "{out}"
     );
-    let einstellungen = fs::read_to_string(s.dir.join("einstellungen")).unwrap();
-    assert!(einstellungen.contains(&format!("unterwegs = {link}/Focus-neu.md")));
+    let settings = fs::read_to_string(s.dir.join("einstellungen")).unwrap();
+    assert!(settings.contains(&format!("unterwegs = {link}/Focus-neu.md")));
     assert!(server.get(INBOX).is_some());
     assert!(server.get(PAGE).unwrap().contains("Brot kaufen"));
 
@@ -1524,7 +1527,7 @@ fn ein_link_wird_eingerichtet_abgeglichen_und_abgeschaltet() {
             .contains(&format!("Fürs Handy: {link}"))
     );
     server.append(INBOX, "- Milch\n");
-    // Sofort abgleichen übernimmt gleich im selben Aufruf.
+    // Syncing right away picks it up in the same call.
     let out = s.ok_at_home(&["unterwegs", "abgleichen"]);
     assert!(out.contains("Abgeglichen mit"), "{out}");
     assert!(out.contains("Aufgabe 2: Milch"), "{out}");
@@ -1539,7 +1542,7 @@ fn ein_link_wird_eingerichtet_abgeglichen_und_abgeschaltet() {
 }
 
 #[test]
-fn ein_link_mit_falschem_passwort_wird_nicht_gespeichert() {
+fn a_link_with_a_wrong_password_is_not_stored() {
     let s = Sandbox::new("link-abgelehnt");
     fs::create_dir_all(s.dir.join("home").join("Documents")).unwrap();
     let server = dav::Server::start(Some("anonymous:geheim"), true);
@@ -1554,7 +1557,7 @@ fn ein_link_mit_falschem_passwort_wird_nicht_gespeichert() {
 }
 
 #[test]
-fn aus_dem_archiv_wird_endgueltig_geloescht() {
+fn archive_entries_are_deleted_for_good() {
     let s = Sandbox::new("archiv-loeschen");
     s.ok(&["+", "Brot", "kaufen"]);
     s.ok(&["+", "Steuer", "#arbeit"]);
@@ -1565,24 +1568,24 @@ fn aus_dem_archiv_wird_endgueltig_geloescht() {
 
     let out = s.ok(&["archiv", "löschen", "1"]);
     assert!(out.contains("Endgültig gelöscht: Brot kaufen"), "{out}");
-    let datei = fs::read_to_string(s.file()).unwrap();
-    assert!(!datei.contains("Brot kaufen") && !datei.contains("beim Bäcker"));
+    let task_file = fs::read_to_string(s.file()).unwrap();
+    assert!(!task_file.contains("Brot kaufen") && !task_file.contains("beim Bäcker"));
     assert!(
         s.fails(&["zurück", "1"])
             .contains("Im Archiv gibt es keine Aufgabe 1")
     );
-    // Offenes lässt sich so nicht löschen.
+    // Open tasks can't be deleted this way.
     assert!(
         s.fails(&["archiv", "löschen", "3"])
             .contains("Im Archiv gibt es keine Aufgabe 3")
     );
 
-    // Alles auf einmal nur mit Rückfrage im Terminal.
+    // Everything at once only after a question in the terminal.
     let err = s.fails(&["archiv", "leeren"]);
     assert!(err.contains("nur im Terminal"), "{err}");
     assert!(s.ok(&["archiv"]).contains("Steuer"));
 
-    // Auf Englisch heißen die Wörter anders.
+    // In English the words are different.
     let out = s.ok_lang("en", &["archive", "delete", "2"]);
     assert!(out.contains("Deleted for good: Steuer"), "{out}");
     assert!(s.ok(&["archiv"]).contains("Im Archiv ist nichts."));
@@ -1590,7 +1593,7 @@ fn aus_dem_archiv_wird_endgueltig_geloescht() {
 }
 
 #[test]
-fn alles_zeigt_wirklich_alles_mit_anzahl() {
+fn all_shows_every_task_with_counts() {
     let s = Sandbox::new("alles-anzahl");
     for i in 1..=9 {
         s.ok(&["+", &format!("Aufgabe {i}")]);
@@ -1607,7 +1610,7 @@ fn alles_zeigt_wirklich_alles_mit_anzahl() {
 }
 
 #[test]
-fn termine_nach_tagen() {
+fn agenda_by_day() {
     let s = Sandbox::new("termine");
     s.ok_on("2026-11-20", &["+", "Steuer abgeben #arbeit 24.11."]);
     s.ok(&["+", "Reisekosten morgen"]);
@@ -1618,7 +1621,7 @@ fn termine_nach_tagen() {
     s.ok(&["+", "Keller ausmisten"]);
 
     let out = s.ok(&["termine"]);
-    let at = |w: &str| out.find(w).unwrap_or_else(|| panic!("{w} fehlt:\n{out}"));
+    let at = |w: &str| out.find(w).unwrap_or_else(|| panic!("{w} missing:\n{out}"));
     assert!(at("ÜBERFÄLLIG") < at("Steuer abgeben"));
     assert!(at("Steuer abgeben") < at("MORGEN"));
     assert!(at("MORGEN") < at("Reisekosten"));
@@ -1633,7 +1636,7 @@ fn termine_nach_tagen() {
     assert!(out.contains("1 ohne Termin"), "{out}");
     assert!(!out.contains("Keller"), "{out}");
     for line in out.lines() {
-        assert!(unicode_width(line) <= 80, "zu breit: {line}");
+        assert!(unicode_width(line) <= 80, "too wide: {line}");
     }
 
     let en = s.ok_lang("en", &["agenda"]);
@@ -1641,7 +1644,7 @@ fn termine_nach_tagen() {
 }
 
 #[test]
-fn planen_zeigt_die_kandidaten_nach_faelligkeit() {
+fn plan_shows_the_candidates_by_due_date() {
     let s = Sandbox::new("planen");
     s.ok_on("2026-11-01", &["+", "Fotos schicken"]);
     s.ok_on("2026-11-01", &["abgeben", "1", "@anna"]);
@@ -1653,7 +1656,7 @@ fn planen_zeigt_die_kandidaten_nach_faelligkeit() {
     s.ok(&["+", "Konzept #arbeit in 5 tagen"]);
 
     let out = s.ok(&["planen"]);
-    let at = |w: &str| out.find(w).unwrap_or_else(|| panic!("{w} fehlt:\n{out}"));
+    let at = |w: &str| out.find(w).unwrap_or_else(|| panic!("{w} missing:\n{out}"));
     assert!(at("Plan für heute") < at("WICHTIG UND DRINGEND"));
     assert!(at("WICHTIG UND DRINGEND") < at("Präsentation"));
     assert!(at("WICHTIG, OHNE EILE") < at("Strategie"));
@@ -1662,7 +1665,7 @@ fn planen_zeigt_die_kandidaten_nach_faelligkeit() {
     assert!(out.contains("1 weder noch"), "{out}");
     assert!(!out.contains("Keller"), "{out}");
     assert!(out.contains("focus heute <Nr>"), "{out}");
-    // In jeder Gruppe nach Fälligkeit; später Fälliges nur gezählt.
+    // By due date within each group; anything due later is only counted.
     assert!(at("WICHTIG UND DRINGEND") < at("Morgen"));
     assert!(at("WICHTIG, OHNE EILE") < at("Nächste 7 Tage"));
     assert!(at("Nächste 7 Tage") < at("Konzept"));
