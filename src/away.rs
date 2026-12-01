@@ -1,37 +1,37 @@
-//! Unterwegs: zwei Dateien in einem Ordner, den auch dein Handy sieht.
+//! On the go: two files in a folder your phone can see too.
 //!
-//! `Focus.html` zeigt den Stand zum Ansehen am Handy. Die Datei für Neues
-//! (`Focus-neu.md`) hat nur einen Abschnitt „Neu“ für das, was dir unterwegs
-//! einfällt; Kurzbefehle hängen dort einfach eine Zeile an.
+//! `Focus.html` shows the current state for viewing on the phone. The file for
+//! new tasks (`Focus-neu.md`) only has a section “New” for whatever comes to mind
+//! on the go; shortcuts simply append a line there.
 //!
-//! Beides sind Kopien, nie die Aufgabendatei selbst, und schlichte Dateien:
-//! Welcher Sync-Dienst sie zum Handy bringt (iCloud Drive, Google Drive,
-//! Dropbox, Nextcloud, Syncthing …), ist egal. Bei jedem Aufruf holt Focus
-//! zuerst die Zeilen unter „Neu“ als Aufgaben ab und schreibt danach beide
-//! Dateien neu. Was zwischendurch unter „Neu“ dazukommt, bleibt stehen und
-//! kommt beim nächsten Mal dran.
+//! Both are copies, never the task file itself, and plain files: whichever
+//! sync service brings them to the phone (iCloud Drive, Google Drive, Dropbox,
+//! Nextcloud, Syncthing …) doesn't matter. On every call Focus first picks up
+//! the lines under “New” as tasks and then rewrites both files. Whatever gets
+//! added under “New” in between stays and is picked up next time.
+//!
 
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use chrono::{Datelike, NaiveDate};
+use jiff::civil::Date;
 
 use crate::link::{self, Link, Login};
 use crate::store::{Status, Store, Task};
 use crate::{config, date, i18n, ops, store, tags, term, tr, trs};
 
-/// Der Name der Datei für Neues in einem neu eingerichteten Ordner. Ein schon
-/// eingerichteter Ort steht mit Dateinamen in den Einstellungen und bleibt.
+/// The name of the file for new tasks in a newly set up folder. A location
+/// that is already set up is stored with its file name in the settings and stays.
 pub fn file_name() -> &'static str {
     trs!("Focus-neu.md", "Focus-new.md")
 }
 
-/// Die Seite zum Ansehen liegt neben der Datei für Neues.
+/// The page for viewing sits next to the file for new tasks.
 pub const PAGE_NAME: &str = "Focus.html";
 
-/// Wo die Seite zum Ansehen liegt, wenn die Datei für Neues `inbox` ist.
+/// Where the page for viewing is when the file for new tasks is `inbox`.
 pub fn page_path(inbox: &Path) -> PathBuf {
     inbox.parent().unwrap_or(Path::new(".")).join(PAGE_NAME)
 }
@@ -40,7 +40,7 @@ fn new_heading() -> &'static str {
     trs!("## Neu", "## New")
 }
 
-/// Welcher Dienst den Ordner zum Handy bringt, entscheidest du.
+/// Which service brings the folder to the phone is up to you.
 pub fn sync_hint() -> &'static str {
     trs!(
         "Den Ordner muss ein Sync-Dienst zum Handy bringen, etwa iCloud Drive, Google Drive, Dropbox, OneDrive, Nextcloud oder Syncthing.",
@@ -48,16 +48,16 @@ pub fn sync_hint() -> &'static str {
     )
 }
 
-/// Vor dem Datum oben in der Datei. Gelesen werden beide.
-fn stand() -> &'static str {
+/// Before the date at the top of the file. Both are read.
+fn as_of() -> &'static str {
     trs!("Stand: ", "As of: ")
 }
-const STANDS: [&str; 2] = ["Stand: ", "As of: "];
+const AS_OF: [&str; 2] = ["Stand: ", "As of: "];
 
-/// Was für unterwegs eingestellt ist, so wie es dasteht: ein Ort oder ein Link.
+/// What is set up for the phone, as written: a location or a link.
 ///
-/// `FOCUS_UNTERWEGS` geht vor (leer oder „aus“: nichts). Mit einer Spieldatei in
-/// `FOCUS_DATEI` gilt die Einstellung nicht: Sonst stünde Spielzeug am Handy.
+/// `FOCUS_UNTERWEGS` takes precedence (empty or “aus”: nothing). With a practice
+/// file in `FOCUS_DATEI` the setting doesn't apply: otherwise toy data would end up on the phone.
 fn configured() -> Option<String> {
     if let Some(v) = std::env::var_os("FOCUS_UNTERWEGS") {
         let s = v.to_string_lossy().trim().to_string();
@@ -72,9 +72,9 @@ fn configured() -> Option<String> {
     config::get_str(config::AWAY_KEY)
 }
 
-/// Wo die Datei für Neues liegt, oder `None`, wenn Focus nichts fürs Handy
-/// schreibt. Bei einem Link ist es die lokale Kopie, die der Abgleich mit dem
-/// Server austauscht.
+/// Where the file for new tasks is, or `None` if Focus writes nothing for the
+/// phone. For a link it's the local copy the sync exchanges with the
+/// server.
 pub fn path() -> Option<PathBuf> {
     let v = configured()?;
     Some(match Link::parse(&v) {
@@ -83,12 +83,12 @@ pub fn path() -> Option<PathBuf> {
     })
 }
 
-/// Der Link, wenn unterwegs über einen Link läuft.
+/// The link, if the phone files go through a link.
 pub fn link() -> Option<Link> {
     configured().and_then(|v| Link::parse(&v))
 }
 
-/// Für Anzeigen: der Ordner oder der Link.
+/// For display: the folder or the link.
 pub fn shown() -> Option<String> {
     let v = configured()?;
     Some(match Link::parse(&v) {
@@ -101,7 +101,7 @@ pub fn shown() -> Option<String> {
     })
 }
 
-/// Ein Ordner bekommt den üblichen Dateinamen, eine `.md`-Datei bleibt, wie sie ist.
+/// A folder gets the usual file name, a `.md` file stays as it is.
 pub fn file_in(p: PathBuf) -> PathBuf {
     let is_md = p
         .extension()
@@ -113,18 +113,18 @@ pub fn file_in(p: PathBuf) -> PathBuf {
     }
 }
 
-/// Was beim Abholen herauskam.
+/// What picking up produced.
 #[derive(Default)]
 pub struct Pickup {
-    /// Die Zeilen unter „Neu“, die jetzt Aufgaben sind (so, wie sie dort standen).
+    /// The lines under “New” that are tasks now (as they were written there).
     pub taken: Vec<String>,
-    /// Bestätigungen zum Anzeigen.
+    /// Confirmations to show.
     pub messages: Vec<String>,
-    /// iCloud hat die Datei noch nicht auf den Mac geladen: diesmal nichts tun.
+    /// iCloud hasn't downloaded the file to the Mac yet: do nothing this time.
     pub pending: bool,
 }
 
-/// Holt die Zeilen unter „Neu“ als Aufgaben in die Aufgabendatei.
+/// Picks up the lines under “New” as tasks into the task file.
 pub fn pick_up(store: &mut Store, path: &Path) -> Result<Pickup, String> {
     if still_in_cloud(path) {
         return Ok(Pickup {
@@ -143,7 +143,7 @@ pub fn pick_up(store: &mut Store, path: &Path) -> Result<Pickup, String> {
             pickup.taken.push(raw);
             continue;
         };
-        // Klappt das Aufschreiben nicht, bleibt die Zeile stehen.
+        // If writing the task down fails, the line stays.
         if let Ok(msg) = ops::add(store, &entry) {
             pickup.messages.push(msg);
             pickup.taken.push(raw);
@@ -152,9 +152,9 @@ pub fn pick_up(store: &mut Store, path: &Path) -> Result<Pickup, String> {
     Ok(pickup)
 }
 
-/// Schreibt die Datei für Neues und die Seite zum Ansehen. Zeilen unter „Neu“,
-/// die nicht abgeholt wurden, bleiben stehen; dafür liest Focus die Datei direkt
-/// vor dem Schreiben noch einmal. `Ok(true)`, wenn sich etwas geändert hat.
+/// Writes the file for new tasks and the page for viewing. Lines under “New”
+/// that weren't picked up stay; that's why Focus reads the file once more right
+/// before writing. `Ok(true)` if something changed.
 pub fn write(store: &Store, path: &Path, taken: &[String]) -> Result<bool, String> {
     if still_in_cloud(path) {
         return Ok(false);
@@ -175,8 +175,8 @@ pub fn write(store: &Store, path: &Path, taken: &[String]) -> Result<bool, Strin
         }
     }
     let mut changed = false;
-    // Nur schreiben, wenn sich etwas ändert: Sonst kämen Kurzbefehle, die gerade
-    // anhängen, und der Sync-Dienst unnötig in die Quere.
+    // Only write when something changes: otherwise we'd get in the way of shortcuts
+    // that are appending right now, and of the sync service.
     let inbox = render_inbox(&keep);
     if inbox != current {
         replace(path, &inbox)?;
@@ -184,9 +184,9 @@ pub fn write(store: &Store, path: &Path, taken: &[String]) -> Result<bool, Strin
     }
     let page = page_path(path);
     if !still_in_cloud(&page) {
-        let now = chrono::Local::now().format("%H:%M").to_string();
+        let now = jiff::ZonedDateTime::now().strftime("%H:%M").to_string();
         let html = render_html(store, &keep, &now, path);
-        if without_stand(&html) != without_stand(&read(&page)?) {
+        if without_as_of(&html) != without_as_of(&read(&page)?) {
             replace(&page, &html)?;
             changed = true;
         }
@@ -194,7 +194,7 @@ pub fn write(store: &Store, path: &Path, taken: &[String]) -> Result<bool, Strin
     Ok(changed)
 }
 
-/// Erst daneben schreiben, dann umbenennen: Der Sync-Dienst sieht nie eine halbe Datei.
+/// Write next to it first, then rename: the sync service never sees half a file.
 fn replace(path: &Path, text: &str) -> Result<(), String> {
     let dir = path.parent().unwrap_or(Path::new("."));
     let tmp = dir.join(format!(
@@ -226,8 +226,8 @@ fn read(path: &Path) -> Result<String, String> {
     }
 }
 
-/// iCloud ersetzt nicht geladene Dateien durch `.Name.icloud`. Dann wird sie
-/// angefordert, und Focus lässt sie diesmal in Ruhe, statt sie für leer zu halten.
+/// iCloud replaces files that aren't downloaded with `.Name.icloud`. Then it is
+/// requested, and Focus leaves it alone this time instead of taking it for empty.
 fn still_in_cloud(path: &Path) -> bool {
     let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
         return false;
@@ -240,8 +240,8 @@ fn still_in_cloud(path: &Path) -> bool {
     true
 }
 
-/// Die nicht leeren Zeilen unter „## Neu“, bis zur nächsten Überschrift oder zum
-/// Ende der Datei. Der Hinweis darüber zählt nicht.
+/// The non-empty lines under “## Neu”, up to the next heading or the end of the
+/// file. The hint above doesn't count.
 pub(crate) fn new_lines(text: &str) -> Vec<String> {
     let mut inside = false;
     let mut out = Vec::new();
@@ -259,12 +259,12 @@ pub(crate) fn new_lines(text: &str) -> Vec<String> {
     out
 }
 
-/// Aus „- [ ] Trikots bestellen #verein freitag“ wird, was `focus +` bekäme.
-/// `None` für Zeilen ohne Inhalt, etwa ein einzelnes „-“.
+/// “- [ ] Trikots bestellen #verein freitag” becomes what `focus +` would get.
+/// `None` for lines without content, like a lone “-”.
 fn clean(line: &str) -> Option<String> {
     let mut s = line.trim();
     for prefix in ["- [ ]", "* [ ]", "- [x]", "-", "*", "•", "+", "–"] {
-        // Nur als eigenes Zeichen vorn: „+49 anrufen“ bleibt, wie es ist.
+        // Only as a separate character in front: “+49 anrufen” stays as it is.
         if let Some(rest) = s.strip_prefix(prefix)
             && (rest.is_empty() || rest.starts_with(char::is_whitespace))
         {
@@ -276,12 +276,12 @@ fn clean(line: &str) -> Option<String> {
     (!s.is_empty()).then(|| s.to_string())
 }
 
-/// Ohne die Uhrzeit hinter „Stand:“: Die allein ist kein Grund zum Schreiben,
-/// ein neuer Tag schon.
-fn without_stand(text: &str) -> String {
+/// Without the time after “Stand:”: that alone is no reason to write,
+/// a new day is.
+fn without_as_of(text: &str) -> String {
     text.lines()
         .map(|l| {
-            if STANDS.iter().any(|p| l.contains(p))
+            if AS_OF.iter().any(|p| l.contains(p))
                 && let Some(i) = l.rfind(", ")
                 && is_time(&l[i + 2..])
             {
@@ -294,7 +294,7 @@ fn without_stand(text: &str) -> String {
         .join("\n")
 }
 
-/// Fängt mit einer Uhrzeit wie „06:10“ an?
+/// Does it start with a time like “06:10”?
 fn is_time(s: &str) -> bool {
     let b = s.as_bytes();
     b.len() >= 5
@@ -305,8 +305,8 @@ fn is_time(s: &str) -> bool {
         && b[4].is_ascii_digit()
 }
 
-/// Die Datei für Neues: ein kurzer Hinweis und darunter „Neu“. Was Kurzbefehle
-/// oder andere Apps anhängen, landet so von selbst unter „Neu“.
+/// The file for new tasks: a short hint and “New” below it. Whatever shortcuts
+/// or other apps append thus lands under “New” by itself.
 pub fn render_inbox(keep: &[String]) -> String {
     let mut s = String::from(trs!("# Focus · Neues\n\n", "# Focus · new\n\n"));
     s.push_str(&tr!(
@@ -327,10 +327,10 @@ pub fn render_inbox(keep: &[String]) -> String {
     s
 }
 
-/// Die Seite zum Ansehen am Handy, im Stil von `focus web`: dunkel, hell, wenn
-/// das Handy hell ist, ohne Skript, damit auch eine Vorschau sie zeigt. Termine
-/// stehen mit Datum da („fällig Samstag 28.11.“), nicht als „morgen“: Am Handy
-/// liest man sie vielleicht erst übermorgen.
+/// The page for viewing on the phone, in the style of `focus web`: dark, light
+/// when the phone is light, without script, so a preview shows it too. Due dates
+/// are shown with their date (“due Saturday 28.11.”), not as “tomorrow”: on the
+/// phone you might only read it the day after tomorrow.
 pub fn render_html(store: &Store, keep: &[String], now: &str, inbox: &Path) -> String {
     let today = store.today;
     let mut s = String::from("<!doctype html>\n");
@@ -341,10 +341,10 @@ pub fn render_html(store: &Store, keep: &[String], now: &str, inbox: &Path) -> S
         trs!("de", "en")
     ));
     s.push_str("<h1><span class=\"green\">›</span> focus</h1>\n");
-    // Eine eigene Zeile: Die Uhrzeit darin allein ist kein Grund zum Schreiben.
+    // A line of its own: the time in it alone is no reason to write.
     s.push_str(&format!(
         "<p class=\"stand\">{}{}, {now}</p>\n",
-        stand(),
+        as_of(),
         esc(&date::exact(today))
     ));
 
@@ -366,7 +366,7 @@ pub fn render_html(store: &Store, keep: &[String], now: &str, inbox: &Path) -> S
         s.push_str("</ul>\n");
     }
 
-    // Themen-Notizen nur beim ersten Auftauchen des Themas, nicht doppelt.
+    // Topic notes only where the topic first appears, not twice.
     let mut noted: Vec<String> = Vec::new();
     let soon: Vec<&Task> = store
         .tasks
@@ -425,7 +425,7 @@ pub fn render_html(store: &Store, keep: &[String], now: &str, inbox: &Path) -> S
         ));
     }
 
-    // Was in der Datei für Neues steht und noch nicht übernommen ist.
+    // What is in the file for new tasks and hasn't been picked up yet.
     if !keep.is_empty() {
         s.push_str(&format!(
             "<h2>{}</h2>\n<ul>\n",
@@ -455,9 +455,9 @@ pub fn render_html(store: &Store, keep: &[String], now: &str, inbox: &Path) -> S
     s
 }
 
-/// Aufgaben nach Thema, so wie in der Liste: erst die wichtigen Themen, dann
-/// die übrigen, zuletzt ohne Thema; darin nach Termin. Unter einem Thema stehen
-/// seine Notizen, aber nur beim ersten Mal (`noted`).
+/// Tasks by topic, as in the list: important topics first, then the others,
+/// no topic last; within each by due date. Below a topic are its notes, but
+/// only the first time (`noted`).
 fn by_topic(store: &Store, list: &[&Task], noted: &mut Vec<String>) -> String {
     let mut s = String::new();
     let mut groups: Vec<(Option<String>, bool)> = store
@@ -507,7 +507,7 @@ fn by_topic(store: &Store, list: &[&Task], noted: &mut Vec<String>) -> String {
     s
 }
 
-/// Eine Aufgabe mit Thema (wo es nicht schon als Überschrift dasteht) und Termin.
+/// A task with topic (where it isn't already the heading) and due date.
 fn task_li(store: &Store, t: &Task, with_topic: bool) -> String {
     let mut meta = Vec::new();
     if with_topic && let Some(n) = store.topic_name(t) {
@@ -519,8 +519,8 @@ fn task_li(store: &Store, t: &Task, with_topic: bool) -> String {
     li(&t.nr.to_string(), "", t, meta)
 }
 
-/// Eine Zeile der Liste: Nummer, Text, darunter klein Thema und Termin und die
-/// Notizen. Unterwegs sind die Notizen der Zusammenhang, der sonst fehlt.
+/// One line of the list: number, text, below it in small type topic, due date
+/// and notes. On the go the notes are the context that is otherwise missing.
 fn li(nr: &str, class: &str, t: &Task, meta: Vec<String>) -> String {
     let class = if class.is_empty() {
         String::new()
@@ -541,8 +541,8 @@ fn li(nr: &str, class: &str, t: &Task, meta: Vec<String>) -> String {
     s
 }
 
-/// Überfällig rot, bald fällig gelb, alles andere gedämpft.
-fn due_html(store: &Store, t: &Task, d: NaiveDate) -> String {
+/// Overdue red, due soon yellow, everything else muted.
+fn due_html(store: &Store, t: &Task, d: Date) -> String {
     let class = if t.every.is_none() && d < store.today {
         "red"
     } else if store.is_urgent(t) {
@@ -560,7 +560,7 @@ fn esc(s: &str) -> String {
     crate::web::escape(s)
 }
 
-/// Personen wie in `focus web` farbig.
+/// People in color as in `focus web`.
 fn people(text: &str) -> String {
     words_html(text, |w| {
         (w.len() > 1 && w.starts_with('@'))
@@ -568,7 +568,7 @@ fn people(text: &str) -> String {
     })
 }
 
-/// Links in Notizen lassen sich antippen.
+/// Links in notes can be tapped.
 fn linked(text: &str) -> String {
     words_html(text, |w| {
         (w.starts_with("https://") || w.starts_with("http://")).then(|| {
@@ -578,7 +578,7 @@ fn linked(text: &str) -> String {
     })
 }
 
-/// Wort für Wort: was `special` erkennt, wird so geschrieben, alles andere maskiert.
+/// Word by word: what `special` recognizes is written that way, everything else escaped.
 fn words_html(text: &str, special: impl Fn(&str) -> Option<String>) -> String {
     let mut out = String::new();
     let mut word = String::new();
@@ -600,7 +600,7 @@ fn words_html(text: &str, special: impl Fn(&str) -> Option<String>) -> String {
     out
 }
 
-/// Farben und Schrift wie `focus web`, ohne Skript.
+/// Colors and font like `focus web`, without script.
 const PAGE_STYLE: &str = r#"<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E %3Crect width='64' height='64' rx='14' fill='%2315171a'/%3E %3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='%232a2e34' stroke-width='2'/%3E %3Cpath d='M15 20 L29 32 L15 44' fill='none' stroke='%237fc77f' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E %3Crect x='33' y='41' width='17' height='6' rx='2' fill='%237fc77f'/%3E %3Ccircle cx='49' cy='17' r='4' fill='%236cc5d6'/%3E %3C/svg%3E">
 <style>
   :root {
@@ -642,7 +642,7 @@ const PAGE_STYLE: &str = r#"<link rel="icon" type="image/svg+xml" href="data:ima
 </style>
 "#;
 
-fn due_text(t: &Task, d: NaiveDate, today: NaiveDate) -> String {
+fn due_text(t: &Task, d: Date, today: Date) -> String {
     let when = if d.year() == today.year() {
         date::exact(d)
     } else {
@@ -659,7 +659,7 @@ fn due_text(t: &Task, d: NaiveDate, today: NaiveDate) -> String {
     }
 }
 
-fn short_date(d: NaiveDate, today: NaiveDate) -> String {
+fn short_date(d: Date, today: Date) -> String {
     if d.year() == today.year() {
         date::short(d)
     } else {
@@ -667,14 +667,14 @@ fn short_date(d: NaiveDate, today: NaiveDate) -> String {
     }
 }
 
-/// `focus unterwegs`, `focus unterwegs <ordner>`, `focus unterwegs aus`
+/// `focus unterwegs`, `focus unterwegs <folder>`, `focus unterwegs aus`
 pub fn command(args: &[String]) -> Result<String, String> {
     let arg = args.join(" ");
     let arg = arg.trim();
     if arg.is_empty() {
         return Ok(status());
     }
-    // Abgeglichen hat main schon vor dem Laden, damit das Geholte gleich übernommen wird.
+    // main already synced before loading, so what was fetched is picked up right away.
     if i18n::word(arg) == "abgleichen" {
         return Ok(String::new());
     }
@@ -742,8 +742,8 @@ pub fn command(args: &[String]) -> Result<String, String> {
     Ok(msg)
 }
 
-/// `focus unterwegs`: wo die Dateien liegen, bei einem Link auch, ob der letzte
-/// Abgleich geklappt hat.
+/// `focus unterwegs`: where the files are, and for a link whether the last
+/// sync worked.
 fn status() -> String {
     let hint = term::dim(trs!(
         "Anderer Ort: focus unterwegs <ordner> oder <link> · abschalten: focus unterwegs aus",
@@ -762,8 +762,8 @@ fn status() -> String {
     }
 }
 
-/// Wohin Focus fürs Handy schreibt, mit beiden Dateien; bei einem Link auch, ob
-/// der letzte Abgleich geklappt hat.
+/// Where Focus writes for the phone, with both files; for a link also whether
+/// the last sync worked.
 pub fn describe(inbox: &Path) -> String {
     if let Some(l) = link() {
         let state = match link::last_error() {
@@ -791,7 +791,7 @@ pub fn describe(inbox: &Path) -> String {
     )
 }
 
-/// `focus unterwegs <link>`: Zugangsdaten erfragen, prüfen, erst dann speichern.
+/// `focus unterwegs <link>`: ask for credentials, check, only then store.
 fn set_link(l: &Link) -> Result<String, String> {
     let login = link::ask_login(l)?;
     link::check(l, &login)?;
@@ -821,7 +821,7 @@ fn set_link(l: &Link) -> Result<String, String> {
     Ok(msg)
 }
 
-/// Vor dem Laden, für `focus unterwegs abgleichen`: gleich abgleichen und sagen, was kam.
+/// Before loading, for `focus unterwegs abgleichen`: sync right away and say what came.
 pub fn sync_now() -> String {
     let Some(l) = link() else {
         return tr!(
@@ -857,14 +857,14 @@ pub fn sync_now() -> String {
     }
 }
 
-/// Nach dem Schreiben: Läuft unterwegs über einen Link, gleicht Focus im Hintergrund ab.
+/// After writing: if the phone files go through a link, Focus syncs in the background.
 pub fn sync_later() {
     if link().is_some() {
         link::sync_later();
     }
 }
 
-/// Die beiden Dateien fürs Handy, je eine Zeile.
+/// The two files for the phone, one line each.
 pub fn places(inbox: &Path) -> String {
     tr!(
         " Ansehen:  {}\n Neues:    {}",
@@ -874,7 +874,7 @@ pub fn places(inbox: &Path) -> String {
     )
 }
 
-/// Legt den Ort fest (auch aus `focus einrichten`). Den Ordner legt Focus an.
+/// Sets the location (also from `focus einrichten`). Focus creates the folder.
 pub fn set(target: &Path) -> Result<(), String> {
     if same_file(target, &store::file_path()) {
         return Err(tr!(
@@ -888,7 +888,7 @@ pub fn set(target: &Path) -> Result<(), String> {
     config::set(config::AWAY_KEY, Some(target))
 }
 
-/// Gleich, auch wenn einer der Pfade über einen Link oder `..` geht.
+/// The same, even if one of the paths goes through a link or `..`.
 pub fn same_file(a: &Path, b: &Path) -> bool {
     let canon = |p: &Path| {
         p.canonicalize().unwrap_or_else(|_| {
@@ -909,7 +909,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn neu_reicht_bis_zum_dateiende() {
+    fn new_reaches_to_the_end_of_the_file() {
         let text = "# Focus · Neues\n\nEine Zeile je Aufgabe unter „Neu“ …\n\n## Neu\n- Trikots bestellen #verein\nper Kurzbefehl angehängt";
         assert_eq!(
             new_lines(text),
@@ -918,13 +918,13 @@ mod tests {
     }
 
     #[test]
-    fn ohne_neu_zaehlt_nichts() {
+    fn without_new_nothing_counts() {
         assert!(new_lines("# Focus · Neues\n\nEine Zeile je Aufgabe …\n").is_empty());
         assert!(new_lines("").is_empty());
     }
 
     #[test]
-    fn striche_und_kaestchen_fallen_weg() {
+    fn dashes_and_checkboxes_are_dropped() {
         assert_eq!(clean("- [ ] Laufen gehen").as_deref(), Some("Laufen gehen"));
         assert_eq!(clean("* Brot").as_deref(), Some("Brot"));
         assert_eq!(clean("+ Brot morgen").as_deref(), Some("Brot morgen"));
@@ -934,28 +934,28 @@ mod tests {
     }
 
     #[test]
-    fn was_zwischendurch_dazukam_bleibt_unter_neu_stehen() {
+    fn what_came_in_meanwhile_stays_under_new() {
         let dir = std::env::temp_dir().join(format!("focus-unterwegs-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let file = dir.join(file_name());
-        // Abgeholt wurde „A“; während Focus lief, kam am Handy „B“ dazu.
+        // “A” was picked up; while Focus was running, “B” was added on the phone.
         fs::write(&file, "# Focus unterwegs\n\n## Neu\n\n- A\n- B\n").unwrap();
-        let today = NaiveDate::from_ymd_opt(2026, 11, 27).unwrap();
+        let today = jiff::civil::date(2026, 11, 27);
         let store = Store::parse("## Offen\n- [ ] A\n", dir.join("Focus.md"), today);
         assert!(write(&store, &file, &["- A".to_string()]).unwrap());
         let text = fs::read_to_string(&file).unwrap();
         assert_eq!(new_lines(&text), vec!["- B"]);
         let page = fs::read_to_string(dir.join(PAGE_NAME)).unwrap();
         assert!(page.contains("<span class=\"nr\">1</span><div><span class=\"t\">A</span>"));
-        // „B“ ist noch nicht abgeholt; die Seite sagt das.
+        // “B” hasn't been picked up yet; the page says so.
         assert!(page.contains("<span class=\"t\">- B</span>"));
-        // Ein zweites Schreiben ohne Änderung lässt beide Dateien in Ruhe.
+        // A second write without changes leaves both files alone.
         assert!(!write(&store, &file, &[]).unwrap());
         fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
-    fn ein_ordner_bekommt_den_dateinamen() {
+    fn a_folder_gets_the_file_name() {
         assert_eq!(
             file_in(PathBuf::from("/nirgends/Focus")),
             PathBuf::from("/nirgends/Focus/Focus-neu.md")
@@ -967,23 +967,23 @@ mod tests {
     }
 
     #[test]
-    fn die_uhrzeit_allein_ist_keine_aenderung() {
+    fn the_time_alone_is_no_change() {
         let a = "# x\n\nStand: Freitag 27.11., 06:10\n\n## Neu\n";
         let b = "# x\n\nStand: Freitag 27.11., 07:45\n\n## Neu\n";
         let c = "# x\n\nStand: Samstag 28.11., 06:10\n\n## Neu\n";
-        assert_eq!(without_stand(a), without_stand(b));
-        assert_ne!(without_stand(a), without_stand(c));
+        assert_eq!(without_as_of(a), without_as_of(b));
+        assert_ne!(without_as_of(a), without_as_of(c));
         let a = "<p class=\"stand\">Stand: Freitag 27.11., 06:10</p>";
         let b = "<p class=\"stand\">Stand: Freitag 27.11., 07:45</p>";
-        assert_eq!(without_stand(a), without_stand(b));
+        assert_eq!(without_as_of(a), without_as_of(b));
         assert_eq!(
-            without_stand(a),
+            without_as_of(a),
             "<p class=\"stand\">Stand: Freitag 27.11.</p>"
         );
     }
 
     #[test]
-    fn die_seite_liegt_neben_der_datei_fuer_neues() {
+    fn the_page_sits_next_to_the_file_for_new_tasks() {
         assert_eq!(
             page_path(Path::new("/nirgends/Focus/Focus-neu.md")),
             PathBuf::from("/nirgends/Focus/Focus.html")
@@ -991,7 +991,7 @@ mod tests {
     }
 
     #[test]
-    fn die_datei_fuer_neues_hat_nur_neu() {
+    fn the_file_for_new_tasks_only_has_new() {
         let text = render_inbox(&["- Milch".to_string()]);
         assert!(text.ends_with("## Neu\n- Milch\n"), "{text}");
         assert_eq!(new_lines(&text), vec!["- Milch"]);
@@ -999,7 +999,7 @@ mod tests {
     }
 
     #[test]
-    fn die_seite_maskiert_und_verlinkt() {
+    fn the_page_escapes_and_links() {
         assert_eq!(
             people("Brot <Vollkorn> & @anna"),
             "Brot &lt;Vollkorn&gt; &amp; <span class=\"cyan\">@anna</span>"

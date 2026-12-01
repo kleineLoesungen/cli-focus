@@ -1,9 +1,9 @@
-//! Die Ansichten. Jede liefert einen fertigen Text; gedruckt wird in `main`.
+//! The views. Each returns finished text; printing happens in `main`.
 
 use std::collections::HashMap;
 use std::path::Path;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 use crate::store::{self, KEEP_DAYS, Status, Store, Task};
 use crate::{date, i18n, notes, tags, term, tr, trs};
@@ -29,7 +29,7 @@ struct Row {
     nr: u32,
     mark: &'static str,
     text: String,
-    /// ↗ oder ✎ hinter dem Text, wenn es Notizen gibt. Bleibt beim Kürzen stehen.
+    /// ↗ or ✎ after the text if there are notes. Stays when truncating.
     marker: &'static str,
     mid: (String, Tone),
     right: (String, Tone),
@@ -47,7 +47,7 @@ fn due_cell(store: &Store, task: &Task) -> (String, Tone) {
     match task.due {
         None => (String::new(), Tone::Plain),
         Some(d) => {
-            let n = (d - store.today).num_days();
+            let n = crate::date::diff(d, store.today);
             let t = if n < 0 {
                 Tone::Alarm
             } else if n <= 2 {
@@ -82,8 +82,8 @@ fn row(store: &Store, t: &Task, mark: &'static str) -> Row {
     }
 }
 
-/// Genau `w` Spalten; ein Zeichen für Notizen bleibt hinten stehen, auch wenn
-/// der Text gekürzt werden muss.
+/// Exactly `w` columns; a marker for notes stays at the end even if the
+/// text has to be truncated.
 fn fit_marked(text: &str, marker: &str, w: usize) -> String {
     if marker.is_empty() || w < 4 {
         return term::pad_right(&term::truncate_words(text, w), w);
@@ -92,7 +92,7 @@ fn fit_marked(text: &str, marker: &str, w: usize) -> String {
     term::pad_right(&format!("{body} {marker}"), w)
 }
 
-/// Alle Blöcke einer Ansicht mit gemeinsamen Spalten.
+/// All blocks of a view with shared columns.
 fn layout(blocks: &[Block], width: usize) -> String {
     let rows = blocks.iter().flat_map(|b| b.rows.iter());
     let mid_w = rows
@@ -171,7 +171,7 @@ fn mark_style(mark: &str) -> String {
     }
 }
 
-/// Kopfzeile mit Linie darunter, auch für andere Module.
+/// Header line with a rule below, also for other modules.
 pub fn header_line(left: &str, right: &str, width: usize) -> String {
     header(left, right, width)
 }
@@ -192,7 +192,7 @@ fn header(left: &str, right: &str, width: usize) -> String {
     s
 }
 
-/// `focus` – was heute dran ist.
+/// `focus` – what's on for today.
 pub fn today(store: &Store) -> String {
     let width = term::list_width();
     let done = store.done_today();
@@ -378,7 +378,7 @@ fn welcome() -> String {
     )
 }
 
-/// „2 liegen bei anderen: focus personen“
+/// “2 liegen bei anderen: focus personen”
 fn waiting_note(waiting: usize) -> String {
     if i18n::en() {
         format!("{waiting} with others: focus people")
@@ -389,7 +389,7 @@ fn waiting_note(waiting: usize) -> String {
     }
 }
 
-/// `focus alles` – die vier Felder.
+/// `focus alles` – the four quadrants.
 pub fn matrix(store: &Store) -> String {
     let width = term::width();
     let mut q: [Vec<&Task>; 4] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
@@ -425,7 +425,7 @@ pub fn matrix(store: &Store) -> String {
     }
 
     let right = |t: &Task, quadrant: usize| -> String {
-        let age = (store.today - t.since).num_days();
+        let age = crate::date::diff(store.today, t.since);
         match (quadrant, t.due) {
             (3, _) if age >= 14 => tr!("{age} Tage", "{age} days"),
             (_, Some(d)) => date::due_short(d, store.today),
@@ -508,8 +508,8 @@ pub fn matrix(store: &Store) -> String {
     out
 }
 
-/// `focus termine` – alles mit Termin nach Tagen: Überfälliges, die nächsten
-/// sieben Tage einzeln, dann der Rest. Was bei anderen liegt, steht mit dabei.
+/// `focus termine` – everything with a due date by day: overdue, the next
+/// seven days one by one, then the rest. What is with others is included.
 pub fn agenda(store: &Store) -> String {
     let width = term::list_width();
     let today = store.today;
@@ -542,9 +542,9 @@ pub fn agenda(store: &Store) -> String {
         )
     });
 
-    // 0 überfällig, 1 bis 7 heute bis in sechs Tagen, 8 später.
+    // 0 overdue, 1 to 7 today up to in six days, 8 later.
     let group = |t: &Task| -> i64 {
-        let n = (t.due.unwrap_or(today) - today).num_days();
+        let n = crate::date::diff(t.due.unwrap_or(today), today);
         if n < 0 {
             0
         } else if n <= 6 {
@@ -597,7 +597,7 @@ pub fn agenda(store: &Store) -> String {
         if rows.is_empty() {
             continue;
         }
-        let day = today + chrono::Days::new(g.max(1) as u64 - 1);
+        let day = today + crate::date::days(g.max(1) as u64 - 1);
         let (title, hint) = match g {
             0 => (tr!("ÜBERFÄLLIG", "OVERDUE"), String::new()),
             1 => (tr!("HEUTE", "TODAY"), date::exact(day)),
@@ -638,8 +638,8 @@ pub fn agenda(store: &Store) -> String {
     out
 }
 
-/// `focus themen ordnen`: alle Themen mit ihrer Nummer, den offenen Aufgaben
-/// und welche gerade wichtig sind. Mit `hints` auch, wie man ordnet.
+/// `focus themen ordnen`: all topics with their number, their open tasks
+/// and which ones are important right now. With `hints` also how to order them.
 pub fn topic_order(store: &Store, hints: bool) -> String {
     let width = term::list_width();
     let all = store.numbered_topics();
@@ -724,7 +724,7 @@ pub fn topic_order(store: &Store, hints: bool) -> String {
     }
 }
 
-/// Hinweise mit „ · “ dazwischen, umbrochen, damit keine Zeile zu breit wird.
+/// Hints with “ · ” between them, wrapped so no line gets too wide.
 fn hint_lines(parts: &[String], width: usize) -> String {
     let mut lines: Vec<String> = Vec::new();
     for p in parts {
@@ -762,7 +762,7 @@ fn matrix_wide(
         )
     };
 
-    // Eine Zelle als Zeilen mit genau `cw` Spalten.
+    // One cell as lines of exactly `cw` columns.
     let cell = |quadrant: usize| -> Vec<String> {
         let tasks = &q[quadrant];
         let rights: Vec<String> = tasks.iter().map(|t| right(t, quadrant)).collect();
@@ -780,13 +780,13 @@ fn matrix_wide(
             } else {
                 " "
             };
-            // " NN ▶ " vorn (6), ein Leerzeichen hinten, dazwischen Text und Termin.
+            // " NN ▶ " in front (6), one space at the end, text and due date in between.
             let left_w = cw.saturating_sub(7 + if rw > 0 { rw + 1 } else { 0 });
             let text = fit_marked(&t.display(), t.marker(), left_w);
             let r = term::pad_left(r, rw);
             let tone_r = match t.due {
-                Some(d) if (d - store.today).num_days() < 0 => Tone::Alarm,
-                Some(d) if (d - store.today).num_days() <= 2 => Tone::Warn,
+                Some(d) if crate::date::diff(d, store.today) < 0 => Tone::Alarm,
+                Some(d) if crate::date::diff(d, store.today) <= 2 => Tone::Warn,
                 _ => Tone::Dim,
             };
             let mut s = format!(" {} {} {text}", term::dim(&nr), mark_style(mark));
@@ -912,8 +912,8 @@ pub fn topics(store: &Store) -> String {
     struct Stats {
         open: usize,
         days: [bool; 7],
-        last_done: Option<NaiveDate>,
-        oldest: Option<NaiveDate>,
+        last_done: Option<Date>,
+        oldest: Option<Date>,
     }
     let stats = |name: &str| -> Stats {
         let k = tags::key(name);
@@ -935,7 +935,7 @@ pub fn topics(store: &Store) -> String {
                 && let Some(d) = t.done_on
             {
                 s.last_done = Some(s.last_done.map_or(d, |l| l.max(d)));
-                let ago = (today - d).num_days();
+                let ago = crate::date::diff(today, d);
                 if (0..7).contains(&ago) {
                     s.days[6 - ago as usize] = true;
                 }
@@ -971,14 +971,14 @@ pub fn topics(store: &Store) -> String {
     for name in important {
         let s = stats(name);
         let warn = match s.last_done {
-            Some(d) if (today - d).num_days() >= 7 => {
+            Some(d) if crate::date::diff(today, d) >= 7 => {
                 tr!(
                     "seit {} Tagen nichts erledigt",
                     "nothing done for {} days",
-                    (today - d).num_days()
+                    crate::date::diff(today, d)
                 )
             }
-            None if s.open > 0 && s.oldest.is_some_and(|o| (today - o).num_days() >= 7) => {
+            None if s.open > 0 && s.oldest.is_some_and(|o| crate::date::diff(today, o) >= 7) => {
                 tr!("noch nichts erledigt", "nothing done yet")
             }
             _ => String::new(),
@@ -1217,7 +1217,7 @@ pub fn person(store: &Store, raw: &str) -> String {
     out
 }
 
-/// `focus #arbeit` – alles in einem Thema.
+/// `focus #arbeit` – everything in a topic.
 pub fn topic(store: &Store, raw: &str) -> String {
     let k = tags::key(tags::clean(raw));
     if k.is_empty() {
@@ -1257,7 +1257,8 @@ pub fn topic(store: &Store, raw: &str) -> String {
         .filter(|t| {
             t.status == Status::Done
                 && in_topic(t)
-                && t.done_on.is_some_and(|d| (store.today - d).num_days() < 7)
+                && t.done_on
+                    .is_some_and(|d| crate::date::diff(store.today, d) < 7)
         })
         .map(Task::display)
         .collect();
@@ -1400,7 +1401,7 @@ fn waiting_row(store: &Store, t: &Task) -> Row {
     }
 }
 
-/// `focus warten` – alles, was bei anderen liegt, das Älteste zuerst.
+/// `focus warten` – everything that is with others, oldest first.
 pub fn waiting(store: &Store) -> String {
     let mut list: Vec<&Task> = store
         .tasks
@@ -1441,7 +1442,7 @@ pub fn waiting(store: &Store) -> String {
     out
 }
 
-/// Für die Suche: klein, Umlaute ausgeschrieben, damit „pruefen“ auch „prüfen“ findet.
+/// For search: lowercase, umlauts spelled out, so “pruefen” also finds “prüfen”.
 fn fold(s: &str) -> String {
     s.to_lowercase()
         .replace('ä', "ae")
@@ -1450,8 +1451,8 @@ fn fold(s: &str) -> String {
         .replace('ß', "ss")
 }
 
-/// `focus suche wort …` – Aufgaben, in denen alle Wörter vorkommen: im Text,
-/// im Thema, bei der Person, in den Notizen. Dazu, was im Archiv passt.
+/// `focus suche wort …` – tasks containing all words: in the text, the
+/// topic, the person, the notes. Plus what matches in the archive.
 pub fn search(store: &Store, words: &[String]) -> String {
     let wanted: Vec<String> = words
         .iter()
@@ -1539,7 +1540,7 @@ pub fn search(store: &Store, words: &[String]) -> String {
     out
 }
 
-/// `focus archiv` – Erledigtes und Gestrichenes der letzten 14 Tage.
+/// `focus archiv` – done and dropped tasks of the last 14 days.
 pub fn archive(store: &Store) -> String {
     let today = store.today;
     let mut list: Vec<&Task> = store
@@ -1558,7 +1559,7 @@ pub fn archive(store: &Store) -> String {
         );
     }
     list.sort_by_key(|t| std::cmp::Reverse(t.done_on.or(t.archived_on)));
-    let when = |d: Option<NaiveDate>| match d.map(|d| (today - d).num_days()) {
+    let when = |d: Option<Date>| match d.map(|d| crate::date::diff(today, d)) {
         Some(0) => tr!("heute", "today"),
         Some(1) => tr!("gestern", "yesterday"),
         Some(n) => tr!("vor {n} Tagen", "{n} days ago"),
@@ -1841,7 +1842,7 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
     out
 }
 
-/// Für Bestätigungen: „Präsentation vorbereiten · Arbeit · fällig Freitag 27.11.“
+/// For confirmations: “Präsentation vorbereiten · Arbeit · fällig Freitag 27.11.”
 pub fn summary(store: &Store, t: &Task) -> String {
     let mut parts = vec![t.display()];
     match store.topic_label(t) {
@@ -1852,7 +1853,7 @@ pub fn summary(store: &Store, t: &Task) -> String {
         parts.push(format!("↻ {}", date::recurrence_label(n, d)));
     }
     if let Some(d) = t.due {
-        parts.push(match (d - store.today).num_days() {
+        parts.push(match crate::date::diff(d, store.today) {
             -6..=2 => format!("{} ({})", date::due_label(d, store.today), date::exact(d)),
             _ => tr!("fällig {}", "due {}", date::exact(d)),
         });
@@ -1860,7 +1861,7 @@ pub fn summary(store: &Store, t: &Task) -> String {
     parts.join(" · ")
 }
 
-/// `focus 5`: eine Aufgabe mit allen Notizen.
+/// `focus 5`: one task with all its notes.
 pub fn detail(store: &Store, nr: u32) -> String {
     let Some(i) = store.find(nr) else {
         return tr!(
@@ -1928,7 +1929,7 @@ pub fn detail(store: &Store, nr: u32) -> String {
     out
 }
 
-/// Die Aufgaben auf heute, kurz, für Rückfragen.
+/// Today's tasks, short, for questions.
 pub fn today_short(store: &Store) -> String {
     let mut out = String::new();
     for &i in &store.today_open() {

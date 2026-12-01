@@ -1,4 +1,4 @@
-//! Focus – was ist heute dran?
+//! Focus – what's on for today?
 
 mod away;
 mod complete;
@@ -25,7 +25,7 @@ use std::process::ExitCode;
 use store::Store;
 
 fn main() -> ExitCode {
-    // `focus | head` schließt die Ausgabe vorzeitig. Das ist kein Fehler, nur Schluss.
+    // `focus | head` closes the output early. That's not an error, just the end.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let payload = info.payload();
@@ -51,7 +51,7 @@ fn main() -> ExitCode {
 }
 
 fn run(args: &[String]) -> Result<(), String> {
-    // Englische Befehle heißen intern wie die deutschen.
+    // English commands use the German names internally.
     let first = args.first().map(|s| i18n::canonical(s));
     if !matches!(first.as_deref(), Some("_complete" | "_zsh" | "_abgleich"))
         && config::flag(config::CLEAR_KEY)
@@ -72,9 +72,9 @@ fn run(args: &[String]) -> Result<(), String> {
         }
         Some("einrichten") => return setup::run(),
         Some("web" | "browser") => return web::run(&args[1..]),
-        // Vor dem Laden: Lesen soll keine Aufgabendatei anlegen.
+        // Before loading: reading must not create a task file.
         Some("anleitung" | "handbuch" | "readme") => return manual::run(&args[1..]),
-        // Für die Tab-Taste: nur lesen, nie schreiben, nie eine Fehlermeldung.
+        // For the Tab key: only read, never write, never print an error.
         Some("_complete") => {
             if let Ok(store) = Store::load(store::file_path(), date::today()) {
                 for i in complete::candidates(&store, &args[1..]) {
@@ -83,12 +83,12 @@ fn run(args: &[String]) -> Result<(), String> {
             }
             return Ok(());
         }
-        // Der Abgleich mit einem Link, im Hintergrund nach einem Aufruf gestartet.
+        // Syncing with a link, started in the background after a call.
         Some("_abgleich") => {
             link::run_quietly();
             return Ok(());
         }
-        // Vor dem Laden: Was der Abgleich holt, übernimmt Focus gleich danach.
+        // Before loading: whatever the sync fetches is picked up right after.
         Some("unterwegs") if args.get(1).is_some_and(|a| i18n::word(a) == "abgleichen") => {
             println!("{}", away::sync_now());
         }
@@ -97,9 +97,9 @@ fn run(args: &[String]) -> Result<(), String> {
             print!("{}", complete::zsh_script(&exe));
             return Ok(());
         }
-        // Vor dem Laden: Deinstallieren soll keine leere Aufgabendatei anlegen.
+        // Before loading: uninstalling must not create an empty task file.
         Some("deinstallieren" | "entfernen" | "uninstall") => return setup::uninstall(),
-        // Vor dem Laden: Sonst schriebe Focus am Ende die alte Datei wieder hin.
+        // Before loading: otherwise Focus would write the old file back at the end.
         Some("datei")
             if args
                 .get(1)
@@ -113,13 +113,13 @@ fn run(args: &[String]) -> Result<(), String> {
 
     let mut store = Store::load(store::file_path(), date::today())?;
 
-    // Was unterwegs dazukam, kommt zuerst in die Liste.
+    // What came in on the go goes into the list first.
     let away_before = away::path();
     let mut pickup = away::Pickup::default();
     if let Some(p) = &away_before
         && away::link().is_some()
     {
-        // Was der Abgleich im Hintergrund geholt hat, kommt unter „Neu“.
+        // What the background sync fetched goes under “New”.
         if let Err(e) = link::take_spool(p) {
             println!(" {}", term::yellow(&e));
         }
@@ -151,15 +151,15 @@ fn run(args: &[String]) -> Result<(), String> {
     }
 
     let result = dispatch(&mut store, first.as_deref(), args);
-    // Auch nach einem Fehler speichern: Was beim Laden geradegerückt wurde, soll bleiben.
+    // Save even after an error: what was fixed up while loading should stay.
     store.save()?;
     for m in &store.messages {
         println!("{}", term::dim(m));
     }
 
-    // Erst wenn die Aufgaben sicher gespeichert sind, verschwinden die abgeholten
-    // Zeilen aus der Unterwegs-Datei. Wurde der Ort eben geändert, bekommen der
-    // alte und der neue Ort den Stand.
+    // Only once the tasks are safely saved do the picked-up lines disappear
+    // from the mobile file. If the location was just changed, the old and the
+    // new location both get the current state.
     let away_after = away::path();
     if let Some(p) = &away_before
         && !pickup.pending
@@ -188,7 +188,7 @@ fn dispatch(store: &mut Store, first: Option<&str>, args: &[String]) -> Result<(
         Some("heute") => {
             let (nrs, instead) = numbers_with_instead(rest)?;
             for &nr in &nrs {
-                // Erst fragen, ob es Wichtigeres gibt, dann (wenn heute voll ist) tauschen.
+                // First ask whether there's something more important, then swap (if today is full).
                 match ops::focus_check(store, nr, &nrs)? {
                     ops::Check::Stop(msg) => println!("{msg}"),
                     ops::Check::Go => println!("{}", ops::put_today(store, nr, instead)?),
@@ -375,7 +375,7 @@ fn dispatch(store: &mut Store, first: Option<&str>, args: &[String]) -> Result<(
             }
         }
         Some("öffnen" | "oeffnen" | "open" | "link") => println!("{}", notes::open(store, rest)?),
-        // `focus 5` oder `focus 5.2`: eine Aufgabe mit ihren Notizen.
+        // `focus 5` or `focus 5.2`: one task with its notes.
         Some(n) if notes::task_nr(n).is_some() => {
             print!("{}", view::detail(store, notes::task_nr(n).unwrap_or(0)));
         }
@@ -390,7 +390,7 @@ fn dispatch(store: &mut Store, first: Option<&str>, args: &[String]) -> Result<(
             );
             if term::is_interactive() {
                 store.save()?;
-                // Am Mac im Texteditor, sonst mit dem Standardprogramm für .md.
+                // On the Mac in TextEdit, otherwise with the default program for .md.
                 let mut open = std::process::Command::new(term::opener());
                 if cfg!(target_os = "macos") {
                     open.arg("-t");
@@ -409,8 +409,8 @@ fn dispatch(store: &mut Store, first: Option<&str>, args: &[String]) -> Result<(
     Ok(())
 }
 
-/// Leeres Fenster, oben der Befehl, der gerade läuft. Wer nur dieses Fenster für
-/// Focus nutzt, sieht so immer nur den letzten Befehl und seine Antwort.
+/// Empty window with the running command on top. Anyone who uses this window
+/// only for Focus always sees just the last command and its answer.
 fn fresh_screen(args: &[String]) {
     if !std::io::IsTerminal::is_terminal(&std::io::stdout()) {
         return;
@@ -428,7 +428,7 @@ fn header(args: &[String]) -> String {
     s
 }
 
-/// Nach einer Änderung die Liste für heute. Im Browser steht sie schon oben.
+/// After a change, today's list. In the browser it's already on top.
 fn list_after_change(store: &Store) {
     if std::env::var_os("FOCUS_WEB").is_none() {
         println!();
@@ -436,8 +436,8 @@ fn list_after_change(store: &Store) {
     }
 }
 
-/// `focus archiv` zeigt, `archiv leeren` löscht alles, `archiv löschen 4 5`
-/// einzelne. Beides unwiderruflich; alles auf einmal nur nach Rückfrage im Terminal.
+/// `focus archiv` shows, `archiv leeren` deletes everything, `archiv löschen 4 5`
+/// single ones. Both irreversible; everything at once only after a question in the terminal.
 fn archive_command(store: &mut Store, rest: &[String]) -> Result<(), String> {
     match rest.first().map(|w| i18n::word(w)).as_deref() {
         None => print!("{}", view::archive(store)),
@@ -510,7 +510,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn die_kopfzeile_zeigt_den_befehl() {
+    fn the_header_shows_the_command() {
         assert_eq!(header(&[]), "› focus");
         let args: Vec<String> = ["+", "Test?", "morgen"].map(String::from).into();
         assert_eq!(header(&args), "› focus + Test? morgen");

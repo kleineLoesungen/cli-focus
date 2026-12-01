@@ -1,10 +1,13 @@
-# Tests auf macOS und Linux, bei jedem Push auf main und jedem Pull Request.
+# Checks on every push to main and every pull request.
 name: Tests
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Weekly, so newly published advisories show up without a code change.
+    - cron: "17 5 * * 1"
 
 jobs:
   test:
@@ -16,10 +19,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Alle Tags, damit tests/version.rs die Version mit dem letzten Release vergleicht.
+          # All tags, so tests/version.rs can compare the version with the last release.
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
       - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit
+
+  openapi:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes @redocly/cli@2 lint openapi.yaml

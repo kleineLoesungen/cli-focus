@@ -1,12 +1,12 @@
-//! Sprache: Englisch oder Deutsch.
+//! Language: English or German.
 //!
-//! Neue Installationen sprechen Englisch. Bestehende behalten Deutsch: Gibt es
-//! noch keine Einstellung, aber schon eine deutsche Aufgabendatei, merkt sich
-//! Focus Deutsch. `FOCUS_SPRACHE=de|en` geht vor (für Tests).
+//! New installations speak English. Existing ones keep German: if there's no
+//! setting yet but already a German task file, Focus remembers German.
+//! `FOCUS_SPRACHE=de|en` takes precedence (for tests).
 //!
-//! Texte stehen mit `tr!("Deutsch {x}", "English {x}")` direkt im Code, beide
-//! nebeneinander. Gelesen wird immer in beiden Sprachen: Befehle, Termine und
-//! die Aufgabendatei.
+//! Texts are written with `tr!("Deutsch {x}", "English {x}")` right in the code, both
+//! side by side. Reading always works in both languages: commands, dates and
+//! the task file.
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -18,20 +18,20 @@ pub enum Lang {
     En,
 }
 
-/// 0: noch nicht bestimmt, 1: Deutsch, 2: Englisch.
+/// 0: not decided yet, 1: German, 2: English.
 static LANG: AtomicU8 = AtomicU8::new(0);
 
 pub const KEY: &str = "sprache";
 
-/// Die Sprache dieses Aufrufs, beim ersten Mal bestimmt.
+/// The language of this call, decided on first use.
 pub fn lang() -> Lang {
     match LANG.load(Ordering::Relaxed) {
         1 => Lang::De,
         2 => Lang::En,
         _ => {
             let (l, remember) = detect();
-            // Erst festlegen, dann merken: Das Schreiben der Einstellung fragt
-            // selbst nach der Sprache.
+            // Set it first, then remember it: writing the setting itself asks for
+            // the language.
             set(l);
             if remember {
                 let _ = config::set_str(KEY, Some(code(l)));
@@ -41,7 +41,7 @@ pub fn lang() -> Lang {
     }
 }
 
-/// Ab jetzt in dieser Sprache, etwa gleich nach der Frage in `focus einrichten`.
+/// From now on in this language, e.g. right after the question in `focus einrichten`.
 pub fn set(l: Lang) {
     LANG.store(if l == Lang::De { 1 } else { 2 }, Ordering::Relaxed);
 }
@@ -66,7 +66,7 @@ pub fn code(l: Lang) -> &'static str {
     }
 }
 
-/// Die Sprache, und ob sie sich gemerkt werden soll.
+/// The language, and whether it should be remembered.
 fn detect() -> (Lang, bool) {
     for var in ["FOCUS_SPRACHE", "FOCUS_LANG"] {
         if let Ok(v) = std::env::var(var)
@@ -81,8 +81,8 @@ fn detect() -> (Lang, bool) {
     if let Some(l) = config::get_str(KEY).as_deref().and_then(parse) {
         return (l, false);
     }
-    // Wer Focus schon auf Deutsch benutzt, soll nach dem Update nicht plötzlich
-    // Englisch lesen.
+    // Anyone already using Focus in German shouldn't suddenly read English
+    // after the update.
     let file = store::file_path();
     let german = std::fs::read_to_string(&file).is_ok_and(|t| looks_german(&t));
     if german {
@@ -92,7 +92,7 @@ fn detect() -> (Lang, bool) {
     }
 }
 
-/// Eine Aufgabendatei mit deutschen Überschriften.
+/// A task file with German headings.
 pub fn looks_german(text: &str) -> bool {
     text.lines().any(|l| {
         let l = l.trim().to_lowercase();
@@ -108,8 +108,8 @@ pub fn looks_german(text: &str) -> bool {
     })
 }
 
-/// Befehle: (deutsch, englisch). Intern arbeitet Focus mit dem deutschen Wort;
-/// gelesen werden beide, gezeigt wird das der gewählten Sprache.
+/// Commands: (German, English). Internally Focus works with the German word;
+/// both are read, the one of the chosen language is shown.
 pub const COMMANDS: &[(&str, &str)] = &[
     ("hilfe", "help"),
     ("einrichten", "setup"),
@@ -139,7 +139,7 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("öffnen", "open"),
 ];
 
-/// Weitere englische Wörter für dieselben Befehle und Wörter in Befehlen.
+/// More English words for the same commands and for words within commands.
 const ALIASES: &[(&str, &str)] = &[
     ("add", "neu"),
     ("upcoming", "termine"),
@@ -158,7 +158,7 @@ const ALIASES: &[(&str, &str)] = &[
     ("person", "personen"),
 ];
 
-/// Wörter innerhalb von Befehlen: `file move`, `topics rename`, `mobile off` …
+/// Words within commands: `file move`, `topics rename`, `mobile off` …
 const WORDS: &[(&str, &str)] = &[
     ("move", "verschieben"),
     ("order", "ordnen"),
@@ -179,7 +179,7 @@ const WORDS: &[(&str, &str)] = &[
     ("repeat", "wiederholung"),
 ];
 
-/// Das deutsche Befehlswort zu einem englischen; alles andere bleibt, wie es ist.
+/// The German command word for an English one; everything else stays as it is.
 pub fn canonical(word: &str) -> String {
     let w = word.to_lowercase();
     COMMANDS
@@ -191,7 +191,7 @@ pub fn canonical(word: &str) -> String {
         .unwrap_or(w)
 }
 
-/// Wie `canonical`, für Wörter innerhalb eines Befehls.
+/// Like `canonical`, for words within a command.
 pub fn word(w: &str) -> String {
     let w = w.to_lowercase();
     WORDS
@@ -201,7 +201,7 @@ pub fn word(w: &str) -> String {
         .unwrap_or(w)
 }
 
-/// Der Befehl in der gewählten Sprache: `cmd("heute")` ist auf Englisch „today“.
+/// The command in the chosen language: `cmd("heute")` is “today” in English.
 pub fn cmd(de: &str) -> &str {
     if !en() {
         return de;
@@ -213,7 +213,7 @@ pub fn cmd(de: &str) -> &str {
         .unwrap_or(de)
 }
 
-/// `tr!("Deutsch", "English")`, auch mit `{platzhaltern}` wie bei `format!`.
+/// `tr!("Deutsch", "English")`, also with `{placeholders}` as in `format!`.
 #[macro_export]
 macro_rules! tr {
     ($de:literal, $en:literal $(,)?) => {
@@ -232,7 +232,7 @@ macro_rules! tr {
     };
 }
 
-/// Wie `tr!`, aber ohne Formatieren: für feste Texte als `&'static str`.
+/// Like `tr!`, but without formatting: for fixed texts as `&'static str`.
 #[macro_export]
 macro_rules! trs {
     ($de:literal, $en:literal $(,)?) => {
@@ -245,14 +245,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sprachen_werden_verstanden() {
+    fn languages_are_understood() {
         assert_eq!(parse("EN"), Some(Lang::En));
         assert_eq!(parse("Deutsch"), Some(Lang::De));
         assert_eq!(parse("fr"), None);
     }
 
     #[test]
-    fn englische_befehle_werden_zu_deutschen() {
+    fn english_commands_become_german() {
         assert_eq!(canonical("Today"), "heute");
         assert_eq!(canonical("delete"), "streichen");
         assert_eq!(canonical("heute"), "heute");
@@ -262,7 +262,7 @@ mod tests {
     }
 
     #[test]
-    fn eine_deutsche_datei_wird_erkannt() {
+    fn a_german_file_is_recognized() {
         assert!(looks_german("# Focus\n\n## Themen\n1. Arbeit\n"));
         assert!(!looks_german("# Focus\n\n## Topics\n1. Work\n"));
     }

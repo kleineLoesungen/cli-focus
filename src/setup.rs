@@ -1,5 +1,5 @@
-//! `focus einrichten`: Kurzbefehl `f` und, wer mag, die Liste in jedem neuen Terminalfenster.
-//! `focus deinstallieren`: alles davon wieder weg, und auf Wunsch auch das Programm.
+//! `focus einrichten`: shortcut `f` and, if wanted, the list in every new terminal window.
+//! `focus deinstallieren`: removes all of it again, and the program too if wanted.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -11,7 +11,7 @@ use crate::{away, config, date, term, tr, trs};
 
 const BEGIN: &str = "# >>> focus >>>";
 const END: &str = "# <<< focus <<<";
-/// So hieß der Block, als Focus noch „fokus“ hieß. Er wird ersetzt.
+/// The name of the block back when Focus was called “fokus”. It gets replaced.
 const OLD_BEGIN: &str = "# >>> fokus >>>";
 const OLD_END: &str = "# <<< fokus <<<";
 
@@ -80,7 +80,7 @@ pub fn run() -> Result<(), String> {
         " Should every new terminal window show today's list? [Y/n] "
     ))
     .map_err(term::io_err)?;
-    // Die Tab-Ergänzung gibt es nur für zsh.
+    // Tab completion exists only for zsh.
     let complete = zsh
         && term::ask_yes(trs!(
             " Soll die Tab-Taste Befehle, Nummern, Themen und Personen ergänzen? [J/n] ",
@@ -140,7 +140,7 @@ fn self_not_found(e: &std::io::Error) -> String {
     )
 }
 
-/// Wie viele Aufgaben auf heute, wie viele wichtige Themen. Wenig ist Absicht.
+/// How many tasks on today, how many important topics. Few is on purpose.
 fn ask_limits() -> Result<(), String> {
     println!(
         " {}",
@@ -170,7 +170,7 @@ fn ask_limits() -> Result<(), String> {
     Ok(())
 }
 
-/// Zählt das Wochenende mit, wenn Focus ausrechnet, was bald fällig ist?
+/// Does the weekend count when Focus works out what's due soon?
 fn ask_weekend() -> Result<(), String> {
     println!(
         " {}",
@@ -191,7 +191,7 @@ fn ask_weekend() -> Result<(), String> {
     }
     .map_err(term::io_err)?;
     if on != before {
-        // Mitzählen ist der Standard und braucht keinen Eintrag.
+        // Counting it is the default and needs no entry.
         config::set_str(config::WEEKEND_KEY, (!on).then_some("nein"))?;
     }
     Ok(())
@@ -211,7 +211,7 @@ fn ask_limit(key: &str, now: usize, question: &str) -> Result<(), String> {
         }
         match answer.trim().parse::<usize>() {
             Ok(n) if (1..=store::MAX_LIMIT).contains(&n) => {
-                // Der Standard braucht keinen Eintrag.
+                // The default needs no entry.
                 let value = (n != store::DEFAULT_LIMIT).then(|| n.to_string());
                 return config::set_str(key, value.as_deref());
             }
@@ -227,7 +227,7 @@ fn ask_limit(key: &str, now: usize, question: &str) -> Result<(), String> {
     }
 }
 
-/// Die erste Frage, in beiden Sprachen: Ab der Antwort spricht Focus so.
+/// The first question, in both languages: from the answer on, Focus speaks that one.
 fn ask_language() -> Result<(), String> {
     let now = i18n::lang();
     println!(
@@ -261,9 +261,9 @@ fn ask_language() -> Result<(), String> {
     config::set_str(i18n::KEY, Some(i18n::code(chosen)))
 }
 
-/// `focus deinstallieren`: erst alles zeigen, dann einmal fragen, dann tun.
-/// Die Aufgabendatei bleibt, außer du willst es ausdrücklich; dann kommt sie in
-/// den Papierkorb, nicht ins Nichts.
+/// `focus deinstallieren`: first show everything, then ask once, then do it.
+/// The task file stays unless you explicitly want otherwise; then it goes to
+/// the trash, not into nothing.
 pub fn uninstall() -> Result<(), String> {
     if !term::is_interactive() {
         return Err(not_interactive());
@@ -347,7 +347,7 @@ pub fn uninstall() -> Result<(), String> {
         }
     }
 
-    // Die Aufgaben sind deine Daten: Standard ist behalten.
+    // The tasks are your data: keeping them is the default.
     let mut trash_data = false;
     if data.exists() {
         let open = Store::load(data.clone(), date::today())
@@ -392,7 +392,7 @@ pub fn uninstall() -> Result<(), String> {
         }
     }
     if has_settings {
-        // Die lokalen Kopien zu einem Link liegen neben den Einstellungen.
+        // The local copies for a link sit next to the settings.
         if away_link.is_some() {
             crate::link::forget();
         }
@@ -507,8 +507,8 @@ fn cant_delete(p: &Path, e: Option<&std::io::Error>) -> String {
     }
 }
 
-/// `focus datei verschieben <ort>`: Die Aufgabendatei zieht um, und Focus merkt
-/// sich den Ort. Eine Datei, die dort schon liegt, überschreibt Focus nie.
+/// `focus datei verschieben <place>`: the task file moves, and Focus remembers
+/// the place. Focus never overwrites a file that is already there.
 pub fn move_data(input: &str) -> Result<String, String> {
     if let Some(p) = store::play_file() {
         return Err(tr!(
@@ -538,7 +538,7 @@ pub fn move_data(input: &str) -> Result<String, String> {
             "That's where the file for new things from your phone is. Your tasks need a place of their own."
         ));
     }
-    // Am Standardort braucht es keine Einstellung.
+    // The default location needs no setting.
     let remember = |p: &Path| {
         let value = (!away::same_file(p, &store::default_path())).then_some(p);
         config::set(config::DATA_KEY, value)
@@ -583,7 +583,7 @@ pub fn move_data(input: &str) -> Result<String, String> {
     if let Some(dir) = target.parent() {
         fs::create_dir_all(dir).map_err(|e| cant_create(dir, &e))?;
     }
-    // Erst merken, dann umziehen: Geht das Umziehen schief, kommt der alte Ort zurück.
+    // Remember first, then move: if moving fails, the old location comes back.
     let before = config::get(config::DATA_KEY);
     remember(&target)?;
     if current.exists()
@@ -622,7 +622,7 @@ pub fn cant_create(dir: &Path, e: &std::io::Error) -> String {
     )
 }
 
-/// Ein Ordner bekommt `Focus.md`, eine `.md`-Datei bleibt, wie sie ist.
+/// A folder gets `Focus.md`, a `.md` file stays as it is.
 fn data_file_in(p: PathBuf) -> PathBuf {
     let is_md = p.extension().is_some_and(|e| e.eq_ignore_ascii_case("md"));
     if is_md && !p.is_dir() {
@@ -632,7 +632,7 @@ fn data_file_in(p: PathBuf) -> PathBuf {
     }
 }
 
-/// Umbenennen; auf ein anderes Laufwerk kopieren, prüfen und erst dann löschen.
+/// Rename; to another drive copy, verify and only then delete.
 fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
     if fs::rename(from, to).is_ok() {
         return Ok(());
@@ -648,8 +648,8 @@ fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
     fs::remove_file(from)
 }
 
-/// Die beiden Fragen nach den Orten in `focus einrichten`.
-/// Fenster leeren vor jeder Ausgabe: gut, wenn ein Terminalfenster nur für Focus da ist.
+/// The two questions about locations in `focus einrichten`.
+/// Clear the window before every output: good when a terminal window is just for Focus.
 fn ask_clear() -> Result<(), String> {
     println!(
         " {}",
@@ -749,7 +749,7 @@ fn ask_places() -> Result<(), String> {
             Err(e) => println!(" {}", term::red(&e)),
         }
     }
-    // Gleich den ersten Stand schreiben, damit die Dateien am Handy auftauchen.
+    // Write the first state right away so the files show up on the phone.
     if let Some(p) = away::path()
         && let Ok(mut s) = Store::load(store::file_path(), date::today())
         && s.save().is_ok()
@@ -762,12 +762,12 @@ fn ask_places() -> Result<(), String> {
     Ok(())
 }
 
-/// Wo das Programm liegt, bestimmt, wie es weggeht.
+/// Where the program lives decides how it is removed.
 enum Program {
-    /// Mit `cargo install` installiert: `cargo uninstall` räumt auch dessen Liste auf.
+    /// Installed with `cargo install`: `cargo uninstall` also cleans up its list.
     Cargo(PathBuf),
     File(PathBuf),
-    /// Aus dem Bauordner gestartet: Das löscht man nicht von hier aus.
+    /// Started from the build folder: that isn't deleted from here.
     DevBuild(PathBuf),
 }
 
@@ -787,7 +787,7 @@ impl Program {
     }
 }
 
-/// Die Dateien, in die `focus einrichten` geschrieben haben könnte.
+/// The files `focus einrichten` may have written to.
 fn shell_files(home: &Path) -> Vec<PathBuf> {
     let zdot = std::env::var_os("ZDOTDIR")
         .map(PathBuf::from)
@@ -801,8 +801,8 @@ fn shell_files(home: &Path) -> Vec<PathBuf> {
     v
 }
 
-/// Wo bash ihre Einstellungen liest: Terminal.app startet Login-Shells
-/// (`.bash_profile`), Linux-Terminals meist nicht (`.bashrc`).
+/// Where bash reads its settings: Terminal.app starts login shells
+/// (`.bash_profile`), Linux terminals usually don't (`.bashrc`).
 fn bash_rc(home: &Path) -> PathBuf {
     if cfg!(target_os = "macos") {
         home.join(".bash_profile")
@@ -811,9 +811,9 @@ fn bash_rc(home: &Path) -> PathBuf {
     }
 }
 
-/// Verschiebt in den Papierkorb; gibt es den Namen dort schon, mit Zahl dahinter.
-/// Am Mac `~/.Trash`, sonst der Papierkorb nach freedesktop.org, den Dateimanager
-/// wie Nautilus oder Dolphin zeigen und aus dem sie wiederherstellen können.
+/// Moves to the trash; if the name already exists there, with a number appended.
+/// On the Mac `~/.Trash`, otherwise the freedesktop.org trash that file managers
+/// like Nautilus or Dolphin show and can restore from.
 fn move_to_trash(file: &Path, home: &Path) -> std::io::Result<PathBuf> {
     if cfg!(target_os = "macos") {
         let to = free_name(&home.join(".Trash"), file);
@@ -840,7 +840,7 @@ fn move_to_trash(file: &Path, home: &Path) -> std::io::Result<PathBuf> {
         format!(
             "[Trash Info]\nPath={}\nDeletionDate={}\n",
             from.display(),
-            chrono::Local::now().format("%Y-%m-%dT%H:%M:%S")
+            jiff::ZonedDateTime::now().strftime("%Y-%m-%dT%H:%M:%S")
         ),
     )?;
     move_file(file, &to)?;
@@ -872,19 +872,19 @@ struct Wishes {
     alias: bool,
     start: bool,
     complete: bool,
-    /// zsh bricht bei `?`/`*` ohne Treffer ab, bevor Focus startet (z. B. bei
-    /// Links mit `?msg=…`). `noglob` im Alias reicht die Wörter unverändert durch.
+    /// zsh aborts on `?`/`*` without matches before Focus starts (e.g. for
+    /// links with `?msg=…`). `noglob` in the alias passes the words through unchanged.
     zsh: bool,
 }
 
-/// Der Block für die Shell-Datei; leer, wenn nichts gewünscht ist.
+/// The block for the shell file; empty if nothing is wanted.
 fn block(exe: &Path, w: &Wishes, found: bool) -> String {
     let exe = sq(&exe.display().to_string());
     let mut lines = Vec::new();
     if w.zsh {
-        // Eine Funktion statt des Pfads im Alias: Die Tab-Taste sieht dann den
-        // Befehl „focus“ und nicht einen Pfad samt Anführungszeichen. `function`
-        // davor, damit ein schon gesetzter Alias beim erneuten Laden nicht stört.
+        // A function instead of the path in the alias: the Tab key then sees the
+        // command “focus” and not a path with quotes. `function` in front, so an
+        // alias that is already set doesn't get in the way when reloading.
         lines.push(format!("function focus {{ {exe} \"$@\"; }}"));
         lines.push("alias focus='noglob focus'".to_string());
         if w.alias {
@@ -910,12 +910,12 @@ fn block(exe: &Path, w: &Wishes, found: bool) -> String {
     format!("{BEGIN}\n{}\n{END}\n", lines.join("\n"))
 }
 
-/// Setzt `s` in einfache Anführungszeichen, sicher für die Shell.
+/// Puts `s` in single quotes, safe for the shell.
 fn sq(s: &str) -> String {
     format!("'{}'", s.replace('\'', r"'\''"))
 }
 
-/// Ersetzt einen vorhandenen Focus-Block oder hängt ihn an.
+/// Replaces an existing Focus block or appends it.
 fn with_block(existing: &str, block: &str) -> String {
     let mut kept: Vec<&str> = Vec::new();
     let mut inside = false;
@@ -949,44 +949,44 @@ mod tests {
     use super::*;
 
     #[test]
-    fn der_block_wird_ersetzt_nicht_verdoppelt() {
+    fn the_block_is_replaced_not_doubled() {
         let exe = Path::new("/usr/local/bin/focus");
-        let alle = Wishes {
+        let all = Wishes {
             alias: true,
             start: true,
             complete: true,
             zsh: false,
         };
-        let b = block(exe, &alle, true);
-        let einmal = with_block("export X=1\n", &b);
-        let zweimal = with_block(&einmal, &b);
-        assert_eq!(einmal, zweimal);
+        let b = block(exe, &all, true);
+        let once = with_block("export X=1\n", &b);
+        let twice = with_block(&once, &b);
+        assert_eq!(once, twice);
         assert_eq!(
-            einmal,
+            once,
             "export X=1\n\n# >>> focus >>>\nalias f='/usr/local/bin/focus'\n'/usr/local/bin/focus'\n# <<< focus <<<\n"
         );
-        // In bash gibt es keine Tab-Ergänzung von Focus: das zsh-Skript bliebe dort nur ein Fehler.
+        // bash has no Tab completion from Focus: the zsh script would only be an error there.
         assert!(!b.contains("_zsh"));
-        assert_eq!(with_block(&einmal, ""), "export X=1\n");
-        // Der Block aus der Zeit, als Focus „fokus“ hieß, wird ersetzt, nicht verdoppelt.
-        let alt =
+        assert_eq!(with_block(&once, ""), "export X=1\n");
+        // The block from the time Focus was called “fokus” is replaced, not doubled.
+        let old =
             "export X=1\n\n# >>> fokus >>>\nalias f='/usr/local/bin/fokus'\n# <<< fokus <<<\n";
-        assert_eq!(with_block(alt, &b), einmal);
+        assert_eq!(with_block(old, &b), once);
     }
 
     #[test]
-    fn im_papierkorb_wird_nichts_ueberschrieben() {
+    fn nothing_in_the_trash_is_overwritten() {
         let dir = std::env::temp_dir().join(format!("focus-papierkorb-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        let datei = Path::new("/irgendwo/Focus.md");
-        assert_eq!(free_name(&dir, datei), dir.join("Focus.md"));
+        let file = Path::new("/irgendwo/Focus.md");
+        assert_eq!(free_name(&dir, file), dir.join("Focus.md"));
         fs::write(dir.join("Focus.md"), "alt").unwrap();
-        assert_eq!(free_name(&dir, datei), dir.join("Focus 2.md"));
+        assert_eq!(free_name(&dir, file), dir.join("Focus 2.md"));
         fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
-    fn programm_im_bauordner_wird_nicht_geloescht() {
+    fn a_program_in_the_build_folder_is_not_deleted() {
         let home = Path::new("/Users/x");
         assert!(matches!(
             Program::of(Path::new("/p/target/release/focus"), home),
@@ -999,19 +999,19 @@ mod tests {
     }
 
     #[test]
-    fn ohne_pfad_gibt_es_auch_focus_als_alias() {
-        let nichts = Wishes {
+    fn without_path_focus_is_also_an_alias() {
+        let nothing = Wishes {
             alias: false,
             start: false,
             complete: false,
             zsh: false,
         };
-        let b = block(Path::new("/a/focus"), &nichts, false);
+        let b = block(Path::new("/a/focus"), &nothing, false);
         assert!(b.contains("alias focus='/a/focus'"));
     }
 
     #[test]
-    fn in_zsh_stoeren_fragezeichen_in_links_nicht() {
+    fn question_marks_in_links_dont_bother_zsh() {
         let w = Wishes {
             alias: true,
             start: false,

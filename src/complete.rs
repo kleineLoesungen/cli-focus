@@ -1,17 +1,17 @@
-//! Autovervollständigung mit der Tab-Taste (zsh).
+//! Completion with the Tab key (zsh).
 //!
-//! Die Shell fragt bei jedem Tab `focus _complete <Wörter bis hier>` und
-//! bekommt je Zeile `Gruppe<Tab>Wert<Tab>Anzeige` zurück. So kennt die
-//! Vervollständigung immer die aktuellen Nummern, Themen und Personen, ohne
-//! eigene Liste. Aufeinanderfolgende Zeilen derselben Gruppe zeigt zsh unter
-//! einer gemeinsamen Überschrift, in genau dieser Reihenfolge.
+//! On every Tab the shell asks `focus _complete <words so far>` and gets
+//! `group<Tab>value<Tab>shown` per line back. That way completion always knows
+//! the current numbers, topics and people without a list of its own. zsh shows
+//! consecutive lines of the same group under one heading, in exactly this
+//! order.
 
 use std::path::Path;
 
 use crate::store::{Status, Store, Task};
 use crate::{date, i18n, tags, term, tr, trs};
 
-/// Ein Vorschlag: unter welcher Überschrift, was eingesetzt wird, was man sieht.
+/// One suggestion: under which heading, what gets inserted, what is shown.
 pub struct Item {
     pub group: String,
     pub value: String,
@@ -26,12 +26,12 @@ fn item(group: &str, value: impl Into<String>, shown: impl Into<String>) -> Item
     }
 }
 
-/// Wert links, Erklärung daneben – wie in der Hilfe.
+/// Value on the left, explanation next to it – as in the help.
 fn described(group: &str, value: &str, what: &str) -> Item {
     item(group, value, format!("{value:<16}{what}"))
 }
 
-/// Die Befehle für die Tab-Taste, in der gewählten Sprache.
+/// The commands for the Tab key, in the chosen language.
 fn commands() -> &'static [(&'static str, &'static str, &'static str)] {
     if i18n::en() { COMMANDS_EN } else { COMMANDS }
 }
@@ -124,16 +124,16 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// Statt eigener Vorschläge: die Shell soll Ordner und Dateien anbieten.
+/// Instead of our own suggestions: the shell should offer folders and files.
 const FILES: &str = "__dateien__";
 
-/// Vorschläge für das letzte Wort in `words` (es darf leer sein).
+/// Suggestions for the last word in `words` (it may be empty).
 pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
     let (prev, cur) = match words.split_last() {
         Some((cur, prev)) => (prev, cur.as_str()),
         None => (&[][..], ""),
     };
-    // Englische Befehle heißen intern wie die deutschen.
+    // English commands use the German names internally.
     let Some(first) = prev.first().map(|s| i18n::canonical(s)) else {
         if cur.starts_with('@') {
             return persons(store);
@@ -323,7 +323,7 @@ pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
             }
         }
         f if f == "neu" || f.starts_with('+') => {
-            // Ohne Text gibt es noch nichts, wofür ein Termin passen könnte.
+            // Without text there's nothing yet a due date could belong to.
             let has_text = prev.len() > 1 || prev[0].len() > 1;
             if cur.starts_with('#') {
                 topics(store)
@@ -339,7 +339,7 @@ pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
     }
 }
 
-/// Ohne `#` davor, für `focus themen ordnen|umbenennen`.
+/// Without the leading `#`, for `focus themen umbenennen`.
 fn bare(items: Vec<Item>) -> Vec<Item> {
     items
         .into_iter()
@@ -350,8 +350,8 @@ fn bare(items: Vec<Item>) -> Vec<Item> {
         .collect()
 }
 
-/// „Mo 1.12.“ · „Mon Dec 1“ – kurz, damit es neben dem Wort Platz hat.
-fn day(d: chrono::NaiveDate) -> String {
+/// “Mo 1.12.” · “Mon Dec 1” – short, so it fits next to the word.
+fn day(d: jiff::civil::Date) -> String {
     let wd = date::weekday(d);
     let n = if i18n::en() { 3 } else { 2 };
     format!("{} {}", &wd[..n], date::short(d))
@@ -384,12 +384,12 @@ fn weekday_words() -> [&'static str; 7] {
     }
 }
 
-/// Termine für die Tab-Taste: was die Datums-Grammatik an dieser Stelle
-/// erlaubt, mit dem Tag daneben. Schritt für Schritt: nach `jeden` die
-/// Wochentage, nach `alle` eine Zahl, nach `alle 2` „wochen“, nach `in 2`
-/// tagen/wochen/monaten. Das Datum rechnet dieselbe Funktion aus, die später
-/// den Termin liest – Vorschlag und Ergebnis passen also immer zusammen.
-fn dates(today: chrono::NaiveDate, before: &[String], cur: &str) -> Vec<Item> {
+/// Due dates for the Tab key: what the date grammar allows at this point,
+/// with the day next to it. Step by step: after `jeden` the weekdays, after
+/// `alle` a number, after `alle 2` “wochen”, after `in 2` days/weeks/months.
+/// The date is computed by the same function that later reads the due date –
+/// so suggestion and result always match.
+fn dates(today: jiff::civil::Date, before: &[String], cur: &str) -> Vec<Item> {
     let low: Vec<String> = before.iter().map(|w| w.to_lowercase()).collect();
     let tail = |n: usize| -> Vec<String> { low[low.len().saturating_sub(n)..].to_vec() };
     let with = |n: usize, w: &str| -> Vec<String> {
@@ -402,7 +402,7 @@ fn dates(today: chrono::NaiveDate, before: &[String], cur: &str) -> Vec<Item> {
     let since = |d| tr!("ab {}", "from {}", day(d));
     let en = i18n::en();
 
-    // Wochentage nach einer angefangenen Wiederholung: `jeden`, `alle 2 wochen`, `every 2 weeks`.
+    // Weekdays after a started repeat: `jeden`, `alle 2 wochen`, `every 2 weeks`.
     let weekdays_after = |n: usize| -> Vec<Item> {
         weekday_words()
             .iter()
@@ -430,7 +430,7 @@ fn dates(today: chrono::NaiveDate, before: &[String], cur: &str) -> Vec<Item> {
         .collect::<Vec<_>>()
         .as_slice()
     {
-        // Nach `jeden` / `every`: die Wochentage (und auf Englisch mehr).
+        // After `jeden` / `every`: the weekdays (and more in English).
         [.., "jeden"] => weekdays_after(1),
         [.., "jede"] => vec![described(
             repeats,
@@ -445,7 +445,7 @@ fn dates(today: chrono::NaiveDate, before: &[String], cur: &str) -> Vec<Item> {
             v
         }
         [.., "every", "other"] => vec![described(repeats, "week", "every other week")],
-        // Nach `alle` eine Zahl, dann „wochen“, dann der Wochentag.
+        // After `alle` a number, then “wochen”, then the weekday.
         [.., "alle"] => numbers(&|n| format!("alle {n} wochen"), 2),
         [.., "alle", n] | [.., "every", n] if is_count(n) => {
             let w = if en { "weeks" } else { "wochen" };
@@ -506,7 +506,7 @@ fn dates(today: chrono::NaiveDate, before: &[String], cur: &str) -> Vec<Item> {
                 .collect()
         }
         _ => {
-            // Steht schon ein ganzer Termin am Ende, kommt nichts mehr dazu.
+            // If a complete due date is already at the end, nothing more is added.
             let done = (1..=4).any(|n| {
                 n <= low.len()
                     && (date::parse_recurrence(&tail(n), today).is_some()
@@ -525,8 +525,8 @@ fn dates(today: chrono::NaiveDate, before: &[String], cur: &str) -> Vec<Item> {
         .collect()
 }
 
-/// Die erste Stufe: feste Tage, Wochentage, dann die Anfänge längerer Termine.
-fn first_dates(today: chrono::NaiveDate, en: bool) -> Vec<Item> {
+/// The first step: fixed days, weekdays, then the beginnings of longer dates.
+fn first_dates(today: jiff::civil::Date, en: bool) -> Vec<Item> {
     let dates = trs!("Termine", "Dates");
     let repeats = trs!("Wiederholungen", "Repeats");
     let fixed: &[&str] = if en {
@@ -536,7 +536,7 @@ fn first_dates(today: chrono::NaiveDate, en: bool) -> Vec<Item> {
     };
     let weekend = if en { "weekend" } else { "wochenende" };
     let dated = |w: &'static str| date::parse_phrase(&[w.to_string()], today).map(|d| (d, w));
-    // Die Wochentage in der Reihenfolge, in der sie kommen: ab heute.
+    // The weekdays in the order they come: from today.
     let mut days: Vec<_> = weekday_words().iter().filter_map(|w| dated(w)).collect();
     days.sort();
     let mut v: Vec<Item> = fixed
@@ -575,8 +575,8 @@ fn first_dates(today: chrono::NaiveDate, en: bool) -> Vec<Item> {
     v
 }
 
-/// Nummern mit Text, gruppiert wie man denkt: heute, dringend, je Thema
-/// (wichtige zuerst), ohne Thema, bei anderen – darin nach Termin.
+/// Numbers with text, grouped the way you think: today, urgent, per topic
+/// (important ones first), no topic, with others – within each by due date.
 fn numbers(store: &Store, keep: impl Fn(&Task) -> bool) -> Vec<Item> {
     let today = store.today;
     let group = |t: &Task| -> (usize, String) {
@@ -628,7 +628,7 @@ fn numbers(store: &Store, keep: impl Fn(&Task) -> bool) -> Vec<Item> {
         .collect()
 }
 
-/// Was im Archiv steht, mit Text – für `focus zurück`. Das Neueste zuerst.
+/// What's in the archive, with text – for `focus zurück`. Newest first.
 fn archived(store: &Store, skip: &[u32]) -> Vec<Item> {
     let today = store.today;
     let mut tasks: Vec<&Task> = store
@@ -651,7 +651,11 @@ fn archived(store: &Store, skip: &[u32]) -> Vec<Item> {
             } else {
                 trs!("Gestrichen", "Dropped")
             };
-            let when = match t.done_on.or(t.archived_on).map(|d| (today - d).num_days()) {
+            let when = match t
+                .done_on
+                .or(t.archived_on)
+                .map(|d| crate::date::diff(today, d))
+            {
                 Some(0) => tr!("heute", "today"),
                 Some(1) => tr!("gestern", "yesterday"),
                 Some(n) => tr!("vor {n} Tagen", "{n} days ago"),
@@ -663,8 +667,8 @@ fn archived(store: &Store, skip: &[u32]) -> Vec<Item> {
         .collect()
 }
 
-/// Für `notiz` und `öffnen`: erst Aufgaben und Themen, nach dem Punkt die
-/// einzelnen Notizen mit ihrem Text. `links`: nur, wo ein Link steht.
+/// For `notiz` and `öffnen`: first tasks and topics, after the dot the
+/// single notes with their text. `links`: only where there is a link.
 fn note_targets(store: &Store, cur: &str, links: bool) -> Vec<Item> {
     use crate::notes::{self, Target};
     let has_link = |v: &[String]| v.iter().any(|n| !crate::store::links(n).is_empty());
@@ -714,7 +718,7 @@ fn topics(store: &Store) -> Vec<Item> {
         .collect()
 }
 
-/// Die Themen und dazu `#ohne`: zum Anzeigen und beim Ändern.
+/// The topics plus `#ohne`: for viewing and editing.
 fn topics_or_none(store: &Store) -> Vec<Item> {
     let mut v = topics(store);
     let none = tags::no_topic_tag();
@@ -726,7 +730,7 @@ fn topics_or_none(store: &Store) -> Vec<Item> {
     v
 }
 
-/// Personen, die mit den meisten offenen Aufgaben zuerst.
+/// People, the ones with the most open tasks first.
 fn persons(store: &Store) -> Vec<Item> {
     let mut list: Vec<(String, String, usize)> = Vec::new();
     for t in store.tasks.iter().filter(|t| t.is_active()) {
@@ -748,8 +752,8 @@ fn persons(store: &Store) -> Vec<Item> {
         .collect()
 }
 
-/// Die Shell setzt Vorschläge unverändert ein (`compadd -Q`), damit aus `#arbeit`
-/// nicht `\#arbeit` wird. Darum nur Zeichen, die der Shell nichts bedeuten.
+/// The shell inserts suggestions unchanged (`compadd -Q`), so that `#arbeit`
+/// doesn't become `\#arbeit`. So only characters that mean nothing to the shell.
 fn safe(value: &str) -> String {
     value
         .chars()
@@ -757,7 +761,7 @@ fn safe(value: &str) -> String {
         .collect()
 }
 
-/// Das Skript, das `focus einrichten` per `eval` in die `.zshrc` holt.
+/// The script `focus einrichten` pulls into `.zshrc` via `eval`.
 pub fn zsh_script(exe: &Path) -> String {
     let exe = format!("'{}'", exe.display().to_string().replace('\'', r"'\''"));
     let files = FILES;
@@ -804,7 +808,6 @@ compdef _focus focus f
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::NaiveDate;
     use std::path::PathBuf;
 
     fn store() -> Store {
@@ -825,14 +828,10 @@ mod tests {
 - [ ] Keller #haus  [Nr. 2 · seit 26.11.2026]
 - [ ] Urlaub @tom #eigenes-projekt  [Nr. 4 · seit 26.11.2026]
 ";
-        Store::parse(
-            text,
-            PathBuf::from("t.md"),
-            NaiveDate::from_ymd_opt(2026, 11, 26).unwrap(),
-        )
+        Store::parse(text, PathBuf::from("t.md"), jiff::civil::date(2026, 11, 26))
     }
 
-    fn werte(words: &[&str]) -> Vec<String> {
+    fn values(words: &[&str]) -> Vec<String> {
         let w: Vec<String> = words.iter().map(|s| s.to_string()).collect();
         candidates(&store(), &w)
             .into_iter()
@@ -841,42 +840,42 @@ mod tests {
     }
 
     #[test]
-    fn am_anfang_kommen_die_befehle() {
-        let v = werte(&[""]);
+    fn commands_come_first() {
+        let v = values(&[""]);
         assert!(v.contains(&"heute".to_string()));
         assert!(v.contains(&"deinstallieren".to_string()));
-        assert_eq!(werte(&["@"]), vec!["@anna", "@tom"]);
+        assert_eq!(values(&["@"]), vec!["@anna", "@tom"]);
         assert_eq!(
-            werte(&["#"]),
+            values(&["#"]),
             vec!["#arbeit", "#eigenes-projekt", "#haus", "#ohne"]
         );
-        assert!(werte(&[""]).contains(&"warten".to_string()));
+        assert!(values(&[""]).contains(&"warten".to_string()));
     }
 
     #[test]
-    fn nummern_passen_zum_befehl() {
-        // Heute, dann je Thema (Eigenes Projekt vor Haus), zuletzt bei anderen.
-        assert_eq!(werte(&["fertig", ""]), vec!["1", "4", "2", "3"]);
-        assert_eq!(werte(&["fertig", "2", ""]), vec!["1", "4", "3"]);
-        assert_eq!(werte(&["später", ""]), vec!["1"]);
-        assert_eq!(werte(&["heute", ""]), vec!["4", "2", "3"]);
-        assert_eq!(werte(&["abgeben", ""]), vec!["1", "4", "2"]);
-        assert_eq!(werte(&["abgeben", "2", ""]), vec!["@anna", "@tom"]);
+    fn numbers_match_the_command() {
+        // Today, then per topic (Eigenes Projekt before Haus), finally with others.
+        assert_eq!(values(&["fertig", ""]), vec!["1", "4", "2", "3"]);
+        assert_eq!(values(&["fertig", "2", ""]), vec!["1", "4", "3"]);
+        assert_eq!(values(&["später", ""]), vec!["1"]);
+        assert_eq!(values(&["heute", ""]), vec!["4", "2", "3"]);
+        assert_eq!(values(&["abgeben", ""]), vec!["1", "4", "2"]);
+        assert_eq!(values(&["abgeben", "2", ""]), vec!["@anna", "@tom"]);
     }
 
     #[test]
-    fn beim_aufschreiben_themen_personen_und_termine() {
+    fn adding_offers_topics_people_and_dates() {
         assert_eq!(
-            werte(&["+", "Bericht", "#"]),
+            values(&["+", "Bericht", "#"]),
             vec!["#arbeit", "#eigenes-projekt", "#haus"]
         );
-        assert_eq!(werte(&["+", "Bericht", "@t"]), vec!["@anna", "@tom"]);
-        assert_eq!(werte(&["+", "Bericht", "mo"]), vec!["morgen", "montag"]);
-        // Ohne Text noch keine Termine.
-        assert!(werte(&["+", ""]).is_empty());
+        assert_eq!(values(&["+", "Bericht", "@t"]), vec!["@anna", "@tom"]);
+        assert_eq!(values(&["+", "Bericht", "mo"]), vec!["morgen", "montag"]);
+        // No dates without text yet.
+        assert!(values(&["+", ""]).is_empty());
     }
 
-    /// Wert und Anzeige, für die Termin-Vorschläge.
+    /// Value and shown text, for the date suggestions.
     fn mit_anzeige(words: &[&str]) -> Vec<String> {
         let w: Vec<String> = words.iter().map(|s| s.to_string()).collect();
         candidates(&store(), &w)
@@ -886,8 +885,8 @@ mod tests {
     }
 
     #[test]
-    fn termine_mit_datum_und_in_der_reihenfolge_der_tage() {
-        // Heute ist Donnerstag, 26.11.2026.
+    fn dates_with_day_in_the_order_of_the_days() {
+        // Today is Thursday, 2026-11-26.
         let v = mit_anzeige(&["+", "Bericht", ""]);
         assert_eq!(v[0], "heute Do 26.11.");
         assert_eq!(v[1], "morgen Fr 27.11.");
@@ -908,7 +907,7 @@ mod tests {
             ]
         );
         assert!(v.contains(&"wochenende Sa 28.11.".to_string()));
-        assert!(werte(&["+", "Bericht", ""]).ends_with(&[
+        assert!(values(&["+", "Bericht", ""]).ends_with(&[
             "nächste".to_string(),
             "in".into(),
             "jeden".into(),
@@ -917,12 +916,12 @@ mod tests {
     }
 
     #[test]
-    fn wiederholungen_schritt_fuer_schritt() {
+    fn repeats_step_by_step() {
         assert_eq!(
             mit_anzeige(&["+", "Plan", "jeden", "mo"]),
             ["montag ab Mo 30.11."]
         );
-        assert_eq!(werte(&["+", "Plan", "alle", ""]), ["2", "3", "4"]);
+        assert_eq!(values(&["+", "Plan", "alle", ""]), ["2", "3", "4"]);
         assert_eq!(
             mit_anzeige(&["+", "Plan", "alle", "2", ""]),
             ["wochen ab Do 26.11."]
@@ -931,37 +930,37 @@ mod tests {
             mit_anzeige(&["+", "Plan", "alle", "2", "wochen", "fr"]),
             ["freitag ab Fr 27.11."]
         );
-        // Ist die Wiederholung vollständig, kommt nichts mehr dazu.
-        assert!(werte(&["+", "Plan", "jeden", "montag", ""]).is_empty());
+        // Once the repeat is complete, nothing more is added.
+        assert!(values(&["+", "Plan", "jeden", "montag", ""]).is_empty());
     }
 
     #[test]
-    fn in_und_naechste_mit_datum() {
+    fn in_and_next_with_date() {
         assert_eq!(
             mit_anzeige(&["+", "Urlaub", "in", "2", ""]),
             ["tagen Sa 28.11.", "wochen Do 10.12.", "monaten Di 26.1."]
         );
         assert_eq!(
-            werte(&["+", "Urlaub", "in", "1", ""]),
+            values(&["+", "Urlaub", "in", "1", ""]),
             ["tag", "woche", "monat"]
         );
         assert_eq!(
             mit_anzeige(&["+", "Urlaub", "nächste", "wo"]),
             ["woche Mo 30.11."]
         );
-        assert!(werte(&["+", "Urlaub", "freitag", ""]).is_empty());
+        assert!(values(&["+", "Urlaub", "freitag", ""]).is_empty());
     }
 
     #[test]
-    fn beim_aendern_auch_termine_und_ohne() {
-        let v = werte(&["ändern", "2", ""]);
+    fn edit_offers_dates_and_none() {
+        let v = values(&["ändern", "2", ""]);
         assert_eq!(v[0], "ohne");
         assert_eq!(v[1], "heute");
         assert!(v.contains(&"jeden".to_string()));
     }
 
     #[test]
-    fn vorschlaege_enthalten_keine_shell_zeichen() {
+    fn suggestions_contain_no_shell_characters() {
         assert_eq!(safe("#haus-&-garten"), "#haus--garten");
         assert_eq!(safe("@o'brien"), "@obrien");
         assert_eq!(safe("#übermorgen"), "#übermorgen");
@@ -969,36 +968,36 @@ mod tests {
     }
 
     #[test]
-    fn aendern_bietet_nummern_dann_themen_personen_und_ohne() {
-        assert_eq!(werte(&["ändern", ""]), vec!["1", "4", "2", "3"]);
+    fn edit_offers_numbers_then_topics_people_and_none() {
+        assert_eq!(values(&["ändern", ""]), vec!["1", "4", "2", "3"]);
         assert_eq!(
-            werte(&["ändern", "2", "#"]),
+            values(&["ändern", "2", "#"]),
             vec!["#arbeit", "#eigenes-projekt", "#haus", "#ohne"]
         );
-        assert_eq!(werte(&["ändern", "2", "oh"]), vec!["ohne"]);
+        assert_eq!(values(&["ändern", "2", "oh"]), vec!["ohne"]);
         assert_eq!(
-            werte(&["ändern", "2", "ohne", ""]),
+            values(&["ändern", "2", "ohne", ""]),
             vec!["termin", "thema", "wiederholung", "@anna", "@tom"]
         );
-        assert_eq!(werte(&["themen", ""]), vec!["ordnen", "umbenennen"]);
+        assert_eq!(values(&["themen", ""]), vec!["ordnen", "umbenennen"]);
         assert_eq!(
-            werte(&["themen", "umbenennen", ""]),
+            values(&["themen", "umbenennen", ""]),
             vec!["arbeit", "eigenes-projekt", "haus"]
         );
-        assert!(werte(&["themen", "umbenennen", "haus", ""]).is_empty());
+        assert!(values(&["themen", "umbenennen", "haus", ""]).is_empty());
     }
 
     #[test]
-    fn zurueck_bietet_nur_das_archiv() {
+    fn restore_offers_only_the_archive() {
         let mut s = store();
         crate::ops::done(&mut s, 2).unwrap();
         let w: Vec<String> = ["zurück", ""].iter().map(|s| s.to_string()).collect();
         let v: Vec<String> = candidates(&s, &w).into_iter().map(|i| i.value).collect();
         assert_eq!(v, vec!["2"]);
-        assert_eq!(werte(&["+", "Plan", "je"]), vec!["jeden"]);
+        assert_eq!(values(&["+", "Plan", "je"]), vec!["jeden"]);
     }
 
-    fn gruppen(words: &[&str]) -> Vec<String> {
+    fn groups(words: &[&str]) -> Vec<String> {
         let w: Vec<String> = words.iter().map(|s| s.to_string()).collect();
         let mut g: Vec<String> = Vec::new();
         for i in candidates(&store(), &w) {
@@ -1010,9 +1009,9 @@ mod tests {
     }
 
     #[test]
-    fn vorschlaege_kommen_in_gruppen() {
+    fn suggestions_come_in_groups() {
         assert_eq!(
-            gruppen(&[""]),
+            groups(&[""]),
             vec![
                 "Für heute",
                 "Ansehen",
@@ -1022,7 +1021,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            gruppen(&["fertig", ""]),
+            groups(&["fertig", ""]),
             vec![
                 "Heute",
                 "#eigenes-projekt · wichtig",
@@ -1030,18 +1029,18 @@ mod tests {
                 "Bei anderen"
             ]
         );
-        assert_eq!(gruppen(&["+", "x", "#"]), vec!["Wichtig", "Weitere"]);
-        assert_eq!(gruppen(&["+", "x", "mo"]), vec!["Termine"]);
+        assert_eq!(groups(&["+", "x", "#"]), vec!["Wichtig", "Weitere"]);
+        assert_eq!(groups(&["+", "x", "mo"]), vec!["Termine"]);
     }
 
     #[test]
-    fn themen_ordnen_bietet_nummern() {
-        // Nach dem Alphabet: 1 Arbeit, 2 Eigenes Projekt, 3 Haus.
-        assert_eq!(werte(&["themen", "ordnen", ""]), vec!["1", "2", "3"]);
+    fn topic_order_offers_numbers() {
+        // Alphabetical: 1 Arbeit, 2 Eigenes Projekt, 3 Haus.
+        assert_eq!(values(&["themen", "ordnen", ""]), vec!["1", "2", "3"]);
         assert_eq!(
-            werte(&["themen", "ordnen", "3", ""]),
+            values(&["themen", "ordnen", "3", ""]),
             vec!["1", "2", "statt"]
         );
-        assert_eq!(werte(&["themen", "ordnen", "3", "1", ""]), vec!["2"]);
+        assert_eq!(values(&["themen", "ordnen", "3", "1", ""]), vec!["2"]);
     }
 }

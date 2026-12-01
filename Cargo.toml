@@ -5,14 +5,18 @@ edition = "2024"
 description = "Was ist heute dran? Aufgaben nach dringend und wichtig, im Terminal."
 license = "GPL-3.0-or-later"
 repository = "https://github.com/kleineLoesungen/cli-focus"
-homepage = "https://github.com/kleineLoesungen/cli-focus"
+homepage = "https://kleineloesungen.github.io/cli-focus/"
 
 [dependencies]
-chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 crossterm = "0.29.0"
+jiff = { version = "1.0.3", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 unicode-width = "0.2.3"
 
-# Für die fertigen Programme im Release (dist).
+# No unsafe code anywhere; clippy warnings fail CI (`-D warnings`).
+[lints.rust]
+unsafe_code = "forbid"
+
+# For the release builds (dist).
 [profile.dist]
 inherits = "release"
 lto = "thin"

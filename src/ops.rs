@@ -1,7 +1,7 @@
-//! Was die Befehle an den Aufgaben ändern. Jede Funktion liefert die Rückmeldung als Text.
+//! What the commands change in the tasks. Every function returns its feedback as text.
 
+use crate::date::days;
 use crate::store::{self, Status, Store, Task};
-use chrono::{Datelike, Days};
 
 use crate::{date, i18n, input, tags, term, tr, trs, view};
 
@@ -54,7 +54,7 @@ pub fn add(store: &mut Store, raw: &str) -> Result<String, String> {
     Ok(msg)
 }
 
-/// `focus heute 4 [statt 2]` – höchstens `today_limit()` offene Aufgaben auf heute.
+/// `focus heute 4 [statt 2]` – at most `today_limit()` open tasks on today.
 pub fn put_today(store: &mut Store, nr: u32, instead: Option<u32>) -> Result<String, String> {
     let i = index(store, nr)?;
     if store.tasks[i].status == Status::Today {
@@ -124,8 +124,8 @@ pub fn put_today(store: &mut Store, nr: u32, instead: Option<u32>) -> Result<Str
     Ok(out)
 }
 
-/// Wie wichtig eine Aufgabe für heute ist: 0 wichtig und dringend, 1 wichtig,
-/// 2 dringend, 3 nichts davon.
+/// How important a task is for today: 0 important and urgent, 1 important,
+/// 2 urgent, 3 neither.
 pub fn rank(store: &Store, t: &Task) -> u8 {
     match (store.is_important(t), store.is_urgent(t)) {
         (true, true) => 0,
@@ -147,20 +147,20 @@ fn rank_label(r: u8) -> String {
     }
 }
 
-/// Was die Nachfrage vor `focus heute` ergab.
+/// What the question before `focus heute` resulted in.
 pub enum Check {
-    /// Nichts Wichtigeres offen: einfach machen.
+    /// Nothing more important open: just do it.
     Go,
-    /// Ohne Terminal zum Fragen: machen, aber darauf hinweisen.
+    /// No terminal to ask in: do it, but point it out.
     GoWithHint(String),
-    /// Du hast nein gesagt.
+    /// You said no.
     Stop(String),
 }
 
-/// Vor dem Legen auf heute: Gibt es Wichtigeres? Die Rangfolge ist wichtig und
-/// dringend, wichtig, dringend, nichts davon. Gibt es offene Aufgaben weiter
-/// oben, nennt Focus ihre Zahl und bis zu drei davon und fragt, ob es wirklich
-/// diese sein soll. `also`: Aufgaben aus demselben Befehl zählen nicht mit.
+/// Before putting a task on today: is there anything more important? The order is
+/// important and urgent, important, urgent, neither. If there are open tasks
+/// higher up, Focus names their count and up to three of them and asks whether
+/// it really should be this one. `also`: tasks from the same command don't count.
 pub fn focus_check(store: &Store, nr: u32, also: &[u32]) -> Result<Check, String> {
     let i = index(store, nr)?;
     let t = &store.tasks[i];
@@ -258,12 +258,12 @@ pub fn done(store: &mut Store, nr: u32) -> Result<String, String> {
         term::green("✓"),
         t.display()
     );
-    // Eine Wiederholung legt beim Abhaken die nächste an.
+    // Checking off a repeating task creates the next one.
     if let (Some(n), Some(due)) = (t.every, t.due) {
-        let step = Days::new(7 * n as u64);
+        let step = days(7 * n as u64);
         let mut next = due + step;
         while next <= today {
-            next = next + step;
+            next += step;
         }
         let mut again = Task::new(t.text.clone(), Some(next), today);
         again.every = Some(n);
@@ -321,8 +321,8 @@ pub fn strike(store: &mut Store, nr: u32) -> Result<String, String> {
     ))
 }
 
-/// `focus zurück 4` – holt Erledigtes oder Gestrichenes aus dem Archiv.
-/// `focus archiv löschen 4`: aus dem Archiv, unwiderruflich. Die Notizen gehen mit.
+/// `focus zurück 4` – brings back a done or dropped task from the archive.
+/// `focus archiv löschen 4`: from the archive, irreversibly. The notes go too.
 pub fn purge(store: &mut Store, nr: u32) -> Result<String, String> {
     let i = store
         .find_restorable(nr)
@@ -336,7 +336,7 @@ pub fn purge(store: &mut Store, nr: u32) -> Result<String, String> {
     ))
 }
 
-/// `focus archiv leeren`: alles Erledigte und Gestrichene, unwiderruflich.
+/// `focus archiv leeren`: everything done and dropped, irreversibly.
 pub fn purge_all(store: &mut Store) -> usize {
     let today = store.today;
     let before = store.tasks.len();
@@ -344,7 +344,7 @@ pub fn purge_all(store: &mut Store) -> usize {
     before - store.tasks.len()
 }
 
-/// Wie viele Aufgaben gerade im Archiv stehen.
+/// How many tasks are in the archive right now.
 pub fn archived_count(store: &Store) -> usize {
     store
         .tasks
@@ -360,7 +360,7 @@ fn not_in_archive(nr: u32) -> String {
     )
 }
 
-/// „8 Aufgaben endgültig gelöscht.“
+/// “8 tasks deleted for good.”
 pub fn purged_message(n: usize) -> String {
     match (i18n::en(), n) {
         (false, 1) => "1 Aufgabe endgültig gelöscht.".to_string(),
@@ -376,7 +376,7 @@ pub fn restore(store: &mut Store, nr: u32) -> Result<String, String> {
         .ok_or_else(|| not_in_archive(nr))?;
     let today = store.today;
     let old = store.tasks[i].clone();
-    // Beim Abhaken einer Wiederholung entstand die nächste – die wird wieder entfernt.
+    // Checking off a repeat created the next one – that one is removed again.
     let mut note = String::new();
     if old.status == Status::Done && old.every.is_some() {
         let next = store.tasks.iter().position(|t| {
@@ -448,8 +448,8 @@ pub fn delegate(store: &mut Store, nr: u32, person: &str) -> Result<String, Stri
     ))
 }
 
-/// Was heute fällig ist, gehört auf die Liste für heute – solange dort Platz ist.
-/// Die Grenze bleibt; ist sie erreicht, sagt Focus, wie man tauscht.
+/// What's due today belongs on today's list – as long as there's room.
+/// The limit stays; once it's reached, Focus says how to swap.
 fn due_today_note(store: &mut Store, nr: u32) -> Option<String> {
     let i = store.find(nr)?;
     let t = &store.tasks[i];
@@ -488,8 +488,8 @@ fn new_topic_note(tag: &str, above: bool) -> String {
     }
 }
 
-/// `focus ändern 4 …` – ändert nur, was angegeben ist, in derselben Schreibweise
-/// wie beim Aufschreiben. Dazu `ohne termin`, `ohne thema` (oder `#ohne`), `ohne @anna`.
+/// `focus ändern 4 …` – changes only what is given, in the same notation as when
+/// writing it down. Plus `ohne termin`, `ohne thema` (or `#ohne`), `ohne @anna`.
 pub fn change(store: &mut Store, nr: u32, raw: &str) -> Result<String, String> {
     let i = index(store, nr)?;
     let today = store.today;
@@ -576,7 +576,7 @@ pub fn change(store: &mut Store, nr: u32, raw: &str) -> Result<String, String> {
         .map(String::from)
         .collect();
     if !new_words.is_empty() {
-        // Neuer Text; Personen und Thema der Aufgabe bleiben, wenn nichts anderes dasteht.
+        // New text; people and topic of the task stay unless something else is given.
         let kept: Vec<String> = words
             .iter()
             .filter(|w| tags::is_tag(w, '@') || tags::is_tag(w, '#'))
@@ -649,8 +649,8 @@ pub fn change(store: &mut Store, nr: u32, raw: &str) -> Result<String, String> {
     Ok(msg)
 }
 
-/// `focus themen umbenennen haus garten` – in der Liste und in allen Aufgaben,
-/// auch den erledigten. Gibt es das neue Thema schon, werden beide eins.
+/// `focus themen umbenennen haus garten` – in the list and in all tasks,
+/// done ones included. If the new topic exists already, the two become one.
 pub fn rename_topic(store: &mut Store, old: &str, new: &str) -> Result<String, String> {
     let all: Vec<String> = store.all_topics().cloned().collect();
     let from = match old.trim().parse::<usize>() {
@@ -715,7 +715,7 @@ pub fn rename_topic(store: &mut Store, old: &str, new: &str) -> Result<String, S
         1 => tr!("1 offene Aufgabe", "1 open task"),
         n => tr!("{n} offene Aufgaben", "{n} open tasks"),
     };
-    // Die Notizen ziehen mit, beim Zusammenlegen hinten an.
+    // The notes move along; when merging, they're appended.
     if let Some(moved) = store.topic_notes.remove(&from_key) {
         store
             .topic_notes
@@ -745,7 +745,7 @@ pub fn rename_topic(store: &mut Store, old: &str, new: &str) -> Result<String, S
     }
 }
 
-/// Gibt einer Aufgabe ein Thema (Nummer aus der Themenliste oder ein Name).
+/// Gives a task a topic (number from the topic list or a name).
 pub fn set_topic(store: &mut Store, nr: u32, choice: &str) -> Result<String, String> {
     let i = index(store, nr)?;
     let all: Vec<String> = store.all_topics().cloned().collect();
@@ -814,7 +814,7 @@ pub fn set_topic(store: &mut Store, nr: u32, choice: &str) -> Result<String, Str
     Ok(msg)
 }
 
-/// Ein Thema aus seiner Nummer in `focus themen ordnen`.
+/// A topic from its number in `focus themen ordnen`.
 fn topic_by_nr(all: &[String], w: &str) -> Result<String, String> {
     match w.parse::<usize>() {
         Ok(n) if (1..=all.len()).contains(&n) => Ok(all[n - 1].clone()),
@@ -829,8 +829,8 @@ fn topic_by_nr(all: &[String], w: &str) -> Result<String, String> {
     }
 }
 
-/// `focus themen ordnen 1 3 4` wählt die wichtigen Themen,
-/// `focus themen ordnen 2 statt 3` tauscht eins aus.
+/// `focus themen ordnen 1 3 4` picks the important topics,
+/// `focus themen ordnen 2 statt 3` swaps one.
 pub fn reorder(store: &mut Store, picks: &[String]) -> Result<String, String> {
     let all = store.numbered_topics();
     if let Some(p) = picks.iter().position(|w| i18n::word(w) == "statt") {
@@ -902,8 +902,8 @@ pub fn reorder(store: &mut Store, picks: &[String]) -> Result<String, String> {
     Ok(msg)
 }
 
-/// `focus themen ordnen` ohne Nummern: alle Themen mit Nummer zeigen und im
-/// Terminal fragen. `None`, wenn sich nichts geändert hat.
+/// `focus themen ordnen` without numbers: show all topics with their number and
+/// ask in the terminal. `None` if nothing changed.
 pub fn reorder_interactive(store: &mut Store) -> Result<Option<String>, String> {
     if store.all_topics().next().is_none() {
         println!(
@@ -939,7 +939,7 @@ pub fn reorder_interactive(store: &mut Store) -> Result<Option<String>, String> 
     reorder(store, &picks).map(Some)
 }
 
-/// Für das Aufräumen: „Bei Anna nachhaken“ als neue Aufgabe auf heute.
+/// For the review: “follow up with Anna” as a new task on today.
 pub fn follow_up(store: &mut Store, nr: u32) -> Result<String, String> {
     let i = index(store, nr)?;
     let today = store.today;
@@ -960,18 +960,18 @@ pub fn follow_up(store: &mut Store, nr: u32) -> Result<String, String> {
     put_today(store, new_nr, None)
 }
 
-/// „Diese Woche“: fällig am Sonntag, außer es ist schon früher fällig. Zählt
-/// das Wochenende nicht mit, ist es der Freitag (am Wochenende selbst bleibt es
-/// der Sonntag).
+/// “This week”: due on Sunday, unless it's already due earlier. If the
+/// weekend doesn't count, it's Friday (on the weekend itself it stays
+/// Sunday).
 pub fn this_week(store: &mut Store, nr: u32) -> Result<String, String> {
     let i = index(store, nr)?;
     let today = store.today;
     let mut sunday = date::end_of_week(today);
-    if !store.weekend && today.weekday().num_days_from_monday() < 5 {
-        sunday = sunday - Days::new(2);
+    if !store.weekend && crate::date::weekday_index(today) < 5 {
+        sunday -= days(2);
     }
     let t = &mut store.tasks[i];
-    // Ein früherer Termin bleibt, ein verstrichener nicht.
+    // An earlier due date stays, a past one doesn't.
     t.due = Some(match t.due {
         Some(d) if d >= today && d < sunday => d,
         _ => sunday,
@@ -1010,20 +1010,15 @@ pub fn parse_nr(s: &str) -> Result<u32, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::NaiveDate;
     use std::path::PathBuf;
 
-    fn leer() -> Store {
-        Store::parse(
-            "",
-            PathBuf::from("t.md"),
-            NaiveDate::from_ymd_opt(2026, 11, 26).unwrap(),
-        )
+    fn empty_store() -> Store {
+        Store::parse("", PathBuf::from("t.md"), jiff::civil::date(2026, 11, 26))
     }
 
     #[test]
-    fn die_ersten_drei_themen_sind_wichtig_das_vierte_nicht() {
-        let mut s = leer();
+    fn the_first_three_topics_are_important_the_fourth_is_not() {
+        let mut s = empty_store();
         for t in ["A #eins", "B #zwei", "C #drei", "D #vier"] {
             add(&mut s, t).unwrap();
         }
@@ -1032,8 +1027,8 @@ mod tests {
     }
 
     #[test]
-    fn heute_nimmt_hoechstens_drei() {
-        let mut s = leer();
+    fn today_takes_at_most_three() {
+        let mut s = empty_store();
         for t in ["A", "B", "C", "D"] {
             add(&mut s, t).unwrap();
         }
@@ -1047,16 +1042,16 @@ mod tests {
     }
 
     #[test]
-    fn mehr_als_drei_wichtige_themen_lehnt_ordnen_ab() {
-        let mut s = leer();
+    fn ordering_rejects_more_than_three_important_topics() {
+        let mut s = empty_store();
         for t in ["A #eins", "B #zwei", "C #drei", "D #vier"] {
             add(&mut s, t).unwrap();
         }
-        let vier: Vec<String> = ["1", "2", "3", "4"].iter().map(|s| s.to_string()).collect();
-        assert!(reorder(&mut s, &vier).is_err());
-        // Nummern nach dem Alphabet: 1 Drei, 2 Eins, 3 Vier, 4 Zwei.
-        let neu: Vec<String> = ["3", "2"].iter().map(|s| s.to_string()).collect();
-        reorder(&mut s, &neu).unwrap();
+        let four: Vec<String> = ["1", "2", "3", "4"].iter().map(|s| s.to_string()).collect();
+        assert!(reorder(&mut s, &four).is_err());
+        // Numbers by alphabet: 1 Drei, 2 Eins, 3 Vier, 4 Zwei.
+        let picks: Vec<String> = ["3", "2"].iter().map(|s| s.to_string()).collect();
+        reorder(&mut s, &picks).unwrap();
         assert_eq!(s.important, vec!["Eins", "Vier"]);
         assert_eq!(s.other, vec!["Drei", "Zwei"]);
         let name: Vec<String> = ["eins"].iter().map(|s| s.to_string()).collect();
@@ -1064,8 +1059,8 @@ mod tests {
     }
 
     #[test]
-    fn themen_tauschen_mit_statt() {
-        let mut s = leer();
+    fn topics_swap_with_instead() {
+        let mut s = empty_store();
         for t in ["A #eins", "B #zwei", "C #drei"] {
             add(&mut s, t).unwrap();
         }
@@ -1081,8 +1076,8 @@ mod tests {
     }
 
     #[test]
-    fn abgeben_und_zurueck() {
-        let mut s = leer();
+    fn delegate_and_take_back() {
+        let mut s = empty_store();
         add(&mut s, "Fotos schicken").unwrap();
         delegate(&mut s, 1, "@anna").unwrap();
         assert_eq!(s.tasks[0].status, Status::Waiting);
@@ -1092,16 +1087,16 @@ mod tests {
     }
 
     #[test]
-    fn thema_geben_ersetzt_das_alte() {
-        let mut s = leer();
+    fn giving_a_topic_replaces_the_old_one() {
+        let mut s = empty_store();
         add(&mut s, "Keller ausmisten #haus").unwrap();
         set_topic(&mut s, 1, "Eigenes Projekt").unwrap();
         assert_eq!(s.tasks[0].text, "Keller ausmisten #eigenes-projekt");
     }
 
     #[test]
-    fn aendern_aendert_nur_was_dasteht() {
-        let mut s = leer();
+    fn edit_changes_only_what_is_given() {
+        let mut s = empty_store();
         add(&mut s, "Mit @anna Urlaub abstimmen").unwrap();
         change(&mut s, 1, "#familie").unwrap();
         assert_eq!(s.tasks[0].text, "Mit @anna Urlaub abstimmen #familie");
@@ -1119,25 +1114,25 @@ mod tests {
     }
 
     #[test]
-    fn termin_heute_kommt_auf_die_liste_solange_platz_ist() {
-        let mut s = leer();
+    fn due_today_goes_on_the_list_while_there_is_room() {
+        let mut s = empty_store();
         let msg = add(&mut s, "Rechnung zahlen heute").unwrap();
         assert!(msg.contains("steht jetzt auf heute"));
         add(&mut s, "Keller").unwrap();
         add(&mut s, "Bericht morgen").unwrap();
-        // Ein Termin morgen ändert an der Liste nichts.
+        // A due date tomorrow doesn't change the list.
         assert_eq!(s.today_open().len(), 1);
         change(&mut s, 2, "heute").unwrap();
         assert_eq!(s.today_open().len(), 2);
-        // Andere Änderungen legen nichts auf heute, auch wenn heute fällig.
+        // Other changes put nothing on today, even if due today.
         later(&mut s, 2).unwrap();
         change(&mut s, 2, "#haus").unwrap();
         assert_eq!(s.today_open().len(), 1);
     }
 
     #[test]
-    fn termin_heute_bei_voller_liste_nennt_den_tausch() {
-        let mut s = leer();
+    fn due_today_with_a_full_list_names_the_swap() {
+        let mut s = empty_store();
         for t in ["A", "B", "C", "D"] {
             add(&mut s, t).unwrap();
         }
@@ -1150,8 +1145,8 @@ mod tests {
     }
 
     #[test]
-    fn wiederholung_legt_beim_abhaken_die_naechste_an() {
-        let mut s = leer();
+    fn a_repeat_creates_the_next_one_when_checked_off() {
+        let mut s = empty_store();
         let msg = add(&mut s, "Wochenplan #arbeit jeden montag").unwrap();
         assert!(msg.contains("jeden Montag"), "{msg}");
         let msg = done(&mut s, 1).unwrap();
@@ -1159,21 +1154,21 @@ mod tests {
             msg.contains("Nächstes Mal: Aufgabe 2, fällig Montag 7.12."),
             "{msg}"
         );
-        // Versehen: zurück holt die alte und entfernt die nächste wieder.
+        // Mistake: restoring brings back the old one and removes the next one again.
         restore(&mut s, 1).unwrap();
-        let offen: Vec<u32> = s
+        let open_nrs: Vec<u32> = s
             .tasks
             .iter()
             .filter(|t| t.is_active())
             .map(|t| t.nr)
             .collect();
-        assert_eq!(offen, vec![1]);
+        assert_eq!(open_nrs, vec![1]);
         assert_eq!(s.tasks[0].due.map(date::to_file), Some("30.11.2026".into()));
     }
 
     #[test]
-    fn zurueck_holt_erledigtes_auf_heute_und_gestrichenes_zurueck() {
-        let mut s = leer();
+    fn restore_brings_done_to_today_and_dropped_back() {
+        let mut s = empty_store();
         add(&mut s, "A").unwrap();
         add(&mut s, "B").unwrap();
         put_today(&mut s, 1, None).unwrap();
@@ -1185,8 +1180,8 @@ mod tests {
     }
 
     #[test]
-    fn aendern_setzt_und_entfernt_die_wiederholung() {
-        let mut s = leer();
+    fn edit_sets_and_removes_the_repeat() {
+        let mut s = empty_store();
         add(&mut s, "Gießen").unwrap();
         change(&mut s, 1, "alle 2 wochen freitag").unwrap();
         assert_eq!(s.tasks[0].every, Some(2));
@@ -1196,8 +1191,8 @@ mod tests {
     }
 
     #[test]
-    fn aendern_legt_ein_neues_thema_an() {
-        let mut s = leer();
+    fn edit_creates_a_new_topic() {
+        let mut s = empty_store();
         add(&mut s, "Keller ausmisten").unwrap();
         let msg = change(&mut s, 1, "#haus").unwrap();
         assert!(msg.contains("Neues Thema #haus"));
@@ -1205,21 +1200,21 @@ mod tests {
     }
 
     #[test]
-    fn umbenennen_aendert_liste_und_aufgaben() {
-        let mut s = leer();
+    fn rename_changes_list_and_tasks() {
+        let mut s = empty_store();
         add(&mut s, "Bericht #arbiet").unwrap();
         add(&mut s, "Angebot #arbiet").unwrap();
         done(&mut s, 2).unwrap();
         rename_topic(&mut s, "arbiet", "Arbeit").unwrap();
         assert_eq!(s.important, vec!["Arbeit"]);
         assert_eq!(s.tasks[0].text, "Bericht #arbeit");
-        // Auch Erledigtes zieht mit, damit die Wochenpunkte stimmen.
+        // Done tasks move along too, so the dots for the week stay right.
         assert_eq!(s.tasks[1].text, "Angebot #arbeit");
     }
 
     #[test]
-    fn umbenennen_auf_ein_vorhandenes_thema_legt_zusammen() {
-        let mut s = leer();
+    fn renaming_to_an_existing_topic_merges() {
+        let mut s = empty_store();
         add(&mut s, "A #arbeit").unwrap();
         add(&mut s, "B #job").unwrap();
         let msg = rename_topic(&mut s, "job", "arbeit").unwrap();
@@ -1230,8 +1225,8 @@ mod tests {
     }
 
     #[test]
-    fn nachhaken_landet_auf_heute() {
-        let mut s = leer();
+    fn follow_up_lands_on_today() {
+        let mut s = empty_store();
         add(&mut s, "Fotos schicken #familie").unwrap();
         delegate(&mut s, 1, "@anna").unwrap();
         follow_up(&mut s, 1).unwrap();

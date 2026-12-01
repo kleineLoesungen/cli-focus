@@ -1,9 +1,9 @@
-//! `focus web`: dasselbe Focus im Browser-Tab, im Look des Terminals.
+//! `focus web`: the same Focus in a browser tab, looking like the terminal.
 //!
-//! Ein kleiner Server nur auf 127.0.0.1, ohne weitere Abhängigkeiten. Jeder
-//! Befehl läuft als eigener `focus`-Aufruf, genau wie im Terminal; die Seite
-//! zeigt die Antwort und oben immer die Liste für heute. Dazu: Links und
-//! Aufgabennummern zum Anklicken, Tab-Taste, frühere Befehle mit ↑.
+//! A small server on 127.0.0.1 only, without extra dependencies. Every
+//! command runs as its own `focus` call, exactly as in the terminal; the page
+//! shows the answer and always today's list on top. Plus: clickable links and
+//! task numbers, the Tab key, earlier commands with ↑.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -15,8 +15,8 @@ use crate::{i18n, term, tr, trs};
 
 const PAGE: &str = include_str!("web.html");
 
-/// Die Seite in der gewählten Sprache. Sie steht auf Deutsch in `web.html`;
-/// für Englisch werden die wenigen Texte ersetzt.
+/// The page in the chosen language. It is written in German in `web.html`;
+/// for English the few texts are replaced.
 fn page() -> String {
     if !i18n::en() {
         return PAGE.to_string();
@@ -28,8 +28,8 @@ fn page() -> String {
     p
 }
 
-/// Die englischen Texte der Seite. Manche stehen in JavaScript zwischen einfachen
-/// Anführungszeichen – darum kein Apostroph darin („is not“ statt „isn't“).
+/// The English texts of the page. Some sit in JavaScript between single
+/// quotes – so no apostrophe in them (“is not” instead of “isn't”).
 const EN: &[(&str, &str)] = &[
     ("<html lang=\"de\">", "<html lang=\"en\">"),
     (
@@ -96,11 +96,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "I can't find my own program: {e}"
         )
     })?;
-    // Immer nur ein Befehl auf einmal: zwei gleichzeitige könnten sich die Datei überschreiben.
+    // Only one command at a time: two at once could overwrite each other's file.
     let lock = Arc::new(Mutex::new(exe));
     for stream in listener.incoming().flatten() {
         let lock = Arc::clone(&lock);
-        // Ein eigener Faden je Verbindung: Browser öffnen gern Verbindungen auf Vorrat.
+        // One thread per connection: browsers like to open connections in advance.
         std::thread::spawn(move || {
             let _ = handle(stream, port, &lock);
         });
@@ -170,7 +170,10 @@ fn handle(
         );
     }
     match (req.method.as_str(), req.path.as_str()) {
-        ("GET", "/") => respond(&mut stream, "200 OK", "text/html; charset=utf-8", &page()),
+        ("GET", "/") => {
+            let nonce = nonce();
+            respond_page(&mut stream, &with_nonce(&page(), &nonce), &nonce)
+        }
         ("POST", "/befehl") => {
             let (cols, line) = split_body(&req.body);
             let mut words = words(line);
@@ -208,10 +211,10 @@ fn handle(
     }
 }
 
-/// Nur die eigene Seite darf Befehle schicken. Der Host-Kopf schützt vor
-/// fremden Seiten, die sich als 127.0.0.1 ausgeben (DNS-Rebinding); der eigene
-/// Kopf `X-Focus` kann von fremden Seiten nicht ohne Rückfrage gesetzt werden,
-/// und diese Rückfrage (OPTIONS) beantwortet Focus nicht.
+/// Only our own page may send commands. The Host header protects against
+/// other sites posing as 127.0.0.1 (DNS rebinding); other sites can't set the
+/// custom header `X-Focus` without a preflight, and Focus never answers that
+/// preflight (OPTIONS).
 fn allowed(req: &Request, port: u16) -> bool {
     let hosts = [format!("127.0.0.1:{port}"), format!("localhost:{port}")];
     if !hosts.contains(&req.host) {
@@ -227,7 +230,7 @@ fn allowed(req: &Request, port: u16) -> bool {
             .is_none_or(|o| hosts.iter().any(|h| *o == format!("http://{h}")))
 }
 
-/// Erste Zeile: Breite in Zeichen, zweite: der Befehl.
+/// First line: width in characters, second: the command.
 fn split_body(body: &str) -> (usize, &str) {
     match body.split_once('\n') {
         Some((cols, line)) => (
@@ -238,7 +241,7 @@ fn split_body(body: &str) -> (usize, &str) {
     }
 }
 
-/// Die Wörter des Befehls; ein „focus“ oder „f“ vorne darf mitgetippt werden.
+/// The words of the command; a leading “focus” or “f” may be typed along.
 fn words(line: &str) -> Vec<String> {
     let mut w: Vec<String> = line.split_whitespace().map(String::from).collect();
     if w.first().is_some_and(|f| f == "focus" || f == "f") {
@@ -268,17 +271,59 @@ fn focus(exe: &std::path::Path, args: &[String], cols: usize) -> String {
     }
 }
 
+/// Headers sent with every response: no caching, no MIME sniffing, no
+/// referrer to linked sites, and no embedding in other pages (clickjacking).
+const SECURITY_HEADERS: &str = "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\n";
+
 fn respond(stream: &mut TcpStream, status: &str, kind: &str, body: &str) -> std::io::Result<()> {
     write!(
         stream,
-        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{body}",
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\n{SECURITY_HEADERS}Connection: close\r\n\r\n{body}",
         body.len()
     )?;
     stream.flush()
 }
 
-/// Terminal-Text als HTML: Farben als Klassen, Links anklickbar, Aufgabennummern
-/// am Zeilenanfang (und in den vier Feldern) zeigen beim Klick die Aufgabe.
+/// The page itself, with a Content-Security-Policy: only its own inline
+/// scripts (marked with the nonce) run, requests go only back to this server.
+fn respond_page(stream: &mut TcpStream, body: &str, nonce: &str) -> std::io::Result<()> {
+    write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n{SECURITY_HEADERS}Content-Security-Policy: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len(),
+        csp(nonce)
+    )?;
+    stream.flush()
+}
+
+fn csp(nonce: &str) -> String {
+    format!(
+        "default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; \
+         img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; \
+         frame-ancestors 'none'"
+    )
+}
+
+/// A fresh, unguessable value per page load. `RandomState` is seeded randomly
+/// by the standard library, so no extra dependency is needed.
+fn nonce() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+    h.write_u128(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or_default(),
+    );
+    format!("{:016x}", h.finish())
+}
+
+fn with_nonce(page: &str, nonce: &str) -> String {
+    page.replace("<script>", &format!("<script nonce=\"{nonce}\">"))
+}
+
+/// Terminal text as HTML: colors as classes, links clickable, task numbers
+/// at the start of a line (and in the four quadrants) show the task on click.
 pub fn to_html(text: &str) -> String {
     let mut out = String::new();
     for (i, line) in text.lines().enumerate() {
@@ -291,7 +336,7 @@ pub fn to_html(text: &str) -> String {
 }
 
 fn line_html(line: &str) -> String {
-    // Erst in Abschnitte mit gleicher Farbe zerlegen.
+    // First split into runs of the same color.
     let mut spans: Vec<(Vec<&'static str>, String)> = Vec::new();
     let mut classes: Vec<&'static str> = Vec::new();
     let mut rest = line;
@@ -334,10 +379,10 @@ fn line_html(line: &str) -> String {
     out
 }
 
-/// Wo in der Zeile Aufgabennummern stehen: Byte-Bereich und Nummer.
-/// Erkannt wird eine Zahl, vor der nur Leerraum steht (am Zeilenanfang oder
-/// nach einem „│“ der vier Felder) und nach der zwei Leerzeichen oder ein
-/// Zeichen wie ▶ · ✓ × folgen.
+/// Where task numbers are in the line: byte range and number.
+/// A number is recognized if only whitespace precedes it (at the start of the
+/// line or after a “│” of the four quadrants) and two spaces or a
+/// character like ▶ · ✓ × follow it.
 fn task_nrs(line: &str) -> Vec<(usize, usize, String)> {
     let starts = std::iter::once(0).chain(line.match_indices('│').map(|(p, m)| p + m.len()));
     let mut found = Vec::new();
@@ -364,8 +409,8 @@ fn task_nrs(line: &str) -> Vec<(usize, usize, String)> {
     found
 }
 
-/// HTML-sicher machen; Links, Aufgabennummern, `#themen` und `@personen` werden anklickbar.
-/// `offset` ist die Lage von `s` in der ganzen Zeile.
+/// Make HTML-safe; links, task numbers, `#topics` and `@people` become clickable.
+/// `offset` is the position of `s` in the whole line.
 fn linkify(s: &str, offset: usize, nrs: &[(usize, usize, String)]) -> String {
     let mut out = String::new();
     let mut i = 0;
@@ -410,18 +455,18 @@ fn linkify(s: &str, offset: usize, nrs: &[(usize, usize, String)]) -> String {
     out
 }
 
-/// `#thema` oder `@person` am Anfang von `s`, ohne Satzzeichen dahinter.
-/// Die Platzhalter aus den Hinweisen (`@name`, `#thema`) zählen nicht.
+/// `#topic` or `@person` at the start of `s`, without trailing punctuation.
+/// The placeholders from the hints (`@name`, `#thema`) don't count.
 fn tag_at(s: &str) -> Option<&str> {
     if !s.starts_with(['#', '@']) {
         return None;
     }
-    // Ein Punkt gehört dazu, wenn danach noch etwas kommt: `@michael.l`, aber nicht `@tom.`
+    // A dot belongs to it if something follows: `@michael.l`, but not `@tom.`
     let end = s[1..]
         .find(|c: char| !(c.is_alphanumeric() || matches!(c, '-' | '_' | '.')))
         .map_or(s.len(), |p| p + 1);
     let tag = s[..end].trim_end_matches(['-', '_', '.']);
-    // Angeschnitten („@michael…“): lieber kein Link als einer zum falschen Namen.
+    // Cut off (“@michael…”): better no link than one to the wrong name.
     if s[tag.len()..].starts_with('…') {
         return None;
     }
@@ -440,7 +485,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn englische_texte_zerbrechen_kein_javascript() {
+    fn english_texts_dont_break_javascript() {
         for (de, en) in EN {
             assert!(PAGE.contains(de), "nicht in web.html: {de}");
             let inner = en.trim_matches('\'');
@@ -449,7 +494,7 @@ mod tests {
     }
 
     #[test]
-    fn farben_werden_zu_klassen() {
+    fn colors_become_classes() {
         assert_eq!(
             to_html(" \x1b[32m✓\x1b[0m Aufgabe <1>"),
             " <span class=\"green\">✓</span> Aufgabe &lt;1&gt;"
@@ -457,7 +502,7 @@ mod tests {
     }
 
     #[test]
-    fn links_und_nummern_sind_anklickbar() {
+    fn links_and_numbers_are_clickable() {
         let h = to_html(" Siehe https://notion.so/x?a=1&b=2.");
         assert!(
             h.contains("<a href=\"https://notion.so/x?a=1&amp;b=2\""),
@@ -475,7 +520,7 @@ mod tests {
     }
 
     #[test]
-    fn themen_und_personen_sind_anklickbar() {
+    fn topics_and_people_are_clickable() {
         let h = to_html("   3 · Keller ausmisten    bei @tom  #eigenes-projekt");
         assert!(
             h.contains("<a href=\"#\" data-cmd=\"@tom\">@tom</a>"),
@@ -495,13 +540,25 @@ mod tests {
     }
 
     #[test]
-    fn gewoehnliche_zahlen_bleiben_text() {
+    fn ordinary_numbers_stay_text() {
         assert!(!to_html(" 1 wartet auf andere → focus alles").contains("data-cmd"));
         assert!(!to_html(" Samstag, 28. November   0 von 1 erledigt").contains("data-cmd"));
     }
 
     #[test]
-    fn fremde_seiten_duerfen_nichts_schicken() {
+    fn page_scripts_carry_the_nonce_of_the_policy() {
+        let n = nonce();
+        assert_eq!(n.len(), 16);
+        assert_ne!(n, nonce());
+        let html = with_nonce(PAGE, &n);
+        assert!(!html.contains("<script>"));
+        assert!(html.matches(&format!("<script nonce=\"{n}\">")).count() >= 2);
+        assert!(csp(&n).contains(&format!("script-src 'nonce-{n}'")));
+        assert!(csp(&n).contains("frame-ancestors 'none'"));
+    }
+
+    #[test]
+    fn other_sites_may_not_send_anything() {
         let req = |host: &str, origin: Option<&str>, header: bool| Request {
             method: "POST".into(),
             path: "/befehl".into(),
@@ -526,7 +583,7 @@ mod tests {
     }
 
     #[test]
-    fn focus_vorne_darf_mitgetippt_werden() {
+    fn a_leading_focus_may_be_typed() {
         assert_eq!(words("f + Brot"), ["+", "Brot"]);
         assert_eq!(words("focus fertig 2"), ["fertig", "2"]);
         assert_eq!(split_body("90\nheute 3"), (90, "heute 3"));

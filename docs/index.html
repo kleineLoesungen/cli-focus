@@ -52,7 +52,7 @@ a { color: var(--accent-2); }
 code, pre, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
 code { background: var(--code-bg); padding: .1em .35em; border-radius: 5px; font-size: .9em; }
 
-/* Sprache: alles gibt es zweimal, gezeigt wird eine Fassung. */
+/* Language: everything exists twice, one version is shown. */
 html[data-lang="en"] [data-l="de"], html[data-lang="de"] [data-l="en"] { display: none !important; }
 
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
@@ -85,7 +85,7 @@ h1 { font-size: clamp(36px, 5.2vw, 58px); line-height: 1.05; letter-spacing: -.0
 .copy:hover { border-color: var(--term-dim); }
 .hero .more { margin-top: 14px; font-size: 15px; color: var(--muted); }
 
-/* Ein Terminalfenster – immer dunkel, wie das Original. */
+/* A terminal window – always dark, like the original. */
 .term {
   margin: 0; background: var(--term-bg); border-radius: 12px; box-shadow: var(--shadow);
   border: 1px solid var(--term-line); overflow: hidden; min-width: 0;
@@ -254,6 +254,73 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 
     <div class="case">
       <div class="text">
+        <h3><span data-l="en">Planning the day</span><span data-l="de">Den Tag planen</span></h3>
+        <p data-l="en">One list instead of five views: what's important and urgent, what's important without a rush, what's only urgent, and where to follow up – each by due date. Then put the right ones on today.</p>
+        <p data-l="de">Eine Liste statt fünf Ansichten: was wichtig und dringend ist, was wichtig ohne Eile, was nur dringend, und wo du nachhaken solltest – jeweils nach Fälligkeit. Dann legst du die richtigen auf heute.</p>
+        <span class="kbd"><span data-l="en">focus plan</span><span data-l="de">focus planen</span></span>
+      </div>
+      <figure class="term" data-l="en"><div class="bar"><i></i><i></i><i></i><span>focus plan</span></div><pre><span class="cmd"><b>$</b> focus plan</span>
+
+ <span class="b">Plan for today</span>                                           <span class="d">Today: 0 of 3</span>
+ <span class="d">──────────────────────────────────────────────────────────────────────</span>
+ 2 due soon · 5 important, no rush · 1 to follow up · 2 neither
+
+ <span class="b">IMPORTANT AND URGENT</span>
+  <span class="d">Tomorrow</span>
+   <span class="d">  2</span>  <span class="b">prepare presentation</span> · #work · due tomorrow · for 3 days
+
+ <span class="b">IMPORTANT, NO RUSH</span>
+  <span class="d">Next 7 days</span>
+   <span class="d"> 11</span>  <span class="b">weekly plan</span> · #work · due Monday · for 3 days
+  <span class="d">No date</span>
+   <span class="d">  1</span>  <span class="b">send offer to client</span> · #work · for 3 days
+   <span class="d">  3</span>  <span class="b">plan vacation</span> · #family · for 3 days
+   <span class="d">  4</span>  <span class="b">buy running shoes</span> · #health · for 3 days
+
+ <span class="b">URGENT, NOT IMPORTANT</span>
+  <span class="d">Tomorrow</span>
+   <span class="d">  6</span>  <span class="b">file travel expenses</span> · #home · due tomorrow · for 3 days
+
+ <span class="b">FOLLOW UP</span>
+  <span class="d">No date</span>
+   <span class="d">  8</span>  <span class="b">review contract</span> · waiting for @tom · for 12 days
+
+ <span class="d">1 due later, not shown</span>
+
+ <span class="d">Put on today: focus today &lt;no&gt;</span></pre></figure>
+<figure class="term" data-l="de"><div class="bar"><i></i><i></i><i></i><span>focus planen</span></div><pre><span class="cmd"><b>$</b> focus planen</span>
+
+ <span class="b">Plan für heute</span>                                          <span class="d">Heute: 0 von 3</span>
+ <span class="d">──────────────────────────────────────────────────────────────────────</span>
+ 2 bald fällig · 5 wichtig ohne Eile · 1 zum Nachhaken · 2 weder noch
+
+ <span class="b">WICHTIG UND DRINGEND</span>
+  <span class="d">Morgen</span>
+   <span class="d">  2</span>  <span class="b">Präsentation vorbereiten</span> · #arbeit · fällig morgen · seit 3 Tagen
+
+ <span class="b">WICHTIG, OHNE EILE</span>
+  <span class="d">Nächste 7 Tage</span>
+   <span class="d"> 11</span>  <span class="b">Wochenplan</span> · #arbeit · fällig Montag · seit 3 Tagen
+  <span class="d">Ohne Termin</span>
+   <span class="d">  1</span>  <span class="b">Angebot an Kunden schicken</span> · #arbeit · seit 3 Tagen
+   <span class="d">  3</span>  <span class="b">Urlaub abstimmen</span> · #familie · seit 3 Tagen
+   <span class="d">  4</span>  <span class="b">Laufschuhe kaufen</span> · #gesundheit · seit 3 Tagen
+
+ <span class="b">DRINGEND, NICHT WICHTIG</span>
+  <span class="d">Morgen</span>
+   <span class="d">  6</span>  <span class="b">Reisekosten abrechnen</span> · #haus · fällig morgen · seit 3 Tagen
+
+ <span class="b">NACHHAKEN</span>
+  <span class="d">Ohne Termin</span>
+   <span class="d">  8</span>  <span class="b">Vertrag prüfen</span> · wartet auf @tom · seit 12 Tagen
+
+ <span class="d">1 später fällig, nicht gezeigt</span>
+
+ <span class="d">Auf heute legen: focus heute &lt;Nr&gt;</span></pre></figure>
+    </div>
+
+    <div class="case">
+      <div class="text">
         <h3><span data-l="en">Everything at a glance</span><span data-l="de">Alles auf einen Blick</span></h3>
         <p data-l="en">Four quadrants: do, plan, quick or delegate, drop. <em>Plan</em> is the most valuable corner – it never nags, so it's the easiest to lose.</p>
         <p data-l="de">Vier Felder: tun, planen, schnell oder abgeben, streichen. <em>Planen</em> ist die wertvollste Ecke – sie drängelt nie und geht darum am leichtesten unter.</p>
@@ -261,35 +328,36 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
       </div>
       <figure class="term" data-l="en"><div class="bar"><i></i><i></i><i></i><span>focus all</span></div><pre><span class="cmd"><b>$</b> focus all</span>
 
-            <span class="b">           URGENT           </span> <span class="b">         NOT URGENT</span>
+            <span class="b">           URGENT           </span> <span class="b">         NOT URGENT         </span>
            <span class="d">┌</span><span class="d">────────────────────────────</span><span class="d">┬</span><span class="d">────────────────────────────</span><span class="d">┐</span>
 <span class="b"> IMPORTANT </span><span class="d">│</span> <span class="d"> 2</span> <span class="cyan">▶</span> prepare pre… <span class="yellow">tomorrow</span> <span class="d">│</span> <span class="d">11</span> <span class="d"> </span> weekly plan    <span class="d">Monday</span> <span class="d">│</span>
            <span class="d">│</span>                            <span class="d">│</span> <span class="d"> 5</span> <span class="d"> </span> website copy   <span class="d">Dec 12</span> <span class="d">│</span>
-           <span class="d">│</span>                            <span class="d">│</span> <span class="d"> 3</span> <span class="d"> </span> plan vacation… <span class="d">      </span> <span class="d">│</span>
+           <span class="d">│</span>                            <span class="d">│</span> <span class="d"> 3</span> <span class="d"> </span> plan vacation  <span class="d">      </span> <span class="d">│</span>
            <span class="d">│</span>                            <span class="d">│</span> <span class="d"> 4</span> <span class="cyan">▶</span> buy running s… <span class="d">      </span> <span class="d">│</span>
-           <span class="d">│</span><span class="d">                         DO </span><span class="d">│</span><span class="d">                       PLAN </span><span class="d">│</span>
+           <span class="d">│</span><span class="d">                     DO · 1 </span><span class="d">│</span><span class="d">                   PLAN · 4 </span><span class="d">│</span>
            <span class="d">├</span><span class="d">────────────────────────────</span><span class="d">┼</span><span class="d">────────────────────────────</span><span class="d">┤</span>
 <span class="b">     MINOR </span><span class="d">│</span> <span class="d"> 6</span> <span class="d"> </span> file travel… <span class="yellow">tomorrow</span> <span class="d">│</span> <span class="d"> 7</span> <span class="d"> </span> clear out ba… <span class="d">18 days</span> <span class="d">│</span>
            <span class="d">│</span>                            <span class="d">│</span> <span class="d">10</span> <span class="d"> </span> call mom back <span class="d">       </span> <span class="d">│</span>
-           <span class="d">│</span><span class="d">          QUICK OR DELEGATE </span><span class="d">│</span><span class="d">                      DROP? </span><span class="d">│</span>
+           <span class="d">│</span><span class="d">      QUICK OR DELEGATE · 1 </span><span class="d">│</span><span class="d">                  DROP? · 2 </span><span class="d">│</span>
            <span class="d">└</span><span class="d">────────────────────────────</span><span class="d">┴</span><span class="d">────────────────────────────</span><span class="d">┘</span>
- <span class="d">▶ is on today · no topic counts as not important</span>
+ <span class="d">8 open, ▶ 2 of them on today · no topic counts as not important</span>
  <span class="d">2 with others: focus people</span></pre></figure>
 <figure class="term" data-l="de"><div class="bar"><i></i><i></i><i></i><span>focus alles</span></div><pre><span class="cmd"><b>$</b> focus alles</span>
 
-            <span class="b">          DRINGEND          </span> <span class="b">       NICHT DRINGEND</span>
+            <span class="b">          DRINGEND          </span> <span class="b">       NICHT DRINGEND       </span>
            <span class="d">┌</span><span class="d">────────────────────────────</span><span class="d">┬</span><span class="d">────────────────────────────</span><span class="d">┐</span>
 <span class="b">   WICHTIG </span><span class="d">│</span> <span class="d"> 2</span> <span class="cyan">▶</span> Präsentation … <span class="yellow">morgen</span> <span class="d">│</span> <span class="d">11</span> <span class="d"> </span> Wochenplan     <span class="d">Montag</span> <span class="d">│</span>
            <span class="d">│</span>                            <span class="d">│</span> <span class="d"> 5</span> <span class="d"> </span> Website-Texte  <span class="d">12.12.</span> <span class="d">│</span>
            <span class="d">│</span>                            <span class="d">│</span> <span class="d"> 3</span> <span class="d"> </span> Urlaub abstim… <span class="d">      </span> <span class="d">│</span>
            <span class="d">│</span>                            <span class="d">│</span> <span class="d"> 4</span> <span class="cyan">▶</span> Laufschuhe ka… <span class="d">      </span> <span class="d">│</span>
-           <span class="d">│</span><span class="d">                        TUN </span><span class="d">│</span><span class="d">                     PLANEN </span><span class="d">│</span>
+           <span class="d">│</span><span class="d">                    TUN · 1 </span><span class="d">│</span><span class="d">                 PLANEN · 4 </span><span class="d">│</span>
            <span class="d">├</span><span class="d">────────────────────────────</span><span class="d">┼</span><span class="d">────────────────────────────</span><span class="d">┤</span>
 <span class="b"> UNWICHTIG </span><span class="d">│</span> <span class="d"> 6</span> <span class="d"> </span> Reisekosten a… <span class="yellow">morgen</span> <span class="d">│</span> <span class="d"> 7</span> <span class="d"> </span> Keller ausmi… <span class="d">18 Tage</span> <span class="d">│</span>
            <span class="d">│</span>                            <span class="d">│</span> <span class="d">10</span> <span class="d"> </span> Mama zurückr… <span class="d">       </span> <span class="d">│</span>
-           <span class="d">│</span><span class="d">       SCHNELL ODER ABGEBEN </span><span class="d">│</span><span class="d">                 STREICHEN? </span><span class="d">│</span>
+           <span class="d">│</span><span class="d">   SCHNELL ODER ABGEBEN · 1 </span><span class="d">│</span><span class="d">             STREICHEN? · 2 </span><span class="d">│</span>
            <span class="d">└</span><span class="d">────────────────────────────</span><span class="d">┴</span><span class="d">────────────────────────────</span><span class="d">┘</span>
- <span class="d">▶ steht auf heute · ohne Thema zählt als nicht wichtig</span>
+ <span class="d">8 offen, ▶ 2 davon stehen auf heute</span>
+ <span class="d">ohne Thema zählt als nicht wichtig</span>
  <span class="d">2 liegen bei anderen: focus personen</span></pre></figure>
     </div>
 
@@ -466,8 +534,8 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
       </div>
       <div class="fact">
         <h3><span data-l="en">What it does have</span><span data-l="de">Was es kann</span></h3>
-        <ul data-l="en"><li>recurring tasks: <code>every monday</code>, <code>every 2 weeks friday</code></li><li>notes and links, search, an archive with undo</li><li>a page for your phone to look things up, a file to jot things down</li><li>English and German</li></ul>
-        <ul data-l="de"><li>Wiederholungen: <code>jeden montag</code>, <code>alle 2 wochen freitag</code></li><li>Notizen und Links, Suche, ein Archiv zum Zurückholen</li><li>eine Seite fürs Handy zum Nachsehen, eine Datei zum Notieren</li><li>Deutsch und Englisch</li></ul>
+        <ul data-l="en"><li>recurring tasks: <code>every monday</code>, <code>every 2 weeks friday</code></li><li>everything with a due date by day: <code>focus agenda</code></li><li>notes and links, search, an archive with undo</li><li>a page for your phone to look things up, a file to jot things down</li><li>English and German</li></ul>
+        <ul data-l="de"><li>Wiederholungen: <code>jeden montag</code>, <code>alle 2 wochen freitag</code></li><li>alles mit Termin nach Tagen: <code>focus termine</code></li><li>Notizen und Links, Suche, ein Archiv zum Zurückholen</li><li>eine Seite fürs Handy zum Nachsehen, eine Datei zum Notieren</li><li>Deutsch und Englisch</li></ul>
       </div>
       <div class="fact">
         <h3><span data-l="en">What it deliberately can't</span><span data-l="de">Was es absichtlich nicht kann</span></h3>
@@ -508,7 +576,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 <footer>
   <div class="wrap">
     <span data-l="en">Focus is free software under the GPL-3.0.</span><span data-l="de">Focus ist freie Software unter der GPL-3.0.</span>
-    <span><a href="https://github.com/kleineLoesungen/cli-focus">GitHub</a> · <a href="https://github.com/kleineLoesungen/cli-focus/releases">Releases</a></span>
+    <span><span data-l="en">Version</span><span data-l="de">Version</span> <span id="version">0.3.4</span> · <a href="https://github.com/kleineLoesungen/cli-focus">GitHub</a> · <a href="https://github.com/kleineLoesungen/cli-focus/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/kleineLoesungen/cli-focus/releases">Releases</a></span>
   </div>
 </footer>
 

@@ -1,8 +1,9 @@
 [workspace]
 members = ["cargo:."]
 
-# Einstellungen für `dist` (cargo-dist): baut bei einem Versions-Tag die
-# Programme, legt ein GitHub-Release an und aktualisiert die Homebrew-Formel.
+# Settings for `dist` (cargo-dist): on a version tag it builds the programs,
+# creates a GitHub release with a CycloneDX SBOM and updates the Homebrew
+# formula. After changes here, run `dist generate` to update release.yml.
 [dist]
 cargo-dist-version = "0.34.0"
 ci = "github"
@@ -15,6 +16,8 @@ targets = [
     "aarch64-unknown-linux-gnu",
     "x86_64-unknown-linux-gnu",
 ]
-# Das Skript installiert nach ~/.cargo/bin, wo Focus auch mit cargo landet.
+# The script installs to ~/.cargo/bin, where `cargo install` puts Focus too.
 install-path = "CARGO_HOME"
 install-updater = false
+# Software bill of materials (CycloneDX) for every release.
+cargo-cyclonedx = true

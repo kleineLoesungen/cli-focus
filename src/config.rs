@@ -1,23 +1,23 @@
-//! Die Einstellungen: wo die Aufgabendatei liegt und wo die Datei für Neues von
-//! unterwegs (die Seite `Focus.html` liegt daneben).
+//! The settings: where the task file is and where the file for new tasks from
+//! on the go is (the page `Focus.html` sits next to it).
 //!
-//! Eine kleine Textdatei, `~/.config/focus/einstellungen`, eine Zeile je Wert:
+//! A small text file, `~/.config/focus/einstellungen`, one line per value:
 //!
 //! ```text
 //! datei = ~/Dokumente/Focus.md
 //! unterwegs = ~/Library/Mobile Documents/com~apple~CloudDocs/Focus/Focus-neu.md
 //! ```
 //!
-//! Statt eines Ordners geht für unterwegs auch ein Link, dann mit Zugangsdaten
-//! (die Datei ist dann nur für dich lesbar):
+//! Instead of a folder, the mobile location can be a link, then with login
+//! details (the file is then readable only by you):
 //!
 //! ```text
 //! unterwegs = https://cloud.example.org/s/AbC123/Focus-neu.md
 //! unterwegs-passwort = …
 //! ```
 //!
-//! Sie steht nicht in der Aufgabendatei selbst: Focus muss den Ort kennen, bevor
-//! es die Datei lesen kann. Zeilen, die Focus nicht kennt, bleiben stehen.
+//! They aren't in the task file itself: Focus needs to know the location before
+//! it can read the file. Lines Focus doesn't know stay as they are.
 
 use crate::{tr, trs};
 use std::fs;
@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 
 pub const DATA_KEY: &str = "datei";
 pub const AWAY_KEY: &str = "unterwegs";
-/// `leeren = ja`: vor jeder Ausgabe den sichtbaren Bereich leeren, mit Kopfzeile.
+/// `leeren = ja`: clear the visible area before every output, with a header line.
 pub const CLEAR_KEY: &str = "leeren";
 pub const TODAY_KEY: &str = "heute";
 pub const IMPORTANT_KEY: &str = "wichtig";
@@ -38,13 +38,13 @@ fn header() -> &'static str {
         "# Focus settings. The easiest way to change them is “focus setup”.\n"
     )
 }
-/// Beide Kopfzeilen, damit ein Wechsel der Sprache keine zweite einträgt.
+/// Both header lines, so switching the language doesn't add a second one.
 const HEADERS: [&str; 2] = [
     "# Focus-Einstellungen. Ändern geht am einfachsten mit „focus einrichten“.",
     "# Focus settings. The easiest way to change them is “focus setup”.",
 ];
 
-/// `FOCUS_EINSTELLUNGEN`, sonst `$XDG_CONFIG_HOME/focus/einstellungen`, sonst `~/.config/…`.
+/// `FOCUS_EINSTELLUNGEN`, else `$XDG_CONFIG_HOME/focus/einstellungen`, else `~/.config/…`.
 pub fn path() -> PathBuf {
     if let Some(p) = std::env::var_os("FOCUS_EINSTELLUNGEN") {
         return PathBuf::from(p);
@@ -54,7 +54,7 @@ pub fn path() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(|| home().join(".config"));
     let new = base.join("focus").join("einstellungen");
-    // Aus der Zeit, als Focus „fokus“ hieß: Die Einstellungen bleiben, wo sie sind.
+    // From the time Focus was called “fokus”: the settings stay where they are.
     let old = base.join("fokus").join("einstellungen");
     if !new.exists() && old.exists() {
         old
@@ -69,13 +69,13 @@ pub fn home() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
-/// Ein Wert aus den Einstellungen, mit `~` aufgelöst. Leer zählt als nicht gesetzt.
+/// A value from the settings, with `~` expanded. Empty counts as not set.
 pub fn get(key: &str) -> Option<PathBuf> {
     let text = fs::read_to_string(path()).ok()?;
     value_in(&text, key).map(|v| expand(&v))
 }
 
-/// Ein Wert als Text, wie er dasteht.
+/// A value as text, as written.
 pub fn get_str(key: &str) -> Option<String> {
     let text = fs::read_to_string(path()).ok()?;
     value_in(&text, key)
@@ -85,8 +85,8 @@ pub fn set_str(key: &str, value: Option<&str>) -> Result<(), String> {
     set_text(key, value)
 }
 
-/// Wie `set_str`, für ein Passwort: Danach kann nur noch dein Benutzer die
-/// Einstellungen lesen.
+/// Like `set_str`, for a password: afterwards only your user can read the
+/// settings.
 pub fn set_secret(key: &str, value: Option<&str>) -> Result<(), String> {
     set_text(key, value)?;
     #[cfg(unix)]
@@ -104,7 +104,7 @@ pub fn set_secret(key: &str, value: Option<&str>) -> Result<(), String> {
     Ok(())
 }
 
-/// Ein Ja/Nein-Wert. Fehlt er, gilt nein.
+/// A yes/no value. Missing means no.
 pub fn flag(key: &str) -> bool {
     fs::read_to_string(path())
         .ok()
@@ -116,7 +116,7 @@ pub fn set_flag(key: &str, on: bool) -> Result<(), String> {
     set_text(key, Some(if on { "ja" } else { "nein" }))
 }
 
-/// Setzt einen Wert (`None` entfernt ihn) und lässt alles andere stehen.
+/// Sets a value (`None` removes it) and leaves everything else as it is.
 pub fn set(key: &str, value: Option<&Path>) -> Result<(), String> {
     let value = value.map(shorten);
     set_text(key, value.as_deref())
@@ -194,7 +194,7 @@ fn with_value(existing: &str, key: &str, value: Option<&str>) -> String {
     if !done && let Some(v) = value {
         lines.push(format!("{key} = {v}"));
     }
-    // Steht nur noch die eigene Kopfzeile da, ist die Datei leer.
+    // If only our own header line is left, the file is empty.
     if lines
         .iter()
         .all(|l| l.trim().is_empty() || HEADERS.contains(&l.as_str()))
@@ -209,7 +209,7 @@ fn with_value(existing: &str, key: &str, value: Option<&str>) -> String {
     out
 }
 
-/// `~/x` wird zu `$HOME/x`.
+/// `~/x` becomes `$HOME/x`.
 pub fn expand(s: &str) -> PathBuf {
     if s == "~" {
         return home();
@@ -220,7 +220,7 @@ pub fn expand(s: &str) -> PathBuf {
     }
 }
 
-/// Umgekehrt: Pfade unter `$HOME` mit `~`, damit die Datei lesbar bleibt.
+/// The other way round: paths under `$HOME` with `~`, so the file stays readable.
 pub fn shorten(p: &Path) -> String {
     match p.strip_prefix(home()) {
         Ok(rest) if !rest.as_os_str().is_empty() => format!("~/{}", rest.display()),
@@ -228,9 +228,9 @@ pub fn shorten(p: &Path) -> String {
     }
 }
 
-/// Was jemand als Ort eintippt oder aus dem Finder ins Terminal zieht:
-/// Anführungszeichen weg, `\ ` wird zu Leerzeichen, `~` aufgelöst, relativ zum
-/// aktuellen Ordner.
+/// What someone types as a location or drags from Finder into the terminal:
+/// quotes removed, `\ ` becomes a space, `~` expanded, relative to the
+/// current folder.
 pub fn typed_path(input: &str) -> Option<PathBuf> {
     let mut s = input.trim().to_string();
     for q in ['\'', '"'] {
@@ -256,31 +256,31 @@ mod tests {
     use super::*;
 
     #[test]
-    fn ein_wert_wird_ersetzt_und_der_rest_bleibt() {
-        let alt = "# meine Notiz\ndatei = ~/a.md\nfarbe = blau\n";
-        let neu = with_value(alt, "datei", Some("~/b.md"));
-        assert_eq!(neu, "# meine Notiz\ndatei = ~/b.md\nfarbe = blau\n");
-        assert_eq!(value_in(&neu, "datei").as_deref(), Some("~/b.md"));
-        let ohne = with_value(&neu, "datei", None);
-        assert_eq!(ohne, "# meine Notiz\nfarbe = blau\n");
+    fn a_value_is_replaced_and_the_rest_stays() {
+        let old = "# meine Notiz\ndatei = ~/a.md\nfarbe = blau\n";
+        let updated = with_value(old, "datei", Some("~/b.md"));
+        assert_eq!(updated, "# meine Notiz\ndatei = ~/b.md\nfarbe = blau\n");
+        assert_eq!(value_in(&updated, "datei").as_deref(), Some("~/b.md"));
+        let removed = with_value(&updated, "datei", None);
+        assert_eq!(removed, "# meine Notiz\nfarbe = blau\n");
     }
 
     #[test]
-    fn eine_neue_datei_bekommt_eine_kopfzeile() {
-        let neu = with_value("", "unterwegs", Some("/x/F.md"));
-        assert!(neu.starts_with("# Focus-Einstellungen"));
-        assert!(neu.ends_with("unterwegs = /x/F.md\n"));
-        assert_eq!(with_value(&neu, "unterwegs", None), "");
+    fn a_new_file_gets_a_header() {
+        let updated = with_value("", "unterwegs", Some("/x/F.md"));
+        assert!(updated.starts_with("# Focus-Einstellungen"));
+        assert!(updated.ends_with("unterwegs = /x/F.md\n"));
+        assert_eq!(with_value(&updated, "unterwegs", None), "");
     }
 
     #[test]
-    fn auskommentiertes_zaehlt_nicht() {
+    fn commented_out_lines_dont_count() {
         assert_eq!(value_in("# datei = /x\n", "datei"), None);
         assert_eq!(value_in("datei =   \n", "datei"), None);
     }
 
     #[test]
-    fn aus_dem_finder_gezogene_pfade_werden_verstanden() {
+    fn paths_dragged_from_finder_are_understood() {
         assert_eq!(
             typed_path("/Users/s/Focus\\ unterwegs "),
             Some(PathBuf::from("/Users/s/Focus unterwegs"))

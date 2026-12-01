@@ -1,11 +1,11 @@
-//! `focus planen`: erst ein Überblick in einer Zeile, dann die Kandidaten für
-//! heute, das Wichtigste zuerst und je Gruppe nach Fälligkeit. Was erst in mehr
-//! als 7 Tagen fällig ist, fehlt. Im Terminal und im Browser gleich.
+//! `focus planen`: first a one-line overview, then the candidates for
+//! today, most important first and by due date within each group. Anything due in
+//! more than 7 days is left out. The same in the terminal and the browser.
 
 use crate::store::{self, Status, Store, Task};
 use crate::{ops, review, term, tr, trs, view};
 
-/// Die Gruppen, in dieser Reihenfolge.
+/// The groups, in this order.
 const GROUPS: usize = 4;
 
 fn group_title(g: usize) -> String {
@@ -17,12 +17,12 @@ fn group_title(g: usize) -> String {
     }
 }
 
-/// Bei anderen, aber fällig, überfällig oder schon lange: Zeit nachzuhaken.
+/// With others, but due, overdue or sitting for a while: time to follow up.
 fn needs_follow_up(store: &Store, t: &Task) -> bool {
     t.status == Status::Waiting && (store.is_urgent(t) || store.is_stale(t))
 }
 
-/// Die Kandidaten je Gruppe als Nummern. Was schon auf heute steht, fehlt.
+/// The candidates per group as numbers. Anything already on today is left out.
 fn candidates(store: &Store) -> [Vec<u32>; GROUPS] {
     let mut g: [Vec<&Task>; GROUPS] = [Vec::new(), Vec::new(), Vec::new(), Vec::new()];
     for t in &store.tasks {
@@ -42,7 +42,7 @@ fn candidates(store: &Store) -> [Vec<u32>; GROUPS] {
     g.map(|v| v.iter().map(|t| t.nr).collect())
 }
 
-/// „1 überfällig · 2 bald fällig · 5 wichtig ohne Eile · 1 zum Nachhaken · 4 weder noch“
+/// “1 overdue · 2 due soon · 5 important, no rush · 1 to follow up · 4 neither”
 fn overview(store: &Store, c: &[Vec<u32>; GROUPS]) -> String {
     let overdue = store
         .tasks
@@ -100,10 +100,10 @@ fn line(store: &Store, nr: u32) -> String {
     )
 }
 
-/// Wann es fällig ist, grob: heute (oder schon vorbei), morgen, übermorgen,
-/// in den nächsten 7 Tagen, ohne Termin. Später Fälliges hat `None`.
+/// Roughly when it's due: today (or already past), tomorrow, the day after,
+/// within the next 7 days, no date. Anything due later is `None`.
 fn when(store: &Store, t: &Task) -> Option<usize> {
-    match t.due.map(|d| (d - store.today).num_days()) {
+    match t.due.map(|d| crate::date::diff(d, store.today)) {
         Some(..=0) => Some(0),
         Some(1) => Some(1),
         Some(2) => Some(2),
@@ -164,7 +164,7 @@ pub fn run(store: &mut Store) -> Result<(), String> {
     }
     let mut later = 0;
     for (g, nrs) in c.iter().enumerate() {
-        // Je Gruppe nach Fälligkeit; die Reihenfolge innerhalb bleibt.
+        // By due date within each group; the order inside stays.
         let mut by_when: [Vec<u32>; 5] = Default::default();
         for &nr in nrs {
             let Some(i) = store.find(nr) else { continue };

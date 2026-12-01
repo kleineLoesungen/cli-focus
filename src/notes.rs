@@ -1,15 +1,15 @@
-//! Notizen und Links zu Aufgaben und Themen: `focus notiz …`, `focus öffnen …`.
+//! Notes and links for tasks and topics: `focus notiz …`, `focus öffnen …`.
 //!
-//! Eine Notiz ist eine Zeile Text oder ein Link, ohne Felder. Sie heißt nach
-//! ihrer Aufgabe: `5.2` ist die zweite Notiz zu Aufgabe 5, `#arbeit.1` die
-//! erste zum Thema Arbeit. In der Datei stehen sie eingerückt darunter.
+//! A note is a line of text or a link, without fields. It is named after its
+//! task: `5.2` is the second note of task 5, `#arbeit.1` the first one of the
+//! topic Arbeit. In the file they are indented below.
 
 use std::process::Command;
 
 use crate::store::{self, Store};
 use crate::{i18n, tags, term, tr, trs, view};
 
-/// Wozu eine Notiz gehört, und welche gemeint ist (ab 1).
+/// What a note belongs to, and which one is meant (from 1).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Task(u32, Option<usize>),
@@ -49,7 +49,7 @@ impl Target {
     }
 }
 
-/// Die Aufgabennummer aus `5` oder `5.2`.
+/// The task number from `5` or `5.2`.
 pub fn task_nr(s: &str) -> Option<u32> {
     match Target::parse(s)? {
         Target::Task(nr, _) => Some(nr),
@@ -57,7 +57,7 @@ pub fn task_nr(s: &str) -> Option<u32> {
     }
 }
 
-/// So heißt das Ding in Meldungen: „5“ oder „#arbeit“.
+/// How the thing is called in messages: “5” or “#arbeit”.
 fn label(store: &Store, t: &Target) -> String {
     match t {
         Target::Task(n, _) => n.to_string(),
@@ -73,7 +73,7 @@ fn topic_name(store: &Store, name: &str) -> String {
         .unwrap_or_else(|| tags::display(name))
 }
 
-/// Gibt es das, wozu die Notiz gehören soll?
+/// Does the thing the note should belong to exist?
 fn check(store: &Store, t: &Target) -> Result<(), String> {
     match t {
         Target::Task(n, _) => store.find(*n).map(|_| ()).ok_or_else(|| {
@@ -112,11 +112,11 @@ pub fn notes<'a>(store: &'a Store, t: &Target) -> &'a [String] {
     }
 }
 
-/// Zum Ändern. Bei einer Aufgabe zählt das als Bewegung: „seit“ wird heute.
+/// For changes. For a task this counts as activity: “since” becomes today.
 fn notes_mut<'a>(store: &'a mut Store, t: &Target) -> &'a mut Vec<String> {
     match t {
         Target::Task(n, _) => {
-            let i = store.find(*n).expect("vorher geprüft");
+            let i = store.find(*n).expect("checked before");
             let today = store.today;
             let task = &mut store.tasks[i];
             task.since = today;
@@ -135,7 +135,7 @@ const DELETE: &[&str] = &[
     "drop",
 ];
 
-/// `focus notiz 5 Text` · `notiz 5.2 Text` · `notiz 5.2 löschen` · `notiz 5`
+/// `focus notiz 5 text` · `notiz 5.2 text` · `notiz 5.2 löschen` · `notiz 5`
 pub fn command(store: &mut Store, args: &[String]) -> Result<String, String> {
     let Some(first) = args.first() else {
         return Err(tr!(
@@ -235,7 +235,7 @@ fn no_note_yet(name: &str) -> String {
     )
 }
 
-/// Die Notizen mit Nummern, eingerückt.
+/// The notes with numbers, indented.
 pub fn lines(store: &Store, target: &Target) -> String {
     let name = label(store, target);
     let mut out = String::new();
@@ -270,7 +270,7 @@ fn topic_heading(store: &Store, target: &Target) -> String {
     }
 }
 
-/// `focus notiz 5` im Terminal: Ziffer wählt, [n] neu, Enter fertig.
+/// `focus notiz 5` in the terminal: a digit picks, [n] new, Enter done.
 fn interactive(store: &mut Store, target: &Target) -> Result<String, String> {
     let name = label(store, target);
     loop {
@@ -324,7 +324,7 @@ fn interactive(store: &mut Store, target: &Target) -> Result<String, String> {
     }
 }
 
-/// Eine Notiz: [ä] ändern, [l] löschen, Enter zurück.
+/// One note: [ä] edit, [l] delete, Enter back.
 fn edit_one(store: &mut Store, target: &Target, i: usize) -> Result<Option<String>, String> {
     let name = label(store, target);
     let old = notes(store, target)[i - 1].clone();
@@ -397,7 +397,7 @@ pub fn open(store: &Store, args: &[String]) -> Result<String, String> {
             store::links(note)
         }
         None => {
-            // Auch ein Link im Text der Aufgabe zählt, und zwar zuerst.
+            // A link in the task text counts too, and comes first.
             let mut v = match &target {
                 Target::Task(n, _) => store
                     .find(*n)
@@ -463,7 +463,7 @@ pub fn open(store: &Store, args: &[String]) -> Result<String, String> {
     Ok(format!(" ↗ {url}"))
 }
 
-/// Mit dem Standardbrowser öffnen; `FOCUS_BROWSER` kann ein anderes Programm nennen.
+/// Open with the default browser; `FOCUS_BROWSER` can name another program.
 fn launch(url: &str) -> Result<(), String> {
     let program = std::env::var("FOCUS_BROWSER")
         .ok()
@@ -483,7 +483,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn nummern_und_themen_werden_verstanden() {
+    fn numbers_and_topics_are_understood() {
         assert_eq!(Target::parse("5"), Some(Target::Task(5, None)));
         assert_eq!(Target::parse("5.2"), Some(Target::Task(5, Some(2))));
         assert_eq!(Target::parse("5."), Some(Target::Task(5, None)));
@@ -502,7 +502,7 @@ mod tests {
     }
 
     #[test]
-    fn links_werden_gefunden() {
+    fn links_are_found() {
         assert_eq!(
             store::links("Figma: https://figma.com/file/abc, und mehr"),
             vec!["https://figma.com/file/abc"]
