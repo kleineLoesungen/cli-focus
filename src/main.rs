@@ -322,8 +322,10 @@ fn dispatch(store: &mut Store, first: Option<&str>, args: &[String]) -> Result<(
                 print!("{}", view::topics(store));
             }
             Some("ordnen") => {
-                println!("{}", ops::reorder_interactive(store)?);
-                print!("{}", view::topics(store));
+                if let Some(msg) = ops::reorder_interactive(store)? {
+                    println!("{msg}");
+                    print!("{}", view::topics(store));
+                }
             }
             Some("umbenennen") => match &rest[1..] {
                 [old, new @ ..] if !new.is_empty() => {

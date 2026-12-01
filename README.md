@@ -287,9 +287,9 @@ focus topics
 ```
 ```
  YOUR TOPICS      open    last 7 days
- 1  #work            3    ○ ○ ○ ○ ○ ○ ●
- 2  #family          2    ○ ○ ○ ○ ○ ○ ○
- 3  #health          1    ○ ○ ○ ○ ○ ○ ○
+    #family          2    ○ ○ ○ ○ ○ ○ ○
+    #health          1    ○ ○ ○ ○ ○ ○ ○
+    #work            3    ○ ○ ○ ○ ○ ○ ●
  ─── important ──────────────────────────────
     #home            2    ○ ○ ○ ○ ○ ○ ○
     #none            1    no topic
@@ -297,10 +297,30 @@ focus topics
 
 One dot per day, today is on the right. At most three topics are above the
 line (or as many as you set in `focus setup`); the first ones you create land
-there on their own.
+there on their own. They have no order: important is important.
+
+You change which ones are important with `focus topics order`. It shows every
+topic with its number, its open tasks and whether it's important right now:
 
 ```
-focus topics order                 asks which ones are important
+ Order topics                                           3 of 3 important
+ ──────────────────────────────────────────────────────────────────────────
+
+    1  #family        2 open   important
+    2  #health        1 open   important
+    3  #home          2 open
+    4  #work          3 open   important
+
+ Pick the important ones: focus topics order 1 2 4
+ Swap one:        focus topics order 3 instead 4
+```
+
+The numbers go by the alphabet and don't change when you reorder. In the
+terminal Focus asks right away; in the browser you type the command.
+
+```
+focus topics order 1 2 3           exactly these are important, all others not
+focus topics order 3 instead 4     #home becomes important, #work no longer
 focus topics rename wrok work      everywhere; if "work" exists, they merge
 ```
 
@@ -461,7 +481,8 @@ them one by one with `[d] delete`, Enter keeps it, `q` stops.
 | `focus plan` | candidates for today, by due date |
 | `focus #work` · `focus topics` | one topic · all topics |
 | `focus #none` | tasks without a topic |
-| `focus topics order` · `rename a b` | look after your topics |
+| `focus topics order` · `order 3 instead 4` | pick the important topics · swap one |
+| `focus topics rename a b` | rename or merge a topic |
 | `focus @anna` · `focus people` | one person · everyone |
 | `focus delegate 4 @tom` · `focus waiting` | hand it off · what's with others |
 | `focus search word …` | find tasks, also in notes and the archive |

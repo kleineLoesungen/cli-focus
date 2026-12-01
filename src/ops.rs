@@ -814,8 +814,58 @@ pub fn set_topic(store: &mut Store, nr: u32, choice: &str) -> Result<String, Str
     Ok(msg)
 }
 
-/// `focus themen ordnen 2 1 4` – genau diese (höchstens `important_limit()`) kommen über die Linie.
+/// Ein Thema aus seiner Nummer in `focus themen ordnen`.
+fn topic_by_nr(all: &[String], w: &str) -> Result<String, String> {
+    match w.parse::<usize>() {
+        Ok(n) if (1..=all.len()).contains(&n) => Ok(all[n - 1].clone()),
+        Ok(n) => Err(tr!(
+            "Ein Thema {n} gibt es nicht. Die Nummern zeigt: focus themen ordnen",
+            "There's no topic {n}. The numbers are in: focus topics order"
+        )),
+        Err(_) => Err(tr!(
+            "Themen ordnest du mit ihren Nummern, „{w}“ ist keine. Die Nummern zeigt: focus themen ordnen",
+            "Topics are ordered by their numbers, “{w}” isn't one. The numbers are in: focus topics order"
+        )),
+    }
+}
+
+/// `focus themen ordnen 1 3 4` wählt die wichtigen Themen,
+/// `focus themen ordnen 2 statt 3` tauscht eins aus.
 pub fn reorder(store: &mut Store, picks: &[String]) -> Result<String, String> {
+    let all = store.numbered_topics();
+    if let Some(p) = picks.iter().position(|w| i18n::word(w) == "statt") {
+        let ([new], [old]) = (&picks[..p], &picks[p + 1..]) else {
+            return Err(tr!(
+                "So geht es: focus themen ordnen 2 statt 3",
+                "Like this: focus topics order 2 instead 3"
+            ));
+        };
+        let new = topic_by_nr(&all, new)?;
+        let old = topic_by_nr(&all, old)?;
+        if store.important.contains(&new) {
+            return Err(tr!(
+                "{new} ist schon wichtig.",
+                "{new} is already important."
+            ));
+        }
+        let Some(slot) = store.important.iter().position(|n| *n == old) else {
+            return Err(tr!(
+                "{old} ist gerade nicht wichtig, da gibt es nichts zu tauschen.",
+                "{old} isn't important right now, so there's nothing to swap."
+            ));
+        };
+        store.important[slot] = new.clone();
+        store.important.sort_by_key(|n| tags::key(n));
+        store.other = all
+            .into_iter()
+            .filter(|n| !store.important.contains(n))
+            .collect();
+        return Ok(tr!(
+            " {new} ist jetzt wichtig, {old} nicht mehr.",
+            " {new} is important now, {old} no longer."
+        ));
+    }
+
     let limit = store::important_limit();
     if picks.len() > limit {
         return Err(tr!(
@@ -823,24 +873,9 @@ pub fn reorder(store: &mut Store, picks: &[String]) -> Result<String, String> {
             "At most {limit} topics can be above the line. That's the whole point of Focus: if everything is important, nothing is."
         ));
     }
-    let all: Vec<String> = store.all_topics().cloned().collect();
     let mut chosen: Vec<String> = Vec::new();
     for p in picks {
-        let name = match p.parse::<usize>() {
-            Ok(n) if (1..=all.len()).contains(&n) => all[n - 1].clone(),
-            Ok(n) => return Err(tr!("Ein Thema {n} gibt es nicht.", "There's no topic {n}.")),
-            Err(_) => all
-                .iter()
-                .find(|a| tags::key(a) == tags::key(p))
-                .cloned()
-                .ok_or_else(|| {
-                    tr!(
-                        "Ein Thema „{}“ kenne ich nicht.",
-                        "I don't know a topic “{}”.",
-                        p.trim_start_matches('#')
-                    )
-                })?,
-        };
+        let name = topic_by_nr(&all, p)?;
         if chosen.contains(&name) {
             return Err(tr!(
                 "„{name}“ steht doppelt da.",
@@ -849,9 +884,9 @@ pub fn reorder(store: &mut Store, picks: &[String]) -> Result<String, String> {
         }
         chosen.push(name);
     }
-    let rest: Vec<String> = all.into_iter().filter(|n| !chosen.contains(n)).collect();
+    chosen.sort_by_key(|n| tags::key(n));
+    store.other = all.into_iter().filter(|n| !chosen.contains(n)).collect();
     store.important = chosen;
-    store.other = rest;
     let msg = if store.important.is_empty() {
         tr!(
             " Über der Linie steht jetzt kein Thema. Dann ist nichts wichtig – sicher?",
@@ -867,48 +902,41 @@ pub fn reorder(store: &mut Store, picks: &[String]) -> Result<String, String> {
     Ok(msg)
 }
 
-/// `focus themen ordnen` ohne Angaben: fragt nach.
-pub fn reorder_interactive(store: &mut Store) -> Result<String, String> {
-    let all: Vec<String> = store.all_topics().cloned().collect();
-    if all.is_empty() {
-        return Ok(tr!(
-            " Noch keine Themen. Schreib #thema in eine Aufgabe.",
-            " No topics yet. Write #topic into a task."
-        ));
+/// `focus themen ordnen` ohne Nummern: alle Themen mit Nummer zeigen und im
+/// Terminal fragen. `None`, wenn sich nichts geändert hat.
+pub fn reorder_interactive(store: &mut Store) -> Result<Option<String>, String> {
+    if store.all_topics().next().is_none() {
+        println!(
+            "{}",
+            tr!(
+                " Noch keine Themen. Schreib #thema in eine Aufgabe.",
+                " No topics yet. Write #topic into a task."
+            )
+        );
+        return Ok(None);
     }
     if !term::is_interactive() {
-        return Err(tr!(
-            "Sag, welche {} wichtig sind, zum Beispiel: focus themen ordnen 2 1 4",
-            "Say which {} are important, for example: focus topics order 2 1 4",
-            store::important_limit()
-        ));
+        print!("{}", view::topic_order(store, true));
+        return Ok(None);
     }
-    println!("\n {}\n", term::bold(trs!("DEINE THEMEN", "YOUR TOPICS")));
-    for (i, n) in all.iter().enumerate() {
-        let mark = if i < store.important.len() {
-            term::dim(trs!("  (jetzt wichtig)", "  (important now)"))
-        } else {
-            String::new()
-        };
-        println!("   {:>2}  {n}{mark}", i + 1);
-    }
-    println!();
+    print!("{}", view::topic_order(store, false));
     let limit = store::important_limit();
     let answer = term::read_line(&tr!(
-        " Welche {limit} sind dir gerade am wichtigsten? Nummern der Reihe nach, z. B. 2 1 4\n Enter lässt alles, wie es ist: ",
-        " Which {limit} matter most to you right now? Numbers in order, e.g. 2 1 4\n Enter leaves everything as it is: "
+        " Nummern der {limit} wichtigen Themen (z. B. 1 3 4) oder ein Tausch (2 statt 3).\n Enter lässt alles, wie es ist: ",
+        " Numbers of the {limit} important topics (e.g. 1 3 4) or a swap (2 instead 3).\n Enter leaves everything as it is: "
     ))
     .map_err(term::io_err)?
     .unwrap_or_default();
-    if answer.is_empty() {
-        return Ok(tr!(" Nichts geändert.", " Nothing changed."));
+    if answer.trim().is_empty() {
+        println!("{}", tr!(" Nichts geändert.", " Nothing changed."));
+        return Ok(None);
     }
     let picks: Vec<String> = answer
         .split(|c: char| c.is_whitespace() || c == ',')
         .filter(|s| !s.is_empty())
         .map(String::from)
         .collect();
-    reorder(store, &picks)
+    reorder(store, &picks).map(Some)
 }
 
 /// Für das Aufräumen: „Bei Anna nachhaken“ als neue Aufgabe auf heute.
@@ -1026,10 +1054,30 @@ mod tests {
         }
         let vier: Vec<String> = ["1", "2", "3", "4"].iter().map(|s| s.to_string()).collect();
         assert!(reorder(&mut s, &vier).is_err());
-        let neu: Vec<String> = ["4", "eins"].iter().map(|s| s.to_string()).collect();
+        // Nummern nach dem Alphabet: 1 Drei, 2 Eins, 3 Vier, 4 Zwei.
+        let neu: Vec<String> = ["3", "2"].iter().map(|s| s.to_string()).collect();
         reorder(&mut s, &neu).unwrap();
-        assert_eq!(s.important, vec!["Vier", "Eins"]);
-        assert_eq!(s.other, vec!["Zwei", "Drei"]);
+        assert_eq!(s.important, vec!["Eins", "Vier"]);
+        assert_eq!(s.other, vec!["Drei", "Zwei"]);
+        let name: Vec<String> = ["eins"].iter().map(|s| s.to_string()).collect();
+        assert!(reorder(&mut s, &name).is_err());
+    }
+
+    #[test]
+    fn themen_tauschen_mit_statt() {
+        let mut s = leer();
+        for t in ["A #eins", "B #zwei", "C #drei"] {
+            add(&mut s, t).unwrap();
+        }
+        let w = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<String>>();
+        // 1 Drei, 2 Eins, 3 Zwei
+        reorder(&mut s, &w(&["2", "3"])).unwrap();
+        reorder(&mut s, &w(&["1", "statt", "3"])).unwrap();
+        assert_eq!(s.important, vec!["Drei", "Eins"]);
+        assert_eq!(s.other, vec!["Zwei"]);
+        assert!(reorder(&mut s, &w(&["1", "statt", "2"])).is_err());
+        assert!(reorder(&mut s, &w(&["3", "statt", "3"])).is_err());
+        assert!(reorder(&mut s, &w(&["3", "statt"])).is_err());
     }
 
     #[test]

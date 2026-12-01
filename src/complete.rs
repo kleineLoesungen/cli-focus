@@ -217,11 +217,30 @@ pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
             bare(topics(store))
         }
         "themen" | "thema" if i18n::word(&prev[1]) == "ordnen" => {
-            let chosen: Vec<String> = prev[2..].iter().map(|w| tags::key(w)).collect();
-            bare(topics(store))
-                .into_iter()
-                .filter(|i| !chosen.contains(&tags::key(&i.value)))
-                .collect()
+            let given = &prev[2..];
+            let mut v: Vec<Item> = store
+                .numbered_topics()
+                .iter()
+                .enumerate()
+                .map(|(i, n)| (i + 1, n))
+                .filter(|(i, _)| !given.contains(&i.to_string()))
+                .map(|(i, n)| {
+                    let g = if store.important.contains(n) {
+                        trs!("Wichtig", "Important")
+                    } else {
+                        trs!("Weitere", "More")
+                    };
+                    described(g, &i.to_string(), &tags::topic_label(n))
+                })
+                .collect();
+            if given.len() == 1 && given[0].parse::<usize>().is_ok() {
+                v.push(described(
+                    "",
+                    trs!("statt", "instead"),
+                    trs!("gegen ein wichtiges tauschen", "swap for an important one"),
+                ));
+            }
+            v
         }
         "notiz" | "notizen" if prev.len() == 1 => note_targets(store, cur, false),
         "notiz" | "notizen" if prev.len() == 2 && prev[1].contains('.') => {
@@ -585,7 +604,15 @@ fn numbers(store: &Store, keep: impl Fn(&Task) -> bool) -> Vec<Item> {
         .filter(|t| t.is_active() && keep(t))
         .map(|t| (t, group(t)))
         .collect();
-    tasks.sort_by_key(|(t, g)| (g.0, t.due.is_none(), t.due, t.nr));
+    tasks.sort_by(|(a, ga), (b, gb)| {
+        (ga.0, &ga.1, a.due.is_none(), a.due, a.nr).cmp(&(
+            gb.0,
+            &gb.1,
+            b.due.is_none(),
+            b.due,
+            b.nr,
+        ))
+    });
     tasks
         .into_iter()
         .map(|(t, (_, g))| {
@@ -1008,10 +1035,13 @@ mod tests {
     }
 
     #[test]
-    fn themen_ordnen_bietet_jedes_thema_einmal() {
+    fn themen_ordnen_bietet_nummern() {
+        // Nach dem Alphabet: 1 Arbeit, 2 Eigenes Projekt, 3 Haus.
+        assert_eq!(werte(&["themen", "ordnen", ""]), vec!["1", "2", "3"]);
         assert_eq!(
-            werte(&["themen", "ordnen", "haus", ""]),
-            vec!["arbeit", "eigenes-projekt"]
+            werte(&["themen", "ordnen", "3", ""]),
+            vec!["1", "2", "statt"]
         );
+        assert_eq!(werte(&["themen", "ordnen", "3", "1", ""]), vec!["2"]);
     }
 }
