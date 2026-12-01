@@ -364,11 +364,12 @@ focus warten
 ```
 ```
  WARTE AUF   → nachhaken: focus aufräumen
-   8 · Vertrag prüfen                                 bei @tom  seit 12 Tagen
-   9 · Fotos vom Wochenende schicken                 bei @anna  seit 5 Tagen
+   8 · Vertrag prüfen                    fällig morgen · bei @tom  seit 12 Tagen
+   9 · Urlaubsfotos schicken                            bei @anna  seit 5 Tagen
 ```
 
-Das am längsten Liegende steht oben. Kommt etwas erledigt zurück:
+Das am längsten Liegende steht oben, mit Termin, wenn es einen hat. Kommt
+etwas erledigt zurück:
 `focus fertig 8`.
 
 ### Wo war das noch?

@@ -1379,6 +1379,17 @@ pub fn topic(store: &Store, raw: &str) -> String {
     out
 }
 
+/// "with @anna", with the due date in front: "due tomorrow · with @anna".
+/// Due soon or overdue takes the color of the due date.
+fn waiting_cell(store: &Store, t: &Task, who: &str) -> (String, Tone) {
+    let with = tr!("bei {who}", "with {who}");
+    match due_cell(store, t) {
+        (due, _) if due.is_empty() => (with, Tone::Plain),
+        (due, Tone::Dim) => (format!("{due} · {with}"), Tone::Plain),
+        (due, tone) => (format!("{due} · {with}"), tone),
+    }
+}
+
 fn waiting_row(store: &Store, t: &Task) -> Row {
     let who = t
         .waiting_for
@@ -1395,7 +1406,7 @@ fn waiting_row(store: &Store, t: &Task) -> Row {
         mark: "·",
         text: t.display(),
         marker: t.marker(),
-        mid: (tr!("bei {who}", "with {who}"), Tone::Plain),
+        mid: waiting_cell(store, t, &who),
         right: (date::age_label(t.since, store.today), tone_age),
         faded: false,
     }

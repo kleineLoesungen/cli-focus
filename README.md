@@ -362,11 +362,12 @@ focus waiting
 ```
 ```
  WAITING FOR   → follow up: focus review
-   8 · review contract                              with @tom  for 12 days
-   9 · send weekend photos                         with @anna  for 5 days
+   8 · review contract                     due tomorrow · with @tom  for 12 days
+   9 · send holiday photos                               with @anna  for 5 days
 ```
 
-What's been waiting longest is on top. When something comes back done:
+What's been waiting longest is on top, with its due date if it has one. When
+something comes back done:
 `focus done 8`.
 
 ### Where was that again?

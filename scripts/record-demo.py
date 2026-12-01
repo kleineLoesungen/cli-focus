@@ -27,7 +27,7 @@ SEED = {
         ("2026-11-10", "+ Strategie skizzieren #arbeit"),
         ("2026-11-12", "+ Laufschuhe kaufen #gesundheit"),
         ("2026-11-12", "+ Keller ausmisten #haus"),
-        ("2026-11-13", "+ Fotos vom Urlaub schicken"),
+        ("2026-11-13", "+ Urlaubsfotos schicken in 2 wochen"),
         ("2026-11-13", "abgeben 5 @anna"),
         ("2026-11-16", "+ Steuererklärung abgeben #haus in 2 wochen"),
         ("2026-11-16", "themen ordnen gesundheit"),
@@ -37,7 +37,7 @@ SEED = {
         ("2026-11-10", "+ sketch strategy #work"),
         ("2026-11-12", "+ buy running shoes #health"),
         ("2026-11-12", "+ clear out the basement #home"),
-        ("2026-11-13", "+ send holiday photos"),
+        ("2026-11-13", "+ send holiday photos in 2 weeks"),
         ("2026-11-13", "delegate 5 @anna"),
         ("2026-11-16", "+ file tax return #home in 2 weeks"),
         ("2026-11-16", "topics order health"),
@@ -75,8 +75,8 @@ STEPS = [
      "Donnerstag. Die Präsentation ist morgen fällig und steht ganz oben.",
      "Thursday. The slides are due tomorrow and come first."),
     ("2026-11-26", {"de": "warten", "en": "waiting"},
-     "Und was bei anderen liegt – seit fast zwei Wochen.",
-     "And what's with others – for almost two weeks."),
+     "Was bei anderen liegt: seit fast zwei Wochen, morgen fällig. Zeit nachzuhaken.",
+     "What's with others: for almost two weeks, due tomorrow. Time to follow up."),
 ]
 
 CLASSES = {"1": "b", "2": "d", "31": "red", "32": "green", "33": "yellow", "36": "cyan"}

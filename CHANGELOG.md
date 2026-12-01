@@ -14,6 +14,12 @@ anything may still change.
   recorded with `python3 scripts/record-demo.py`. It runs only while visible,
   can be paused and stepped through, and doesn't autoplay with reduced motion.
 
+### Changed
+
+- `focus waiting` shows the due date in front of the person, like
+  "due tomorrow · with @tom", colored like other due dates. So do the
+  waiting rows in `focus #topic` and in search results.
+
 ## [0.3.4] - 2026-12-01
 
 ### Changed
