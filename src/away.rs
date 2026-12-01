@@ -16,7 +16,7 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use chrono::{Datelike, NaiveDate};
+use jiff::civil::Date;
 
 use crate::link::{self, Link, Login};
 use crate::store::{Status, Store, Task};
@@ -184,7 +184,7 @@ pub fn write(store: &Store, path: &Path, taken: &[String]) -> Result<bool, Strin
     }
     let page = page_path(path);
     if !still_in_cloud(&page) {
-        let now = chrono::Local::now().format("%H:%M").to_string();
+        let now = jiff::ZonedDateTime::now().strftime("%H:%M").to_string();
         let html = render_html(store, &keep, &now, path);
         if without_as_of(&html) != without_as_of(&read(&page)?) {
             replace(&page, &html)?;
@@ -542,7 +542,7 @@ fn li(nr: &str, class: &str, t: &Task, meta: Vec<String>) -> String {
 }
 
 /// Overdue red, due soon yellow, everything else muted.
-fn due_html(store: &Store, t: &Task, d: NaiveDate) -> String {
+fn due_html(store: &Store, t: &Task, d: Date) -> String {
     let class = if t.every.is_none() && d < store.today {
         "red"
     } else if store.is_urgent(t) {
@@ -642,7 +642,7 @@ const PAGE_STYLE: &str = r#"<link rel="icon" type="image/svg+xml" href="data:ima
 </style>
 "#;
 
-fn due_text(t: &Task, d: NaiveDate, today: NaiveDate) -> String {
+fn due_text(t: &Task, d: Date, today: Date) -> String {
     let when = if d.year() == today.year() {
         date::exact(d)
     } else {
@@ -659,7 +659,7 @@ fn due_text(t: &Task, d: NaiveDate, today: NaiveDate) -> String {
     }
 }
 
-fn short_date(d: NaiveDate, today: NaiveDate) -> String {
+fn short_date(d: Date, today: Date) -> String {
     if d.year() == today.year() {
         date::short(d)
     } else {
@@ -940,7 +940,7 @@ mod tests {
         let file = dir.join(file_name());
         // “A” was picked up; while Focus was running, “B” was added on the phone.
         fs::write(&file, "# Focus unterwegs\n\n## Neu\n\n- A\n- B\n").unwrap();
-        let today = NaiveDate::from_ymd_opt(2026, 11, 27).unwrap();
+        let today = jiff::civil::date(2026, 11, 27);
         let store = Store::parse("## Offen\n- [ ] A\n", dir.join("Focus.md"), today);
         assert!(write(&store, &file, &["- A".to_string()]).unwrap());
         let text = fs::read_to_string(&file).unwrap();

@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 use crate::store::{self, KEEP_DAYS, Status, Store, Task};
 use crate::{date, i18n, notes, tags, term, tr, trs};
@@ -47,7 +47,7 @@ fn due_cell(store: &Store, task: &Task) -> (String, Tone) {
     match task.due {
         None => (String::new(), Tone::Plain),
         Some(d) => {
-            let n = (d - store.today).num_days();
+            let n = crate::date::diff(d, store.today);
             let t = if n < 0 {
                 Tone::Alarm
             } else if n <= 2 {
@@ -425,7 +425,7 @@ pub fn matrix(store: &Store) -> String {
     }
 
     let right = |t: &Task, quadrant: usize| -> String {
-        let age = (store.today - t.since).num_days();
+        let age = crate::date::diff(store.today, t.since);
         match (quadrant, t.due) {
             (3, _) if age >= 14 => tr!("{age} Tage", "{age} days"),
             (_, Some(d)) => date::due_short(d, store.today),
@@ -544,7 +544,7 @@ pub fn agenda(store: &Store) -> String {
 
     // 0 overdue, 1 to 7 today up to in six days, 8 later.
     let group = |t: &Task| -> i64 {
-        let n = (t.due.unwrap_or(today) - today).num_days();
+        let n = crate::date::diff(t.due.unwrap_or(today), today);
         if n < 0 {
             0
         } else if n <= 6 {
@@ -597,7 +597,7 @@ pub fn agenda(store: &Store) -> String {
         if rows.is_empty() {
             continue;
         }
-        let day = today + chrono::Days::new(g.max(1) as u64 - 1);
+        let day = today + crate::date::days(g.max(1) as u64 - 1);
         let (title, hint) = match g {
             0 => (tr!("ÜBERFÄLLIG", "OVERDUE"), String::new()),
             1 => (tr!("HEUTE", "TODAY"), date::exact(day)),
@@ -785,8 +785,8 @@ fn matrix_wide(
             let text = fit_marked(&t.display(), t.marker(), left_w);
             let r = term::pad_left(r, rw);
             let tone_r = match t.due {
-                Some(d) if (d - store.today).num_days() < 0 => Tone::Alarm,
-                Some(d) if (d - store.today).num_days() <= 2 => Tone::Warn,
+                Some(d) if crate::date::diff(d, store.today) < 0 => Tone::Alarm,
+                Some(d) if crate::date::diff(d, store.today) <= 2 => Tone::Warn,
                 _ => Tone::Dim,
             };
             let mut s = format!(" {} {} {text}", term::dim(&nr), mark_style(mark));
@@ -912,8 +912,8 @@ pub fn topics(store: &Store) -> String {
     struct Stats {
         open: usize,
         days: [bool; 7],
-        last_done: Option<NaiveDate>,
-        oldest: Option<NaiveDate>,
+        last_done: Option<Date>,
+        oldest: Option<Date>,
     }
     let stats = |name: &str| -> Stats {
         let k = tags::key(name);
@@ -935,7 +935,7 @@ pub fn topics(store: &Store) -> String {
                 && let Some(d) = t.done_on
             {
                 s.last_done = Some(s.last_done.map_or(d, |l| l.max(d)));
-                let ago = (today - d).num_days();
+                let ago = crate::date::diff(today, d);
                 if (0..7).contains(&ago) {
                     s.days[6 - ago as usize] = true;
                 }
@@ -971,14 +971,14 @@ pub fn topics(store: &Store) -> String {
     for name in important {
         let s = stats(name);
         let warn = match s.last_done {
-            Some(d) if (today - d).num_days() >= 7 => {
+            Some(d) if crate::date::diff(today, d) >= 7 => {
                 tr!(
                     "seit {} Tagen nichts erledigt",
                     "nothing done for {} days",
-                    (today - d).num_days()
+                    crate::date::diff(today, d)
                 )
             }
-            None if s.open > 0 && s.oldest.is_some_and(|o| (today - o).num_days() >= 7) => {
+            None if s.open > 0 && s.oldest.is_some_and(|o| crate::date::diff(today, o) >= 7) => {
                 tr!("noch nichts erledigt", "nothing done yet")
             }
             _ => String::new(),
@@ -1257,7 +1257,8 @@ pub fn topic(store: &Store, raw: &str) -> String {
         .filter(|t| {
             t.status == Status::Done
                 && in_topic(t)
-                && t.done_on.is_some_and(|d| (store.today - d).num_days() < 7)
+                && t.done_on
+                    .is_some_and(|d| crate::date::diff(store.today, d) < 7)
         })
         .map(Task::display)
         .collect();
@@ -1558,7 +1559,7 @@ pub fn archive(store: &Store) -> String {
         );
     }
     list.sort_by_key(|t| std::cmp::Reverse(t.done_on.or(t.archived_on)));
-    let when = |d: Option<NaiveDate>| match d.map(|d| (today - d).num_days()) {
+    let when = |d: Option<Date>| match d.map(|d| crate::date::diff(today, d)) {
         Some(0) => tr!("heute", "today"),
         Some(1) => tr!("gestern", "yesterday"),
         Some(n) => tr!("vor {n} Tagen", "{n} days ago"),
@@ -1852,7 +1853,7 @@ pub fn summary(store: &Store, t: &Task) -> String {
         parts.push(format!("↻ {}", date::recurrence_label(n, d)));
     }
     if let Some(d) = t.due {
-        parts.push(match (d - store.today).num_days() {
+        parts.push(match crate::date::diff(d, store.today) {
             -6..=2 => format!("{} ({})", date::due_label(d, store.today), date::exact(d)),
             _ => tr!("fällig {}", "due {}", date::exact(d)),
         });

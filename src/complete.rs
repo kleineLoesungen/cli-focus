@@ -351,7 +351,7 @@ fn bare(items: Vec<Item>) -> Vec<Item> {
 }
 
 /// “Mo 1.12.” · “Mon Dec 1” – short, so it fits next to the word.
-fn day(d: chrono::NaiveDate) -> String {
+fn day(d: jiff::civil::Date) -> String {
     let wd = date::weekday(d);
     let n = if i18n::en() { 3 } else { 2 };
     format!("{} {}", &wd[..n], date::short(d))
@@ -389,7 +389,7 @@ fn weekday_words() -> [&'static str; 7] {
 /// `alle` a number, after `alle 2` “wochen”, after `in 2` days/weeks/months.
 /// The date is computed by the same function that later reads the due date –
 /// so suggestion and result always match.
-fn dates(today: chrono::NaiveDate, before: &[String], cur: &str) -> Vec<Item> {
+fn dates(today: jiff::civil::Date, before: &[String], cur: &str) -> Vec<Item> {
     let low: Vec<String> = before.iter().map(|w| w.to_lowercase()).collect();
     let tail = |n: usize| -> Vec<String> { low[low.len().saturating_sub(n)..].to_vec() };
     let with = |n: usize, w: &str| -> Vec<String> {
@@ -526,7 +526,7 @@ fn dates(today: chrono::NaiveDate, before: &[String], cur: &str) -> Vec<Item> {
 }
 
 /// The first step: fixed days, weekdays, then the beginnings of longer dates.
-fn first_dates(today: chrono::NaiveDate, en: bool) -> Vec<Item> {
+fn first_dates(today: jiff::civil::Date, en: bool) -> Vec<Item> {
     let dates = trs!("Termine", "Dates");
     let repeats = trs!("Wiederholungen", "Repeats");
     let fixed: &[&str] = if en {
@@ -651,7 +651,11 @@ fn archived(store: &Store, skip: &[u32]) -> Vec<Item> {
             } else {
                 trs!("Gestrichen", "Dropped")
             };
-            let when = match t.done_on.or(t.archived_on).map(|d| (today - d).num_days()) {
+            let when = match t
+                .done_on
+                .or(t.archived_on)
+                .map(|d| crate::date::diff(today, d))
+            {
                 Some(0) => tr!("heute", "today"),
                 Some(1) => tr!("gestern", "yesterday"),
                 Some(n) => tr!("vor {n} Tagen", "{n} days ago"),
@@ -804,7 +808,6 @@ compdef _focus focus f
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::NaiveDate;
     use std::path::PathBuf;
 
     fn store() -> Store {
@@ -825,11 +828,7 @@ mod tests {
 - [ ] Keller #haus  [Nr. 2 · seit 26.11.2026]
 - [ ] Urlaub @tom #eigenes-projekt  [Nr. 4 · seit 26.11.2026]
 ";
-        Store::parse(
-            text,
-            PathBuf::from("t.md"),
-            NaiveDate::from_ymd_opt(2026, 11, 26).unwrap(),
-        )
+        Store::parse(text, PathBuf::from("t.md"), jiff::civil::date(2026, 11, 26))
     }
 
     fn values(words: &[&str]) -> Vec<String> {

@@ -9,6 +9,8 @@ anything may still change.
 
 ### Changed
 
+- Dates and the local time zone are handled by `jiff` instead of `chrono`,
+  which is no longer maintained (RUSTSEC-2026-0543). Nothing changes in use.
 - `focus topics` shows no numbers any more: important topics have no order.
   In the task file they are written as `- Topic` instead of `1. Topic`; older
   files with numbers are still read.

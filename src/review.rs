@@ -245,7 +245,7 @@ pub fn clean_archive(store: &mut Store) -> Result<(), String> {
 /// Each archived task on its own: [l] delete, Enter keep, q done.
 fn one_by_one(store: &mut Store) -> Result<(), String> {
     let today = store.today;
-    let mut nrs: Vec<(Option<chrono::NaiveDate>, u32)> = store
+    let mut nrs: Vec<(Option<jiff::civil::Date>, u32)> = store
         .tasks
         .iter()
         .filter(|t| t.is_restorable(today))

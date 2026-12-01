@@ -840,7 +840,7 @@ fn move_to_trash(file: &Path, home: &Path) -> std::io::Result<PathBuf> {
         format!(
             "[Trash Info]\nPath={}\nDeletionDate={}\n",
             from.display(),
-            chrono::Local::now().format("%Y-%m-%dT%H:%M:%S")
+            jiff::ZonedDateTime::now().strftime("%Y-%m-%dT%H:%M:%S")
         ),
     )?;
     move_file(file, &to)?;

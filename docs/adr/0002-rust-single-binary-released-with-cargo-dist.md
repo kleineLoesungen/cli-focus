@@ -10,8 +10,9 @@ not need a runtime.
 
 ## Decision
 
-Focus is written in Rust as one binary with very few dependencies (`chrono`,
-`crossterm`, `unicode-width`). Networking for the mobile file uses the system's `curl`
+Focus is written in Rust as one binary with very few dependencies (`jiff`,
+`crossterm`, `unicode-width`; `jiff` replaced the unmaintained `chrono` in
+0.3.4). Networking for the mobile file uses the system's `curl`
 instead of an HTTP crate. Releases are built by cargo-dist from a version tag:
 binaries for macOS and Linux, an install script, a Homebrew formula in
 `kleineLoesungen/homebrew-tap`, and a CycloneDX SBOM.

@@ -9,7 +9,7 @@ use std::fs;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 use crate::{config, date, tags, tr, trs};
 
@@ -89,14 +89,14 @@ pub struct Task {
     /// The text as entered, with `#topic` and `@person`.
     pub text: String,
     pub status: Status,
-    pub due: Option<NaiveDate>,
+    pub due: Option<Date>,
     /// Since when nothing has happened to the task.
-    pub since: NaiveDate,
+    pub since: Date,
     pub waiting_for: Option<String>,
-    pub done_on: Option<NaiveDate>,
+    pub done_on: Option<Date>,
     /// Only for done tasks: was on today's list today.
     pub on_today: bool,
-    pub archived_on: Option<NaiveDate>,
+    pub archived_on: Option<Date>,
     /// Repeat: every so many weeks, on the weekday of the due date.
     pub every: Option<u32>,
     /// Notes and links, one line each. In the file indented below the task.
@@ -104,7 +104,7 @@ pub struct Task {
 }
 
 impl Task {
-    pub fn new(text: impl Into<String>, due: Option<NaiveDate>, today: NaiveDate) -> Self {
+    pub fn new(text: impl Into<String>, due: Option<Date>, today: Date) -> Self {
         Task {
             nr: 0,
             // `#ohne` means “no topic” and doesn't belong in the text.
@@ -126,16 +126,16 @@ impl Task {
     }
 
     /// For how many days done or dropped (otherwise `None`).
-    pub fn inactive_age(&self, today: NaiveDate) -> Option<i64> {
+    pub fn inactive_age(&self, today: Date) -> Option<i64> {
         match self.status {
-            Status::Done => self.done_on.map(|d| (today - d).num_days()),
-            Status::Archived => self.archived_on.map(|d| (today - d).num_days()),
+            Status::Done => self.done_on.map(|d| crate::date::diff(today, d)),
+            Status::Archived => self.archived_on.map(|d| crate::date::diff(today, d)),
             _ => None,
         }
     }
 
     /// Is in the archive and can be brought back with `focus zurück`.
-    pub fn is_restorable(&self, today: NaiveDate) -> bool {
+    pub fn is_restorable(&self, today: Date) -> bool {
         self.inactive_age(today).is_some_and(|a| a <= KEEP_DAYS)
     }
 
@@ -213,7 +213,7 @@ pub struct Store {
     pub important: Vec<String>,
     /// Topics below the line.
     pub other: Vec<String>,
-    pub today: NaiveDate,
+    pub today: Date,
     /// Does the weekend count when Focus computes “due in … days”?
     /// (`wochenende = nein` in the settings: weekdays only.)
     pub weekend: bool,
@@ -259,7 +259,7 @@ pub fn default_path() -> PathBuf {
 }
 
 impl Store {
-    pub fn load(path: PathBuf, today: NaiveDate) -> Result<Store, String> {
+    pub fn load(path: PathBuf, today: Date) -> Result<Store, String> {
         let text = match fs::read_to_string(&path) {
             Ok(s) => s,
             Err(e) if e.kind() == ErrorKind::NotFound => String::new(),
@@ -274,7 +274,7 @@ impl Store {
         Ok(Store::parse(&text, path, today))
     }
 
-    pub fn parse(text: &str, path: PathBuf, today: NaiveDate) -> Store {
+    pub fn parse(text: &str, path: PathBuf, today: Date) -> Store {
         let mut store = Store {
             path,
             important: Vec::new(),
@@ -290,7 +290,7 @@ impl Store {
         };
         let mut section = Section::Preamble;
         let mut below_line = false;
-        let mut list_date: Option<NaiveDate> = None;
+        let mut list_date: Option<Date> = None;
         let mut topics: Vec<(String, bool)> = Vec::new();
         // Who an indented line belongs to: the task or the topic above.
         let mut last_task: Option<usize> = None;
@@ -386,7 +386,7 @@ impl Store {
     }
 
     /// Everything that gets straightened out while loading: new day, archive, numbers, topics.
-    fn normalize(&mut self, list_date: Option<NaiveDate>) {
+    fn normalize(&mut self, list_date: Option<Date>) {
         let today = self.today;
 
         // Anyone “waiting” needs someone to wait for.
@@ -411,10 +411,10 @@ impl Store {
             if t.is_active()
                 && let Some(n) = t.every
             {
-                let step = chrono::Days::new(7 * n as u64);
+                let step = crate::date::days(7 * n as u64);
                 let mut due = t.due.unwrap_or(today);
                 while due + step <= today {
-                    due = due + step;
+                    due += step;
                 }
                 t.due = Some(due);
             }
@@ -443,7 +443,7 @@ impl Store {
             if t.status == Status::Open
                 && t.due.is_none()
                 && !self.is_important(t)
-                && (today - t.since).num_days() >= ARCHIVE_DAYS
+                && crate::date::diff(today, t.since) >= ARCHIVE_DAYS
             {
                 let t = &mut self.tasks[i];
                 t.status = Status::Archived;
@@ -682,7 +682,7 @@ impl Store {
     }
 
     pub fn is_stale(&self, t: &Task) -> bool {
-        let age = (self.today - t.since).num_days();
+        let age = crate::date::diff(self.today, t.since);
         match t.status {
             Status::Open => age >= STALE_OPEN_DAYS,
             Status::Waiting => age >= STALE_WAITING_DAYS,
@@ -889,11 +889,11 @@ fn strip_marker(s: &str) -> &str {
 
 enum Meta {
     Nr(u32),
-    Due(NaiveDate),
-    Since(NaiveDate),
+    Due(Date),
+    Since(Date),
     WaitingFor(String),
-    DoneOn(NaiveDate),
-    ArchivedOn(NaiveDate),
+    DoneOn(Date),
+    ArchivedOn(Date),
     Every(u32),
 }
 
@@ -948,12 +948,7 @@ fn split_meta(s: &str) -> (&str, Vec<Meta>) {
     (s.trim(), Vec::new())
 }
 
-fn parse_task(
-    line: &str,
-    section: Section,
-    list_date: NaiveDate,
-    today: NaiveDate,
-) -> Option<Task> {
+fn parse_task(line: &str, section: Section, list_date: Date, today: Date) -> Option<Task> {
     let (checked, rest) = if let Some(r) = line.strip_prefix("- [ ]") {
         (false, r)
     } else if let Some(r) = line
@@ -1081,16 +1076,16 @@ pub fn links(line: &str) -> Vec<String> {
 mod tests {
     use super::*;
 
-    fn tag(y: i32, m: u32, d: u32) -> NaiveDate {
-        NaiveDate::from_ymd_opt(y, m, d).unwrap()
+    fn day(y: i16, m: i8, d: i8) -> Date {
+        jiff::civil::date(y, m, d)
     }
 
-    fn heute() -> NaiveDate {
-        tag(2026, 11, 26)
+    fn today() -> Date {
+        day(2026, 11, 26)
     }
 
     fn parse_text(text: &str) -> Store {
-        Store::parse(text, PathBuf::from("test.md"), heute())
+        Store::parse(text, PathBuf::from("test.md"), today())
     }
 
     const BEISPIEL: &str = "\
@@ -1198,13 +1193,13 @@ mod tests {
         );
         let s = parse_text(&text);
         assert!(s.suggested);
-        let heute: Vec<&str> = s
+        let today: Vec<&str> = s
             .today_open()
             .iter()
             .map(|&i| s.tasks[i].text.as_str())
             .collect();
         assert_eq!(
-            heute,
+            today,
             vec![
                 "Bericht #arbeit",
                 "Präsentation vorbereiten #arbeit",
@@ -1267,16 +1262,16 @@ mod tests {
         let s = parse_text(
             "## Offen\n- [ ] Wochenplan  [Nr. 1 · fällig 09.11.2026 · seit 01.11.2026 · jede Woche]\n",
         );
-        assert_eq!(s.tasks[0].due, Some(tag(2026, 11, 23)));
+        assert_eq!(s.tasks[0].due, Some(day(2026, 11, 23)));
         let s = parse_text(
             "## Offen\n- [ ] Gießen  [Nr. 1 · fällig 09.11.2026 · seit 01.11.2026 · alle 2 Wochen]\n",
         );
-        assert_eq!(s.tasks[0].due, Some(tag(2026, 11, 23)));
+        assert_eq!(s.tasks[0].due, Some(day(2026, 11, 23)));
         assert!(s.render().contains("alle 2 Wochen]"));
         let s = parse_text(
             "## Offen\n- [ ] Miete  [Nr. 1 · fällig 16.11.2026 · seit 01.11.2026 · alle 4 Wochen]\n",
         );
-        assert_eq!(s.tasks[0].due, Some(tag(2026, 11, 16)));
+        assert_eq!(s.tasks[0].due, Some(day(2026, 11, 16)));
         assert!(!s.is_overdue(&s.tasks[0]));
     }
 

@@ -103,7 +103,7 @@ fn line(store: &Store, nr: u32) -> String {
 /// Roughly when it's due: today (or already past), tomorrow, the day after,
 /// within the next 7 days, no date. Anything due later is `None`.
 fn when(store: &Store, t: &Task) -> Option<usize> {
-    match t.due.map(|d| (d - store.today).num_days()) {
+    match t.due.map(|d| crate::date::diff(d, store.today)) {
         Some(..=0) => Some(0),
         Some(1) => Some(1),
         Some(2) => Some(2),

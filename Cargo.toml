@@ -8,8 +8,8 @@ repository = "https://github.com/kleineLoesungen/cli-focus"
 homepage = "https://github.com/kleineLoesungen/cli-focus"
 
 [dependencies]
-chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 crossterm = "0.29.0"
+jiff = { version = "1.0.3", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 unicode-width = "0.2.3"
 
 # No unsafe code anywhere; clippy warnings fail CI (`-D warnings`).

@@ -1,12 +1,12 @@
 //! A new task from what was typed: text, and maybe a due date at the end.
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 use crate::{date, tags};
 
 pub struct Parsed {
     pub text: String,
-    pub due: Option<NaiveDate>,
+    pub due: Option<Date>,
     /// Repeat every so many weeks (the weekday is the one of the due date).
     pub every: Option<u32>,
 }
@@ -14,16 +14,16 @@ pub struct Parsed {
 /// The due date comes last (`#topic` and `@person` may follow it).
 /// That way “cancel appointment tomorrow” stays text without a date, while
 /// “prepare presentation tomorrow” is due tomorrow.
-pub fn parse_new(input: &str, today: NaiveDate) -> Parsed {
+pub fn parse_new(input: &str, today: Date) -> Parsed {
     parse(input, today, 1)
 }
 
 /// Like `parse_new`, but the date may stand alone: `focus ändern 4 morgen`.
-pub fn parse_change(input: &str, today: NaiveDate) -> Parsed {
+pub fn parse_change(input: &str, today: Date) -> Parsed {
     parse(input, today, 0)
 }
 
-fn parse(input: &str, today: NaiveDate, min_words: usize) -> Parsed {
+fn parse(input: &str, today: Date, min_words: usize) -> Parsed {
     let tokens: Vec<&str> = input.split_whitespace().collect();
     let words: Vec<usize> = (0..tokens.len())
         .filter(|&i| !tags::is_tag(tokens[i], '#') && !tags::is_tag(tokens[i], '@'))
@@ -78,8 +78,8 @@ fn without(tokens: &[&str], skip: &[usize]) -> String {
 mod tests {
     use super::*;
 
-    fn today() -> NaiveDate {
-        NaiveDate::from_ymd_opt(2026, 11, 26).unwrap()
+    fn today() -> Date {
+        jiff::civil::date(2026, 11, 26)
     }
 
     fn p(s: &str) -> (String, Option<String>) {

@@ -1,7 +1,7 @@
 //! What the commands change in the tasks. Every function returns its feedback as text.
 
+use crate::date::days;
 use crate::store::{self, Status, Store, Task};
-use chrono::{Datelike, Days};
 
 use crate::{date, i18n, input, tags, term, tr, trs, view};
 
@@ -260,10 +260,10 @@ pub fn done(store: &mut Store, nr: u32) -> Result<String, String> {
     );
     // Checking off a repeating task creates the next one.
     if let (Some(n), Some(due)) = (t.every, t.due) {
-        let step = Days::new(7 * n as u64);
+        let step = days(7 * n as u64);
         let mut next = due + step;
         while next <= today {
-            next = next + step;
+            next += step;
         }
         let mut again = Task::new(t.text.clone(), Some(next), today);
         again.every = Some(n);
@@ -967,8 +967,8 @@ pub fn this_week(store: &mut Store, nr: u32) -> Result<String, String> {
     let i = index(store, nr)?;
     let today = store.today;
     let mut sunday = date::end_of_week(today);
-    if !store.weekend && today.weekday().num_days_from_monday() < 5 {
-        sunday = sunday - Days::new(2);
+    if !store.weekend && crate::date::weekday_index(today) < 5 {
+        sunday -= days(2);
     }
     let t = &mut store.tasks[i];
     // An earlier due date stays, a past one doesn't.
@@ -1010,15 +1010,10 @@ pub fn parse_nr(s: &str) -> Result<u32, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::NaiveDate;
     use std::path::PathBuf;
 
     fn empty_store() -> Store {
-        Store::parse(
-            "",
-            PathBuf::from("t.md"),
-            NaiveDate::from_ymd_opt(2026, 11, 26).unwrap(),
-        )
+        Store::parse("", PathBuf::from("t.md"), jiff::civil::date(2026, 11, 26))
     }
 
     #[test]
