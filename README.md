@@ -16,6 +16,17 @@ answers one question every morning: *What's on for today?*
 
 You don't set priorities and you don't estimate hours.
 
+## Quick start
+
+```bash
+brew install kleineLoesungen/tap/focus   # or see "Install, update, remove"
+focus setup                              # language, file location, shortcut f
+focus + prepare slides #work friday      # write something down
+focus                                    # what's on for today
+```
+
+All commands: `focus help`. This manual in the terminal: `focus manual`.
+
 ---
 
 ## Typical situations
@@ -553,6 +564,35 @@ nothing. The places are stored in `~/.config/focus/einstellungen`;
 The file is written in the language Focus speaks, and read in both: switching
 languages changes the headings, nothing gets lost.
 
+## Settings
+
+`focus setup` writes them to `~/.config/focus/einstellungen` (or
+`$XDG_CONFIG_HOME/focus/einstellungen`), one line per value. You can edit the
+file by hand; lines Focus doesn't know stay.
+
+| Key | Meaning | Example |
+|---|---|---|
+| `datei` | the task file | `~/Documents/Focus.md` |
+| `unterwegs` | folder or link for your phone (`focus mobile`) | `~/Dropbox/Focus` |
+| `unterwegs-benutzer`, `unterwegs-passwort` | login for a WebDAV link (file is then readable only by you) | – |
+| `sprache` | `en` or `de` | `en` |
+| `heute` | at most this many open tasks on today (1–9) | `3` |
+| `wichtig` | at most this many important topics (1–9) | `3` |
+| `wochenende` | Saturday and Sunday count for "due in … days" | `ja` |
+| `leeren` | clear the window before each command | `nein` |
+
+Environment variables, mostly for trying things out:
+
+| Variable | Meaning |
+|---|---|
+| `FOCUS_DATEI` | use this task file instead |
+| `FOCUS_EINSTELLUNGEN` | use this settings file instead |
+| `FOCUS_SPRACHE` / `FOCUS_LANG` | `en` or `de` for this call |
+| `FOCUS_UNTERWEGS` | folder for the phone files for this call (empty or `aus`: none) |
+| `FOCUS_BROWSER` | program that opens links |
+| `FOCUS_HEUTE` | pretend today is this date (`2026-11-26`) |
+| `NO_COLOR` | no colors |
+
 ## In the browser: `focus web`
 
 If you work in the browser a lot anyway: `focus web` opens Focus as a tab,
@@ -657,11 +697,34 @@ deletes the settings too, but not the files for your phone.
 To try things out with a practice file: `export FOCUS_DATEI=/tmp/practice.md`.
 While that's set, Focus leaves your files for your phone alone (unless you also set
 `FOCUS_UNTERWEGS`). `FOCUS_SPRACHE=de` or `en` sets the language for one call.
-Tests: `cargo test`. A new version comes out with a tag: first raise the
-`version` in `Cargo.toml` (for example to `0.3.0`) and merge, then
-`git tag v0.3.0 && git push --tags`. Tag and version must match, otherwise the
-release stops. GitHub then builds the programs for macOS and Linux, attaches
-them to a release and updates the Homebrew formula.
+
+## Development
+
+```bash
+cargo test                                   # unit tests and tests/cli.rs
+cargo clippy --all-targets -- -D warnings
+cargo fmt
+```
+
+| Path | |
+|---|---|
+| `src/main.rs` | command line: which command does what |
+| `src/store.rs` | reading and writing the task file, rules for urgent and important |
+| `src/ops.rs` | changes to tasks and topics |
+| `src/view.rs` | all views as text |
+| `src/i18n.rs` | languages: `tr!("Deutsch", "English")`, command names |
+| `src/away.rs`, `src/link.rs` | files for your phone, sync via share link or WebDAV |
+| `src/web.rs`, `src/web.html` | `focus web`; HTTP interface in `openapi.yaml` |
+| `tests/` | end-to-end tests of the binary |
+| `docs/index.html` | product page; decisions in `docs/adr/` |
+
+Changes are listed in [CHANGELOG.md](CHANGELOG.md); versions follow
+Semantic Versioning. A new version comes out with a tag: raise `version` in
+`Cargo.toml` and `openapi.yaml`, add the changelog entry and merge, then
+`git tag v0.3.4 && git push origin v0.3.4`. Tag and version must match,
+otherwise the release stops. GitHub then builds the programs for macOS and
+Linux, attaches them and an SBOM (CycloneDX) to a release and updates the
+Homebrew formula.
 
 ## License
 

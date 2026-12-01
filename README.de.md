@@ -2,8 +2,8 @@
 
 *[English](README.md) · Deutsch*
 
-**Weniger Liste, mehr erledigt.** Ein kleiner Helfer fürs Terminal auf dem Mac,
-der jeden Morgen eine Frage beantwortet: *Was ist heute dran?*
+**Weniger Liste, mehr erledigt.** Ein kleiner Helfer fürs Terminal auf macOS
+und Linux, der jeden Morgen eine Frage beantwortet: *Was ist heute dran?*
 
 ## Die Idee
 
@@ -15,6 +15,17 @@ der jeden Morgen eine Frage beantwortet: *Was ist heute dran?*
   Zahlen lassen sich in `focus einrichten` ändern, von 1 bis 9.)
 
 Du vergibst keine Prioritäten und schätzt keine Stunden.
+
+## Schnellstart
+
+```bash
+brew install kleineLoesungen/tap/focus   # oder siehe „Installieren, aktualisieren, entfernen“
+focus einrichten                         # Sprache, Ort der Datei, Kurzbefehl f
+focus + Folien vorbereiten #arbeit freitag   # etwas aufschreiben
+focus                                    # was heute dran ist
+```
+
+Alle Befehle: `focus hilfe`. Diese Anleitung im Terminal: `focus anleitung`.
 
 ---
 
@@ -553,6 +564,35 @@ Datei um und merkt sich den Ort. Liegt dort schon eine Aufgabendatei, fragt
 Focus, ob es die nehmen soll, und überschreibt nichts. Die Orte stehen in
 `~/.config/focus/einstellungen`; `focus einrichten` fragt auch danach.
 
+## Einstellungen
+
+`focus einrichten` schreibt sie nach `~/.config/focus/einstellungen` (oder
+`$XDG_CONFIG_HOME/focus/einstellungen`), eine Zeile je Wert. Du kannst die
+Datei auch von Hand ändern; Zeilen, die Focus nicht kennt, bleiben stehen.
+
+| Schlüssel | Bedeutung | Beispiel |
+|---|---|---|
+| `datei` | die Aufgabendatei | `~/Dokumente/Focus.md` |
+| `unterwegs` | Ordner oder Link fürs Handy (`focus unterwegs`) | `~/Dropbox/Focus` |
+| `unterwegs-benutzer`, `unterwegs-passwort` | Zugang für einen WebDAV-Link (die Datei ist dann nur für dich lesbar) | – |
+| `sprache` | `de` oder `en` | `de` |
+| `heute` | höchstens so viele offene Aufgaben auf heute (1–9) | `3` |
+| `wichtig` | höchstens so viele wichtige Themen (1–9) | `3` |
+| `wochenende` | Samstag und Sonntag zählen bei „fällig in … Tagen“ mit | `ja` |
+| `leeren` | vor jedem Befehl das Fenster leeren | `nein` |
+
+Umgebungsvariablen, vor allem zum Ausprobieren:
+
+| Variable | Bedeutung |
+|---|---|
+| `FOCUS_DATEI` | stattdessen diese Aufgabendatei |
+| `FOCUS_EINSTELLUNGEN` | stattdessen diese Einstellungsdatei |
+| `FOCUS_SPRACHE` / `FOCUS_LANG` | `de` oder `en` für diesen Aufruf |
+| `FOCUS_UNTERWEGS` | Ordner für die Handy-Dateien bei diesem Aufruf (leer oder `aus`: keiner) |
+| `FOCUS_BROWSER` | Programm, das Links öffnet |
+| `FOCUS_HEUTE` | so tun, als wäre heute dieses Datum (`2026-11-26`) |
+| `NO_COLOR` | keine Farben |
+
 ## Im Browser: `focus web`
 
 Wer ohnehin viel im Browser arbeitet: `focus web` öffnet Focus als Tab, im
@@ -659,11 +699,34 @@ in den Papierkorb. Die Einstellungen löscht es mit, die Dateien fürs Handy nic
 Zum Ausprobieren mit einer Spieldatei: `export FOCUS_DATEI=/tmp/spiel.md`.
 Solange die gilt, lässt Focus deine Dateien fürs Handy in Ruhe (außer du setzt
 auch `FOCUS_UNTERWEGS`).
-Tests: `cargo test`. Eine neue Version erscheint mit einem Tag: erst in
-`Cargo.toml` die `version` erhöhen (etwa auf `0.3.0`) und mergen, dann
-`git tag v0.3.0 && git push --tags`. Tag und Version müssen gleich sein, sonst
-bricht der Release ab. GitHub baut dann die Programme für macOS und Linux,
-hängt sie an ein Release und aktualisiert die Homebrew-Formel.
+
+## Entwicklung
+
+```bash
+cargo test                                   # Unit-Tests und tests/cli.rs
+cargo clippy --all-targets -- -D warnings
+cargo fmt
+```
+
+| Pfad | |
+|---|---|
+| `src/main.rs` | Befehlszeile: welcher Befehl was tut |
+| `src/store.rs` | Aufgabendatei lesen und schreiben, Regeln für dringend und wichtig |
+| `src/ops.rs` | Änderungen an Aufgaben und Themen |
+| `src/view.rs` | alle Ansichten als Text |
+| `src/i18n.rs` | Sprachen: `tr!("Deutsch", "English")`, Befehlsnamen |
+| `src/away.rs`, `src/link.rs` | Dateien fürs Handy, Abgleich über Freigabelink oder WebDAV |
+| `src/web.rs`, `src/web.html` | `focus web`; HTTP-Schnittstelle in `openapi.yaml` |
+| `tests/` | Tests des fertigen Programms |
+| `docs/index.html` | Produktseite; Entscheidungen in `docs/adr/` |
+
+Änderungen stehen in [CHANGELOG.md](CHANGELOG.md); Versionen folgen Semantic
+Versioning. Eine neue Version erscheint mit einem Tag: `version` in
+`Cargo.toml` und `openapi.yaml` erhöhen, den Changelog-Eintrag ergänzen und
+mergen, dann `git tag v0.3.4 && git push origin v0.3.4`. Tag und Version
+müssen gleich sein, sonst bricht der Release ab. GitHub baut dann die
+Programme für macOS und Linux, hängt sie mit einer SBOM (CycloneDX) an ein
+Release und aktualisiert die Homebrew-Formel.
 
 ## Lizenz
 

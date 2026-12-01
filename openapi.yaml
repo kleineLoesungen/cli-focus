@@ -1,0 +1,127 @@
+openapi: 3.1.0
+info:
+  title: focus web
+  version: 0.3.4
+  summary: Local HTTP interface behind `focus web`.
+  description: |
+    `focus web` starts a small server on `127.0.0.1` (port 4711, or the one
+    given as `focus web 4712`) that serves one page and runs Focus commands for it. It is meant
+    for the page only and is not reachable from other machines.
+
+    Every command runs as its own `focus` process, exactly as in the terminal.
+
+    Protection against other websites (CSRF, DNS rebinding):
+    - The `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`.
+    - POST requests need the header `X-Focus`. Browsers only send custom
+      headers cross-origin after a preflight (`OPTIONS`), which Focus never
+      answers.
+    - If an `Origin` header is present, it must be this server.
+  license:
+    name: GPL-3.0-only
+    identifier: GPL-3.0-only
+servers:
+  - url: http://127.0.0.1:4711
+    description: Default port; another one with `focus web <port>`.
+security: []
+tags:
+  - name: page
+    description: The page shown in the browser.
+  - name: commands
+    description: Running and completing Focus commands for the page.
+paths:
+  /:
+    get:
+      tags: [page]
+      operationId: getPage
+      summary: The page
+      description: |
+        The single page, in the configured language. Sent with a
+        Content-Security-Policy that allows only its own inline scripts.
+      responses:
+        "200":
+          description: The page.
+          content:
+            text/html:
+              schema:
+                type: string
+              example: "<!doctype html><html lang=\"en\">…</html>"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /befehl:
+    post:
+      tags: [commands]
+      operationId: runCommand
+      summary: Run a command
+      description: |
+        Runs one Focus command, as typed after `focus` in the terminal, and
+        returns its output as HTML: colors become classes, links and task
+        numbers become clickable. A leading `focus` or `f` is ignored, and
+        `web` shows the help instead of starting another server.
+      parameters:
+        - $ref: "#/components/parameters/XFocus"
+      requestBody:
+        $ref: "#/components/requestBodies/CommandLine"
+      responses:
+        "200":
+          description: The output of the command as an HTML fragment.
+          content:
+            text/html:
+              schema:
+                type: string
+              example: " <span class=\"b\">TODAY</span>\n   2 ▶ prepare presentation"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /ergaenzen:
+    post:
+      tags: [commands]
+      operationId: completeCommand
+      summary: Complete a command (Tab key)
+      description: |
+        Suggestions for the Tab key, the same ones the shell completion gets:
+        one suggestion per line as group, value and shown text, separated by
+        tabs.
+      parameters:
+        - $ref: "#/components/parameters/XFocus"
+      requestBody:
+        $ref: "#/components/requestBodies/CommandLine"
+      responses:
+        "200":
+          description: One suggestion per line.
+          content:
+            text/plain:
+              schema:
+                type: string
+              example: "For today\ttoday\ttoday           put a task on today"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+components:
+  parameters:
+    XFocus:
+      name: X-Focus
+      in: header
+      required: true
+      description: Any value. Marks the request as coming from the page.
+      schema:
+        type: string
+      example: "1"
+  requestBodies:
+    CommandLine:
+      required: true
+      description: |
+        Two lines: the terminal width in characters, then the command line.
+        At most 64 KiB.
+      content:
+        text/plain:
+          schema:
+            type: string
+            maxLength: 65536
+          example: "80\ntoday 4"
+  responses:
+    Forbidden:
+      description: |
+        Wrong `Host`, missing `X-Focus`, or a foreign `Origin`.
+      content:
+        text/plain:
+          schema:
+            type: string
+          example: Not allowed.
