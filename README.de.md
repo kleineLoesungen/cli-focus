@@ -288,9 +288,9 @@ focus themen
 ```
 ```
  DEINE THEMEN    offen    letzte 7 Tage
- 1  #arbeit          3    ○ ○ ○ ○ ○ ○ ●
- 2  #familie         2    ○ ○ ○ ○ ○ ○ ○
- 3  #gesundheit      1    ○ ○ ○ ○ ○ ○ ○
+    #arbeit          3    ○ ○ ○ ○ ○ ○ ●
+    #familie         2    ○ ○ ○ ○ ○ ○ ○
+    #gesundheit      1    ○ ○ ○ ○ ○ ○ ○
  ─── wichtig ────────────────────────────────
     #haus            2    ○ ○ ○ ○ ○ ○ ○
     #ohne            1    ohne Thema
@@ -298,10 +298,31 @@ focus themen
 
 Ein Punkt je Tag, rechts ist heute. Über der Linie stehen höchstens drei
 Themen (oder so viele, wie du in `focus einrichten` eingestellt hast); die
-ersten, die du anlegst, landen dort von selbst.
+ersten, die du anlegst, landen dort von selbst. Eine Reihenfolge haben sie
+nicht: wichtig ist wichtig.
+
+Welche wichtig sind, änderst du mit `focus themen ordnen`. Das zeigt alle
+Themen mit Nummer, offenen Aufgaben und welche gerade wichtig sind:
 
 ```
-focus themen ordnen                    fragt, welche wichtig sind
+ Themen ordnen                                              3 von 3 wichtig
+ ──────────────────────────────────────────────────────────────────────────
+
+    1  #arbeit        3 offen   wichtig
+    2  #familie       2 offen   wichtig
+    3  #gesundheit    1 offen   wichtig
+    4  #haus          2 offen
+
+ Wichtige wählen: focus themen ordnen 1 2 3
+ Eins tauschen:   focus themen ordnen 4 statt 1
+```
+
+Die Nummern gehen nach dem Alphabet und ändern sich nicht, wenn du ordnest.
+Im Terminal fragt Focus gleich nach; im Browser schreibst du den Befehl dazu.
+
+```
+focus themen ordnen 1 3 4              genau diese sind wichtig, alle anderen nicht
+focus themen ordnen 4 statt 1          #haus wird wichtig, #arbeit nicht mehr
 focus themen umbenennen arbiet arbeit  überall; gibt es „arbeit“ schon, wird es eins
 ```
 
@@ -462,7 +483,8 @@ einzeln durch, `[l]` löscht, Enter behält, `q` hört auf.
 | `focus planen` | Kandidaten für heute, nach Fälligkeit |
 | `focus #arbeit` · `focus themen` | ein Thema · alle Themen |
 | `focus #ohne` | Aufgaben ohne Thema |
-| `focus themen ordnen` · `umbenennen a b` | Themen pflegen |
+| `focus themen ordnen` · `ordnen 4 statt 1` | wichtige Themen wählen · eins tauschen |
+| `focus themen umbenennen a b` | Thema umbenennen oder zusammenlegen |
 | `focus @anna` · `focus personen` | eine Person · alle Personen |
 | `focus abgeben 4 @tom` · `focus warten` | abgeben · was bei anderen liegt |
 | `focus suche wort …` | Aufgaben finden, auch in Notizen und im Archiv |

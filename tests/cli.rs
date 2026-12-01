@@ -215,9 +215,59 @@ fn vier_wichtige_themen_gibt_es_nicht() {
     }
     let err = s.fails(&["themen", "ordnen", "1", "2", "3", "4"]);
     assert!(err.contains("Höchstens 3 Themen"));
-    let out = s.ok(&["themen", "ordnen", "vier", "1"]);
-    assert!(out.contains("Wichtig sind jetzt: Vier, Eins"));
+    // Nur mit Nummern, nach dem Alphabet: 1 Drei, 2 Eins, 3 Vier, 4 Zwei.
+    let err = s.fails(&["themen", "ordnen", "vier", "1"]);
+    assert!(err.contains("„vier“ ist keine"), "{err}");
+    let out = s.ok(&["themen", "ordnen", "3", "2"]);
+    assert!(out.contains("Wichtig sind jetzt: Eins, Vier"), "{out}");
     assert!(out.contains("Über der Linie ist noch Platz für ein Thema."));
+    // Unter „Themen“ keine Nummern mehr: Die wichtigen haben keine Reihenfolge.
+    assert!(!out.contains(" 1  #"), "{out}");
+}
+
+#[test]
+fn themen_ordnen_zeigt_alles_und_tauscht_mit_statt() {
+    let s = Sandbox::new("themen-tauschen");
+    for t in ["A #eins", "B #zwei", "C #drei", "D #vier", "E #eins"] {
+        s.ok(&["+", t]);
+    }
+    // Ohne Terminal: die ganze Liste mit Nummern, offenen Aufgaben und
+    // welche wichtig sind, dazu wie man ordnet und tauscht.
+    let out = s.ok(&["themen", "ordnen"]);
+    let at = |w: &str| out.find(w).unwrap_or_else(|| panic!("{w} fehlt:\n{out}"));
+    assert!(out.contains("3 von 3 wichtig"), "{out}");
+    assert!(at(" 1  #drei") < at(" 2  #eins"));
+    assert!(at(" 2  #eins") < at(" 3  #vier"));
+    let zeile = |w: &str| {
+        out.lines()
+            .find(|l| l.contains(w))
+            .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
+            .unwrap_or_default()
+    };
+    assert_eq!(zeile("#eins"), "2 #eins 2 offen wichtig");
+    assert_eq!(zeile("#vier"), "3 #vier 1 offen");
+    assert!(out.contains("focus themen ordnen 1 2 4"), "{out}");
+    assert!(out.contains("focus themen ordnen 3 statt 1"), "{out}");
+
+    let out = s.ok(&["themen", "ordnen", "3", "statt", "4"]);
+    assert!(
+        out.contains("Vier ist jetzt wichtig, Zwei nicht mehr."),
+        "{out}"
+    );
+    let datei = fs::read_to_string(s.file()).unwrap();
+    assert!(
+        datei.contains("## Themen\n- Drei\n- Eins\n- Vier\n---\n- Zwei\n"),
+        "{datei}"
+    );
+    assert!(
+        s.fails(&["themen", "ordnen", "2", "statt", "3"])
+            .contains("Eins ist schon wichtig")
+    );
+    let en = s.ok_lang("en", &["topics", "order", "4", "instead", "3"]);
+    assert!(
+        en.contains("Zwei is important now, Vier no longer."),
+        "{en}"
+    );
 }
 
 #[test]
@@ -645,7 +695,7 @@ fn ohne_in_einer_von_hand_geaenderten_datei_wird_kein_thema() {
     let datei = fs::read_to_string(s.file()).unwrap();
     assert!(!datei.contains("#ohne"));
     assert!(!datei.contains("1. Ohne"));
-    assert!(datei.contains("1. Arbeit"));
+    assert!(datei.contains("## Themen\n- Arbeit"));
 }
 
 #[test]
@@ -770,7 +820,7 @@ fn eingerueckte_zeilen_von_hand_werden_notizen() {
         !datei.contains("## Notizen"),
         "nichts darf nach „Notizen“ wandern:\n{datei}"
     );
-    assert!(datei.contains("1. Arbeit\n   Wiki: https://wiki.example.org\n"));
+    assert!(datei.contains("- Arbeit\n  Wiki: https://wiki.example.org\n"));
 }
 
 #[test]
@@ -928,7 +978,7 @@ fn neue_installationen_sprechen_englisch() {
         "{out}"
     );
     let file = fs::read_to_string(s.dir.join("home").join("Documents").join("Focus.md")).unwrap();
-    assert!(file.contains("## Topics\n1. Work\n"));
+    assert!(file.contains("## Topics\n- Work\n"));
     assert!(
         file.contains(
             "## Open\n- [ ] prepare slides #work  [No. 1 · due 2026-11-27 · since 2026-11-26]"
@@ -1066,7 +1116,7 @@ fn die_hoechstzahlen_kommen_aus_den_einstellungen() {
     s.ok(&["+", "C", "#eins"]);
     let datei = fs::read_to_string(s.file()).unwrap();
     assert!(
-        datei.contains("## Themen\n1. Eins\n---\n- Zwei\n"),
+        datei.contains("## Themen\n- Eins\n---\n- Zwei\n"),
         "{datei}"
     );
     s.ok(&["heute", "1", "3"]);

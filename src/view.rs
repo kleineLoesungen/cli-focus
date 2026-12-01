@@ -638,6 +638,92 @@ pub fn agenda(store: &Store) -> String {
     out
 }
 
+/// `focus themen ordnen`: alle Themen mit ihrer Nummer, den offenen Aufgaben
+/// und welche gerade wichtig sind. Mit `hints` auch, wie man ordnet.
+pub fn topic_order(store: &Store, hints: bool) -> String {
+    let width = term::list_width();
+    let all = store.numbered_topics();
+    let limit = store::important_limit();
+    let name_w = all
+        .iter()
+        .map(|n| term::text_width(&tags::topic_label(n)))
+        .max()
+        .unwrap_or(10)
+        .clamp(10, 24);
+    let mut out = String::from("\n");
+    out.push_str(&header(
+        &tr!("Themen ordnen", "Order topics"),
+        &tr!(
+            "{} von {} wichtig",
+            "{} of {} important",
+            store.important.len(),
+            limit
+        ),
+        width,
+    ));
+    out.push('\n');
+    for (i, name) in all.iter().enumerate() {
+        let important = store.important.contains(name);
+        let label = term::fit(&tags::topic_label(name), name_w);
+        out.push_str(&format!(
+            "   {:>2}  {}  {:>3} {}   {}\n",
+            i + 1,
+            if important { term::bold(&label) } else { label },
+            store.open_in_topic(name),
+            term::dim(trs!("offen", "open")),
+            if important {
+                term::green(trs!("wichtig", "important"))
+            } else {
+                String::new()
+            }
+        ));
+    }
+    if hints {
+        let nr = |n: &String| all.iter().position(|a| a == n).map(|i| i + 1);
+        let mut pick: Vec<usize> = store.important.iter().filter_map(nr).collect();
+        if pick.is_empty() {
+            pick = (1..=limit.min(all.len())).collect();
+        }
+        pick.sort_unstable();
+        let pick = pick
+            .iter()
+            .map(usize::to_string)
+            .collect::<Vec<_>>()
+            .join(" ");
+        out.push_str(&format!(
+            "\n {}\n",
+            term::dim(&tr!(
+                "Wichtige wählen: focus themen ordnen {pick}",
+                "Pick the important ones: focus topics order {pick}"
+            ))
+        ));
+        let below = all.iter().position(|n| !store.important.contains(n));
+        let above = all.iter().position(|n| store.important.contains(n));
+        if let (Some(b), Some(a)) = (below, above) {
+            out.push_str(&format!(
+                " {}\n",
+                term::dim(&tr!(
+                    "Eins tauschen:   focus themen ordnen {} statt {}",
+                    "Swap one:        focus topics order {} instead {}",
+                    b + 1,
+                    a + 1
+                ))
+            ));
+        }
+    } else {
+        out.push('\n');
+    }
+    if term::color() {
+        out
+    } else {
+        out.lines()
+            .map(str::trim_end)
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n"
+    }
+}
+
 /// Hinweise mit „ · “ dazwischen, umbrochen, damit keine Zeile zu breit wird.
 fn hint_lines(parts: &[String], width: usize) -> String {
     let mut lines: Vec<String> = Vec::new();
@@ -880,7 +966,9 @@ pub fn topics(store: &Store) -> String {
         term::dim(trs!("offen", " open")),
         term::dim(trs!("letzte 7 Tage", "last 7 days")),
     ));
-    for (i, name) in store.important.iter().enumerate() {
+    let mut important: Vec<&String> = store.important.iter().collect();
+    important.sort_by_key(|n| tags::key(n));
+    for name in important {
         let s = stats(name);
         let warn = match s.last_done {
             Some(d) if (today - d).num_days() >= 7 => {
@@ -896,8 +984,7 @@ pub fn topics(store: &Store) -> String {
             _ => String::new(),
         };
         out.push_str(&format!(
-            " {}  {}  {:>5}    {}   {}\n",
-            term::bold(&(i + 1).to_string()),
+            "    {}  {:>5}    {}   {}\n",
             term::bold(&term::fit(&tags::topic_label(name), name_w)),
             s.open,
             dots(&s.days),
@@ -1554,7 +1641,10 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
             "focus themen",
             "zeigt deine Themen und wie es dort vorangeht",
         ),
-        ("focus themen ordnen", "wählt die wichtigen Themen"),
+        (
+            "focus themen ordnen",
+            "wählt wichtige Themen oder tauscht: 4 statt 1",
+        ),
         (
             "focus themen umbenennen a b",
             "benennt Thema a in b um (überall)",
@@ -1641,7 +1731,10 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
         ("focus agenda", "shows everything with a due date, by day"),
         ("focus plan", "shows what should be on today, by due date"),
         ("focus topics", "shows your topics and how they're going"),
-        ("focus topics order", "picks the important topics"),
+        (
+            "focus topics order",
+            "picks important topics or swaps: 3 instead 4",
+        ),
         (
             "focus topics rename a b",
             "renames topic a to b (everywhere)",

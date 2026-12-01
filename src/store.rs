@@ -632,17 +632,31 @@ impl Store {
         )
     }
 
-    /// Rang des Themas: 0 bis 2 über der Linie, danach die übrigen, zuletzt ohne Thema.
+    /// Rang des Themas: 0 über der Linie (dort gibt es keine Reihenfolge),
+    /// 1 darunter, 2 ohne Thema.
     pub fn topic_rank(&self, t: &Task) -> usize {
         match t.topic_tag() {
-            Some(tag) => {
-                let k = tags::key(&tag);
-                self.all_topics()
-                    .position(|n| tags::key(n) == k)
-                    .unwrap_or(usize::MAX - 1)
-            }
-            None => usize::MAX,
+            Some(_) if self.is_important(t) => 0,
+            Some(_) => 1,
+            None => 2,
         }
+    }
+
+    /// Alle Themen nach dem Alphabet. So bleiben die Nummern in
+    /// `focus themen ordnen` gleich, egal welche gerade wichtig sind.
+    pub fn numbered_topics(&self) -> Vec<String> {
+        let mut all: Vec<String> = self.all_topics().cloned().collect();
+        all.sort_by_key(|n| tags::key(n));
+        all
+    }
+
+    /// Offene Aufgaben (auch bei anderen) in einem Thema.
+    pub fn open_in_topic(&self, name: &str) -> usize {
+        let k = tags::key(name);
+        self.tasks
+            .iter()
+            .filter(|t| t.is_active() && t.topic_tag().map(|g| tags::key(&g)).as_ref() == Some(&k))
+            .count()
     }
 
     pub fn is_important(&self, t: &Task) -> bool {
@@ -702,9 +716,9 @@ impl Store {
     pub fn render(&self) -> String {
         let mut s = String::from(header());
         s.push_str(trs!("## Themen\n", "## Topics\n"));
-        for (i, n) in self.important.iter().enumerate() {
-            s.push_str(&format!("{}. {n}\n", i + 1));
-            s.push_str(&self.topic_note_lines(n, "   "));
+        for n in &self.important {
+            s.push_str(&format!("- {n}\n"));
+            s.push_str(&self.topic_note_lines(n, "  "));
         }
         s.push_str("---\n");
         for n in &self.other {
