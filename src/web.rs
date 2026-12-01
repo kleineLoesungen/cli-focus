@@ -170,7 +170,10 @@ fn handle(
         );
     }
     match (req.method.as_str(), req.path.as_str()) {
-        ("GET", "/") => respond(&mut stream, "200 OK", "text/html; charset=utf-8", &page()),
+        ("GET", "/") => {
+            let nonce = nonce();
+            respond_page(&mut stream, &with_nonce(&page(), &nonce), &nonce)
+        }
         ("POST", "/befehl") => {
             let (cols, line) = split_body(&req.body);
             let mut words = words(line);
@@ -268,13 +271,55 @@ fn focus(exe: &std::path::Path, args: &[String], cols: usize) -> String {
     }
 }
 
+/// Headers sent with every response: no caching, no MIME sniffing, no
+/// referrer to linked sites, and no embedding in other pages (clickjacking).
+const SECURITY_HEADERS: &str = "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\n";
+
 fn respond(stream: &mut TcpStream, status: &str, kind: &str, body: &str) -> std::io::Result<()> {
     write!(
         stream,
-        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{body}",
+        "HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\n{SECURITY_HEADERS}Connection: close\r\n\r\n{body}",
         body.len()
     )?;
     stream.flush()
+}
+
+/// The page itself, with a Content-Security-Policy: only its own inline
+/// scripts (marked with the nonce) run, requests go only back to this server.
+fn respond_page(stream: &mut TcpStream, body: &str, nonce: &str) -> std::io::Result<()> {
+    write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n{SECURITY_HEADERS}Content-Security-Policy: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len(),
+        csp(nonce)
+    )?;
+    stream.flush()
+}
+
+fn csp(nonce: &str) -> String {
+    format!(
+        "default-src 'none'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; \
+         img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'; \
+         frame-ancestors 'none'"
+    )
+}
+
+/// A fresh, unguessable value per page load. `RandomState` is seeded randomly
+/// by the standard library, so no extra dependency is needed.
+fn nonce() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+    h.write_u128(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or_default(),
+    );
+    format!("{:016x}", h.finish())
+}
+
+fn with_nonce(page: &str, nonce: &str) -> String {
+    page.replace("<script>", &format!("<script nonce=\"{nonce}\">"))
 }
 
 /// Terminal-Text als HTML: Farben als Klassen, Links anklickbar, Aufgabennummern
@@ -498,6 +543,18 @@ mod tests {
     fn gewoehnliche_zahlen_bleiben_text() {
         assert!(!to_html(" 1 wartet auf andere → focus alles").contains("data-cmd"));
         assert!(!to_html(" Samstag, 28. November   0 von 1 erledigt").contains("data-cmd"));
+    }
+
+    #[test]
+    fn page_scripts_carry_the_nonce_of_the_policy() {
+        let n = nonce();
+        assert_eq!(n.len(), 16);
+        assert_ne!(n, nonce());
+        let html = with_nonce(PAGE, &n);
+        assert!(!html.contains("<script>"));
+        assert!(html.matches(&format!("<script nonce=\"{n}\">")).count() >= 2);
+        assert!(csp(&n).contains(&format!("script-src 'nonce-{n}'")));
+        assert!(csp(&n).contains("frame-ancestors 'none'"));
     }
 
     #[test]
