@@ -5,6 +5,10 @@
 **Weniger Liste, mehr erledigt.** Ein kleiner Helfer fürs Terminal auf macOS
 und Linux, der jeden Morgen eine Frage beantwortet: *Was ist heute dran?*
 
+**Webseite:** [kleineloesungen.github.io/cli-focus](https://kleineloesungen.github.io/cli-focus/) – ein kurzer
+Rundgang mit echten Ausgaben. Sie gibt es auf Deutsch und Englisch; sie folgt
+der Sprache deines Browsers, oben lässt sie sich umschalten.
+
 ## Die Idee
 
 * Du schreibst Aufgaben auf, wie sie dir einfallen: ein Satz, fertig.
@@ -719,6 +723,10 @@ cargo fmt
 | `src/web.rs`, `src/web.html` | `focus web`; HTTP-Schnittstelle in `openapi.yaml` |
 | `tests/` | Tests des fertigen Programms |
 | `docs/index.html` | Produktseite; Entscheidungen in `docs/adr/` |
+
+Abhängigkeiten: [jiff](https://crates.io/crates/jiff) für Datum und lokale
+Zeitzone, [crossterm](https://crates.io/crates/crossterm) fürs Terminal,
+[unicode-width](https://crates.io/crates/unicode-width) für Spaltenbreiten.
 
 Änderungen stehen in [CHANGELOG.md](CHANGELOG.md); Versionen folgen Semantic
 Versioning. Eine neue Version erscheint mit einem Tag: `version` in

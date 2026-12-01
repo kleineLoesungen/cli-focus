@@ -5,6 +5,10 @@
 **Less list, more done.** A small terminal helper for macOS and Linux that
 answers one question every morning: *What's on for today?*
 
+**Website:** [kleineloesungen.github.io/cli-focus](https://kleineloesungen.github.io/cli-focus/) – a short tour with
+real output. It's in English and German, follows your browser's language, and
+the switch at the top changes it.
+
 ## The idea
 
 * You write tasks down as they come to you: one sentence, done.
@@ -717,6 +721,10 @@ cargo fmt
 | `src/web.rs`, `src/web.html` | `focus web`; HTTP interface in `openapi.yaml` |
 | `tests/` | end-to-end tests of the binary |
 | `docs/index.html` | product page; decisions in `docs/adr/` |
+
+Dependencies: [jiff](https://crates.io/crates/jiff) for dates and the local
+time zone, [crossterm](https://crates.io/crates/crossterm) for the terminal,
+[unicode-width](https://crates.io/crates/unicode-width) for column widths.
 
 Changes are listed in [CHANGELOG.md](CHANGELOG.md); versions follow
 Semantic Versioning. A new version comes out with a tag: raise `version` in
