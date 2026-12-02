@@ -384,6 +384,22 @@ Focus searches text, topic, people and notes. Several words must all appear,
 case doesn't matter, and `pruefen` also finds `prüfen`. Matches in the archive
 appear faded below.
 
+Notes on topics are found too, and they come first. That makes them a small
+cheat sheet per topic: logins, addresses, steps you look up again and again.
+The topic name counts as part of the note:
+
+```
+focus note #work VPN: vpn.company.com, profile "Office"
+focus search work vpn
+```
+```
+ TOPIC NOTES
+   #work.1  VPN: vpn.company.com, profile "Office"
+```
+
+`focus #work` shows all notes of a topic, `focus open #work.1` opens a link
+in one.
+
 ### On the go: look things up and write them down
 
 ```
@@ -501,7 +517,7 @@ them one by one with `[d] delete`, Enter keeps it, `q` stops.
 | `focus topics rename a b` | rename or merge a topic |
 | `focus @anna` · `focus people` | one person · everyone |
 | `focus delegate 4 @tom` · `focus waiting` | hand it off · what's with others |
-| `focus search word …` | find tasks, also in notes and the archive |
+| `focus search word …` | find tasks and notes on topics, also in the archive |
 | `focus review` | go through what got stuck |
 | `focus file` | open the task file in a text editor |
 | `focus file move place` | move the task file somewhere else |

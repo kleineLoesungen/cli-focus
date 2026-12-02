@@ -1463,7 +1463,9 @@ fn fold(s: &str) -> String {
 }
 
 /// `focus suche wort …` – tasks containing all words: in the text, the
-/// topic, the person, the notes. Plus what matches in the archive.
+/// topic, the person, the notes. Plus notes on topics (the topic name counts
+/// as part of the note, so `focus suche arbeit vpn` finds the VPN note of
+/// #arbeit) and what matches in the archive.
 pub fn search(store: &Store, words: &[String]) -> String {
     let wanted: Vec<String> = words
         .iter()
@@ -1490,13 +1492,14 @@ pub fn search(store: &Store, words: &[String]) -> String {
         .iter()
         .filter(|t| t.is_restorable(today) && hits(t))
         .collect();
-    if open.is_empty() && gone.is_empty() {
+    let notes = topic_note_hits(store, &wanted);
+    if open.is_empty() && gone.is_empty() && notes.is_empty() {
         return tr!(
             "\n Zu „{query}“ finde ich nichts.\n {}\n",
             "\n I can't find anything for “{query}”.\n {}\n",
             term::dim(trs!(
-                "Gesucht wird in Text, Thema, Personen und Notizen, auch im Archiv.",
-                "Searching text, topic, people and notes, including the archive."
+                "Gesucht wird in Text, Thema, Personen und Notizen (auch an Themen), auch im Archiv.",
+                "Searching text, topic, people and notes (on topics too), including the archive."
             ))
         );
     }
@@ -1516,8 +1519,7 @@ pub fn search(store: &Store, words: &[String]) -> String {
                     _ => row(store, t, "·"),
                 })
                 .collect(),
-            note: open
-                .is_empty()
+            note: (open.is_empty() && notes.is_empty())
                 .then(|| tr!("Offen ist nichts davon.", "None of it is open.")),
         },
         Block {
@@ -1546,8 +1548,63 @@ pub fn search(store: &Store, words: &[String]) -> String {
             note: None,
         },
     ];
+    let width = term::list_width();
     let mut out = String::from("\n");
-    out.push_str(&layout(&blocks, term::list_width()));
+    out.push_str(&topic_note_block(&notes, width));
+    let tasks = layout(&blocks, width);
+    if !notes.is_empty() && !tasks.trim().is_empty() {
+        out.push('\n');
+    }
+    out.push_str(&tasks);
+    out
+}
+
+/// Notes on topics that contain all `wanted` words, with their name for
+/// `focus notiz` and `focus öffnen` (`#arbeit.2`). Topics in alphabetical order.
+fn topic_note_hits(store: &Store, wanted: &[String]) -> Vec<(String, String)> {
+    let mut hits = Vec::new();
+    for name in store.numbered_topics() {
+        for (k, note) in store.notes_of_topic(&name).iter().enumerate() {
+            let hay = fold(&format!("{name}\n{note}"));
+            if wanted.iter().all(|w| hay.contains(w.as_str())) {
+                hits.push((
+                    format!("{}.{}", tags::topic_label(&name), k + 1),
+                    note.clone(),
+                ));
+            }
+        }
+    }
+    hits
+}
+
+fn topic_note_block(notes: &[(String, String)], width: usize) -> String {
+    if notes.is_empty() {
+        return String::new();
+    }
+    let id_w = notes
+        .iter()
+        .map(|(id, _)| term::text_width(id))
+        .max()
+        .unwrap_or(0);
+    let mut out = format!(" {}", term::bold(trs!("NOTIZEN AN THEMEN", "TOPIC NOTES")));
+    if let Some((id, _)) = notes
+        .iter()
+        .find(|(_, n)| !crate::store::links(n).is_empty())
+    {
+        out.push_str(&format!(
+            "   {}",
+            term::dim(&tr!("öffnen: focus öffnen {id}", "open: focus open {id}"))
+        ));
+    }
+    out.push('\n');
+    let text_w = width.saturating_sub(id_w + 6).max(10);
+    for (id, note) in notes {
+        out.push_str(&format!(
+            "   {}  {}\n",
+            term::dim(&term::fit(id, id_w)),
+            term::truncate(note, text_w)
+        ));
+    }
     out
 }
 
@@ -1668,7 +1725,7 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
         ("focus warten", "zeigt alles, was bei anderen liegt"),
         (
             "focus suche wort",
-            "findet Aufgaben, auch in Notizen und im Archiv",
+            "findet Aufgaben und Notizen an Themen, auch im Archiv",
         ),
         (
             "focus abgeben 4 @tom",
@@ -1758,7 +1815,7 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
         ("focus waiting", "shows everything that's with others"),
         (
             "focus search word",
-            "finds tasks, also in notes and the archive",
+            "finds tasks and topic notes, also in the archive",
         ),
         (
             "focus delegate 4 @tom",

@@ -1690,3 +1690,37 @@ fn plan_shows_the_candidates_by_due_date() {
         "{en}"
     );
 }
+
+#[test]
+fn search_finds_notes_on_topics() {
+    let s = Sandbox::new("search-topic-notes");
+    s.ok(&["+", "Keller ausmisten #haus"]);
+    s.ok(&["+", "Angebot schicken #arbeit"]);
+    s.ok(&["notiz", "#arbeit", "VPN: vpn.firma.de, Profil Büro"]);
+    s.ok(&["notiz", "#arbeit", "Wiki: https://wiki.example.org"]);
+    s.ok(&["notiz", "#haus", "Wasserzähler im Keller links"]);
+
+    // Only a topic note matches: no "nothing open" hint for tasks.
+    let out = s.ok(&["suche", "vpn"]);
+    assert!(out.contains("NOTIZEN AN THEMEN"), "{out}");
+    assert!(out.contains("#arbeit.1  VPN: vpn.firma.de"), "{out}");
+    assert!(!out.contains("Offen ist nichts davon"), "{out}");
+    assert!(!out.contains("Wiki"), "{out}");
+
+    // The topic name counts as part of the note; a link gets the open hint.
+    let out = s.ok(&["suche", "arbeit", "wiki"]);
+    assert!(out.contains("#arbeit.2  Wiki"), "{out}");
+    assert!(out.contains("focus öffnen #arbeit.2"), "{out}");
+
+    // Notes on topics and tasks together, notes first.
+    let out = s.ok(&["suche", "keller"]);
+    let at = |w: &str| out.find(w).unwrap_or_else(|| panic!("{w} missing:\n{out}"));
+    assert!(at("#haus.1  Wasserzähler") < at("GEFUNDEN: KELLER"));
+    assert!(at("GEFUNDEN: KELLER") < at("Keller ausmisten"));
+
+    let en = s.ok_lang("en", &["search", "keller"]);
+    assert!(
+        en.contains("TOPIC NOTES") && en.contains("FOUND: KELLER"),
+        "{en}"
+    );
+}
