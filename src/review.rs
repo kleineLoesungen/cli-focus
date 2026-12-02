@@ -148,7 +148,8 @@ pub fn run(store: &mut Store) -> Result<(), String> {
                             " Fine, that's enough for today."
                         )
                     );
-                    return Ok(());
+                    store.save()?;
+                    return clean_archive(store);
                 }
                 ('f', _) => Some(ops::done(store, nr)),
                 ('x', _) => Some(ops::strike(store, nr).map(|_| tr!(" gestrichen", " dropped"))),
@@ -205,8 +206,8 @@ fn archive_hint(store: &Store) -> String {
         "{} {}\n",
         view::archive(store),
         term::dim(trs!(
-            "Endgültig löschen: focus archiv löschen <Nr> · alle: focus archiv leeren",
-            "Delete for good: focus archive delete <no> · all: focus archive clear"
+            "Endgültig löschen: focus archiv löschen <Nr> · alle: focus archiv löschen alle",
+            "Delete for good: focus archive delete <no> · all: focus archive delete all"
         ))
     )
 }
@@ -230,25 +231,8 @@ pub fn clean_archive(store: &mut Store) -> Result<(), String> {
     println!();
     match key {
         'a' => {
-            let sure = term::ask_no(&match (i18n::en(), count) {
-                (false, 1) => " 1 Aufgabe endgültig löschen? [j/N] ".to_string(),
-                (false, n) => format!(" {n} Aufgaben endgültig löschen? [j/N] "),
-                (true, 1) => " Delete 1 task for good? [y/N] ".to_string(),
-                (true, n) => format!(" Delete {n} tasks for good? [y/N] "),
-            })
-            .map_err(term::io_err)?;
-            if sure {
-                let n = ops::purge_all(store);
-                println!(" {}", term::green(&ops::purged_message(n)));
-            } else {
-                println!(
-                    "{}",
-                    tr!(
-                        " Das Archiv bleibt, wie es ist.",
-                        " The archive stays as it is."
-                    )
-                );
-            }
+            let n = ops::purge_all(store);
+            println!(" {}", term::green(&ops::purged_message(n)));
         }
         'e' | 'o' => one_by_one(store)?,
         _ => println!(

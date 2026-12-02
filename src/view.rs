@@ -1740,8 +1740,8 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
             "zeigt Erledigtes und Gestrichenes, 14 Tage lang",
         ),
         (
-            "focus archiv leeren",
-            "löscht es endgültig (löschen 4: nur Aufgabe 4)",
+            "focus archiv löschen 4",
+            "löscht Aufgabe 4 endgültig (alle: archiv löschen alle)",
         ),
         ("focus zurück 4", "holt Aufgabe 4 aus dem Archiv zurück"),
         (
@@ -1824,8 +1824,8 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
         ("focus drop 4", "drops task 4 (14 days in the archive)"),
         ("focus archive", "shows done and dropped tasks, for 14 days"),
         (
-            "focus archive clear",
-            "deletes it for good (delete 4: just task 4)",
+            "focus archive delete 4",
+            "deletes task 4 for good (all: archive delete all)",
         ),
         ("focus restore 4", "brings task 4 back from the archive"),
         (

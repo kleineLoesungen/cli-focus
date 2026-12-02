@@ -1589,9 +1589,9 @@ fn archive_entries_are_deleted_for_good() {
             .contains("Im Archiv gibt es keine Aufgabe 3")
     );
 
-    // Everything at once needs a confirmation; without a terminal, a second call.
-    let out = s.ok(&["archiv", "leeren"]);
-    assert!(out.contains("focus archiv leeren ja"), "{out}");
+    // A word the archive doesn't know names the two that exist.
+    let err = s.fails(&["archiv", "leeren"]);
+    assert!(err.contains("focus archiv löschen alle"), "{err}");
     assert!(s.ok(&["archiv"]).contains("Steuer"));
 
     // In English the words are different.
@@ -1602,20 +1602,23 @@ fn archive_entries_are_deleted_for_good() {
 }
 
 #[test]
-fn clearing_the_archive_without_a_terminal_asks_for_a_second_call() {
-    let s = Sandbox::new("archiv-leeren");
+fn deleting_all_of_the_archive_needs_no_second_question() {
+    let s = Sandbox::new("archiv-alle");
     s.ok(&["+", "Brot"]);
     s.ok(&["+", "Keller"]);
+    s.ok(&["+", "Steuer"]);
     s.ok(&["fertig", "1"]);
     s.ok(&["streichen", "2"]);
 
-    let out = s.ok(&["archiv", "leeren"]);
-    assert!(out.contains("Wirklich alle 2 endgültig löschen?"), "{out}");
-    assert!(s.ok(&["archiv"]).contains("Brot"));
-
-    let out = s.ok(&["archiv", "leeren", "ja"]);
+    let out = s.ok(&["archiv", "löschen", "alle"]);
     assert!(out.contains("2 Aufgaben endgültig gelöscht."), "{out}");
     assert!(s.ok(&["archiv"]).contains("Im Archiv ist nichts."));
+    // Open tasks stay.
+    assert!(s.ok(&["alles"]).contains("Steuer"));
+
+    s.ok(&["fertig", "3"]);
+    let en = s.ok_lang("en", &["archive", "delete", "all"]);
+    assert!(en.contains("1 task deleted for good."), "{en}");
 }
 
 #[test]
@@ -1627,10 +1630,10 @@ fn review_without_a_terminal_shows_the_archive_with_how_to_delete() {
     let out = s.ok(&["aufräumen"]);
     assert!(out.contains("Nichts aufzuräumen."), "{out}");
     assert!(out.contains("ERLEDIGT") && out.contains("Brot"), "{out}");
-    assert!(out.contains("focus archiv leeren"), "{out}");
+    assert!(out.contains("focus archiv löschen alle"), "{out}");
 
     let en = s.ok_lang("en", &["review"]);
-    assert!(en.contains("focus archive clear"), "{en}");
+    assert!(en.contains("focus archive delete all"), "{en}");
 }
 
 #[test]

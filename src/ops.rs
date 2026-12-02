@@ -336,7 +336,7 @@ pub fn purge(store: &mut Store, nr: u32) -> Result<String, String> {
     ))
 }
 
-/// `focus archiv leeren`: everything done and dropped, irreversibly.
+/// `focus archiv löschen alle`: everything done and dropped, irreversibly.
 pub fn purge_all(store: &mut Store) -> usize {
     let today = store.today;
     let before = store.tasks.len();

@@ -436,52 +436,31 @@ fn list_after_change(store: &Store) {
     }
 }
 
-/// `focus archiv` shows, `archiv leeren` deletes everything, `archiv löschen 4 5`
-/// single ones. Both irreversible, so everything at once needs a confirmation:
-/// a key in the terminal, a second call with `ja` elsewhere (browser, pipes).
+/// `focus archiv` shows, `archiv löschen 4 5` deletes single tasks for good,
+/// `archiv löschen alle` everything. Naming the tasks or "alle" is the
+/// confirmation, so it works the same in the terminal and the browser.
 fn archive_command(store: &mut Store, rest: &[String]) -> Result<(), String> {
     match rest.first().map(|w| i18n::word(w)).as_deref() {
         None => print!("{}", view::archive(store)),
-        Some("leeren") => {
-            let count = ops::archived_count(store);
-            let confirmed = rest
-                .get(1)
-                .is_some_and(|w| matches!(w.to_lowercase().as_str(), "ja" | "yes"));
-            if count == 0 {
-                print!("{}", view::archive(store));
-            } else if confirmed {
-                let n = ops::purge_all(store);
-                store.save()?;
-                println!(" {}", term::green(&ops::purged_message(n)));
-            } else if term::is_interactive() {
-                review::clean_archive(store)?;
-            } else {
-                print!("{}", view::archive(store));
-                println!(
-                    " {}",
-                    match (i18n::en(), count) {
-                        (false, 1) =>
-                            "Wirklich endgültig löschen? Dann: focus archiv leeren ja".to_string(),
-                        (false, n) => format!(
-                            "Wirklich alle {n} endgültig löschen? Dann: focus archiv leeren ja"
-                        ),
-                        (true, 1) =>
-                            "Really delete it for good? Then: focus archive clear yes".to_string(),
-                        (true, n) =>
-                            format!("Really delete all {n} for good? Then: focus archive clear yes"),
-                    }
-                );
-            }
-        }
         Some("löschen" | "loeschen" | "streichen") => {
-            for nr in numbers(&rest[1..], "archiv löschen")? {
-                println!("{}", ops::purge(store, nr)?);
+            let args = &rest[1..];
+            if args.first().is_some_and(|w| i18n::word(w) == "alle") {
+                if ops::archived_count(store) == 0 {
+                    print!("{}", view::archive(store));
+                } else {
+                    let n = ops::purge_all(store);
+                    println!(" {}", term::green(&ops::purged_message(n)));
+                }
+            } else {
+                for nr in numbers(args, "archiv löschen")? {
+                    println!("{}", ops::purge(store, nr)?);
+                }
             }
         }
         Some(other) => {
             return Err(tr!(
-                "„{other}“ kenne ich beim Archiv nicht. Es gibt: focus archiv leeren, focus archiv löschen <Nr>",
-                "I don't know “{other}” for the archive. There is: focus archive clear, focus archive delete <no>"
+                "„{other}“ kenne ich beim Archiv nicht. Es gibt: focus archiv löschen <Nr> · focus archiv löschen alle",
+                "I don't know “{other}” for the archive. There is: focus archive delete <no> · focus archive delete all"
             ));
         }
     }

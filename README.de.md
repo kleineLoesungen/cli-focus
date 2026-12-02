@@ -273,9 +273,8 @@ focus archiv
 `focus zurück 2` holt die Aufgabe zurück, auf heute, wenn sie dort stand.
 Erledigtes und Gestrichenes behält seine Nummer, solange es im Archiv steht,
 und ist nach **14 Tagen endgültig weg**. Früher geht auch: `focus archiv löschen 2`
-löscht Aufgabe 2 endgültig, `focus archiv leeren` fragt noch einmal nach und
-löscht dann alles. Im Browser gibt es keine Rückfrage per Taste; dort bestätigt
-`focus archiv leeren ja`. Notizen gehen mit, und `focus zurück` holt sie nicht mehr.
+löscht Aufgabe 2 endgültig, `focus archiv löschen alle` alles, im Terminal wie
+im Browser. Notizen gehen mit, und `focus zurück` holt sie nicht mehr.
 
 ### Woran hänge ich in einem Thema?
 
@@ -493,9 +492,10 @@ auf heute) und `[z] zurück zu mir`.
 
 Zum Schluss kommt das Archiv, wenn etwas drinsteht: Focus listet Erledigtes und
 Gestrichenes und fragt `Unwiderruflich löschen? [a] alle · [e] einzeln · Enter
-behält alle`. `[a]` fragt vor dem Löschen noch einmal nach; `[e]` geht sie
-einzeln durch, `[l]` löscht, Enter behält, `q` hört auf. Ohne Terminal, etwa
-im Browser, zeigt `focus aufräumen` das Archiv mit den Befehlen zum Löschen.
+behält alle`. `[a]` löscht alle, `[e]` geht sie einzeln durch: `[l]` löscht,
+Enter behält, `q` hört auf. Die Frage kommt auch, wenn du vorher mit `q`
+aufgehört hast. Ohne Terminal, etwa im Browser, zeigt `focus aufräumen` das
+Archiv mit den Befehlen zum Löschen.
 
 ---
 
@@ -510,7 +510,7 @@ im Browser, zeigt `focus aufräumen` das Archiv mit den Befehlen zum Löschen.
 | `focus 4` · `notiz 4 …` · `notiz 4.2 …` · `öffnen 4` | eine Aufgabe mit Notizen · Notiz dazu · ändern · Link öffnen |
 | `focus streichen 4` | weg damit (14 Tage im Archiv) |
 | `focus archiv` · `focus zurück 4` | Erledigtes ansehen · zurückholen |
-| `focus archiv löschen 4` · `archiv leeren` | eine · alle endgültig löschen |
+| `focus archiv löschen 4` · `archiv löschen alle` | eine · alle endgültig löschen |
 | `focus jetzt` | nur eine Aufgabe, mit Uhr |
 | `focus alles` | die vier Felder |
 | `focus termine` | alles mit Termin, nach Tagen |

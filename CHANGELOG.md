@@ -9,11 +9,13 @@ anything may still change.
 
 ### Changed
 
+- Deleting from the archive is one command: `focus archive delete 4` for one
+  task, `focus archive delete all` for everything, the same in the terminal
+  and the browser. `focus archive clear` is gone.
+- `focus review` offers the archive step even after stopping with `q`, and
+  `[a]` deletes everything without a second question.
 - Without a terminal, for example in the browser, `focus review` ends with the
-  archive and the commands to delete from it, like the last step in the
-  terminal.
-- `focus archive clear` works without a terminal too: it lists the archive and
-  asks for a second call, `focus archive clear yes`, instead of refusing.
+  archive and the commands to delete from it.
 
 ## [0.3.6] - 2026-12-02
 

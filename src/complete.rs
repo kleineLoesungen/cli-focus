@@ -174,26 +174,28 @@ pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
         "fertig" | "erledigt" | "streichen" | "löschen" | "loeschen" => nrs(&|_| true),
         "später" | "spaeter" => nrs(&|t| t.status == Status::Today),
         "zurück" | "zurueck" | "rückgängig" => archived(store, &mentioned),
-        "archiv" if prev.len() == 1 => vec![
-            described(
-                "",
-                trs!("leeren", "clear"),
-                trs!(
-                    "alles im Archiv endgültig löschen (mit Rückfrage)",
-                    "delete everything in the archive for good (asks first)"
-                ),
+        "archiv" if prev.len() == 1 => vec![described(
+            "",
+            trs!("löschen", "delete"),
+            trs!(
+                "endgültig löschen: einzelne oder alle",
+                "delete for good: single tasks or all"
             ),
-            described(
-                "",
-                trs!("löschen", "delete"),
-                trs!(
-                    "einzelne Aufgaben endgültig löschen",
-                    "delete single tasks for good"
-                ),
-            ),
-        ],
+        )],
         "archiv" if prev.len() >= 2 && i18n::word(&prev[1]) == "löschen" => {
-            archived(store, &mentioned)
+            let mut v = Vec::new();
+            if prev.len() == 2 {
+                v.push(described(
+                    "",
+                    trs!("alle", "all"),
+                    trs!(
+                        "alles im Archiv endgültig löschen",
+                        "delete everything in the archive for good"
+                    ),
+                ));
+            }
+            v.extend(archived(store, &mentioned));
+            v
         }
         "jetzt" if prev.len() == 1 => nrs(&|t| t.status != Status::Waiting),
         "abgeben" if prev.len() == 1 => nrs(&|t| t.status != Status::Waiting),
