@@ -231,7 +231,7 @@ Focus selbst ins Archiv.
 focus termine
 ```
 ```
- Termine                                                      5 mit Termin
+ Termine                                             5 mit Termin · 3 ohne
  ──────────────────────────────────────────────────────────────────────────
 
  ÜBERFÄLLIG
@@ -247,13 +247,18 @@ focus termine
  SPÄTER
    8 · Trikots bestellen                                     12.12.  #verein
 
- ▶ steht auf heute · 3 ohne Termin: focus alles
- für heute auswählen: focus planen
+ OHNE TERMIN
+   3 · Urlaub abstimmen                                seit 3 Tagen  #familie
+   4 · Keller ausmisten                               seit 18 Tagen  #haus
+  10 · Mama zurückrufen                                seit 3 Tagen
+
+ ▶ steht auf heute · für heute auswählen: focus planen
 ```
 
-Alles mit Termin nach Tagen: Überfälliges, die nächsten sieben Tage einzeln,
-dann der Rest. Was bei anderen liegt, steht mit dabei, ↻ markiert, was sich
-wiederholt.
+Alle offenen Aufgaben in zeitlicher Folge: Überfälliges, die nächsten sieben
+Tage einzeln, dann Späteres und am Ende alles ohne Termin – wichtige Themen
+zuerst, dann das Älteste. Was bei anderen liegt, steht mit dabei, ↻ markiert,
+was sich wiederholt.
 
 ### Versehentlich abgehakt?
 
@@ -495,7 +500,7 @@ einzeln durch, `[l]` löscht, Enter behält, `q` hört auf.
 | `focus archiv löschen 4` · `archiv leeren` | eine · alle endgültig löschen |
 | `focus jetzt` | nur eine Aufgabe, mit Uhr |
 | `focus alles` | die vier Felder |
-| `focus termine` | alles mit Termin, nach Tagen |
+| `focus termine` | alle offenen Aufgaben in zeitlicher Folge, nach Tagen |
 | `focus planen` | Kandidaten für heute, nach Fälligkeit |
 | `focus #arbeit` · `focus themen` | ein Thema · alle Themen |
 | `focus #ohne` | Aufgaben ohne Thema |

@@ -1642,14 +1642,17 @@ fn agenda_by_day() {
     assert!(at("SPÄTER") < at("Trikots"));
     assert!(out.contains("bei @anna"), "{out}");
     assert!(out.contains("12.12."), "{out}");
-    assert!(out.contains("1 ohne Termin"), "{out}");
-    assert!(!out.contains("Keller"), "{out}");
+    // Everything without a due date comes last, so nothing is missing.
+    assert!(at("Trikots") < at("OHNE TERMIN"));
+    assert!(at("OHNE TERMIN") < at("Keller"));
+    assert!(out.contains("5 mit Termin · 1 ohne"), "{out}");
     for line in out.lines() {
         assert!(unicode_width(line) <= 80, "too wide: {line}");
     }
 
     let en = s.ok_lang("en", &["agenda"]);
     assert!(en.contains("TOMORROW") && en.contains("with @anna"), "{en}");
+    assert!(en.contains("NO DUE DATE"), "{en}");
 }
 
 #[test]

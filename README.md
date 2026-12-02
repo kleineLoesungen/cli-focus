@@ -230,7 +230,7 @@ Focus moves to the archive on its own.
 focus agenda
 ```
 ```
- Due dates                                               5 with a due date
+ Due dates                                   5 with a due date · 3 without
  ──────────────────────────────────────────────────────────────────────────
 
  OVERDUE
@@ -246,12 +246,17 @@ focus agenda
  LATER
    8 · order jerseys                                       Dec 12  #club
 
- ▶ is on today · 3 without a due date: focus all
- pick for today: focus plan
+ NO DUE DATE
+   3 · plan vacation                                   for 3 days  #family
+   4 · clear out basement                             for 18 days  #home
+  10 · call mom back                                   for 3 days
+
+ ▶ is on today · pick for today: focus plan
 ```
 
-Everything with a due date by day: overdue first, the next seven days one by
-one, then the rest. What's with others is included, ↻ marks what repeats.
+Every open task in time order: overdue first, the next seven days one by one,
+then later, and at the end everything without a due date – important topics
+first, then the oldest. What's with others is included, ↻ marks what repeats.
 
 ### Checked off by accident?
 
@@ -493,7 +498,7 @@ them one by one with `[d] delete`, Enter keeps it, `q` stops.
 | `focus archive delete 4` · `archive clear` | delete one · everything, for good |
 | `focus now` | just one task, with a clock |
 | `focus all` | the four quadrants |
-| `focus agenda` | everything with a due date, by day |
+| `focus agenda` | every open task in time order, by day |
 | `focus plan` | candidates for today, by due date |
 | `focus #work` · `focus topics` | one topic · all topics |
 | `focus #none` | tasks without a topic |

@@ -5,6 +5,15 @@ All notable changes to Focus are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0
 anything may still change.
 
+## [0.3.6] - 2026-12-02
+
+### Changed
+
+- `focus agenda` shows every open task: after the dates comes a block
+  “No due date” with the rest – what's on today first, then important
+  topics, then the oldest; waiting tasks with their person. The header counts
+  both.
+
 ## [0.3.5] - 2026-12-01
 
 ### Added
@@ -109,6 +118,7 @@ First release under the name `focus`.
   without a topic, `focus web`, search, archive with restore, repeats.
 - Releases for macOS and Linux with Homebrew formula and install script.
 
+[0.3.6]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.2...v0.3.3

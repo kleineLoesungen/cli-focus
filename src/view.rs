@@ -508,8 +508,9 @@ pub fn matrix(store: &Store) -> String {
     out
 }
 
-/// `focus termine` – everything with a due date by day: overdue, the next
-/// seven days one by one, then the rest. What is with others is included.
+/// `focus termine` – every open task in time order: overdue, the next seven
+/// days one by one, later, and at the end everything without a due date.
+/// What is with others is included.
 pub fn agenda(store: &Store) -> String {
     let width = term::list_width();
     let today = store.today;
@@ -518,21 +519,30 @@ pub fn agenda(store: &Store) -> String {
         .iter()
         .filter(|t| t.is_active() && t.due.is_some())
         .collect();
-    let without = store
+    let mut undated: Vec<&Task> = store
         .tasks
         .iter()
-        .filter(|t| matches!(t.status, Status::Today | Status::Open) && t.due.is_none())
-        .count();
-    if list.is_empty() {
+        .filter(|t| t.is_active() && t.due.is_none())
+        .collect();
+    if list.is_empty() && undated.is_empty() {
         return tr!(
-            "\n Keine Aufgabe hat einen Termin.\n {}\n",
-            "\n No task has a due date.\n {}\n",
+            "\n Keine offenen Aufgaben.\n {}\n",
+            "\n No open tasks.\n {}\n",
             term::dim(trs!(
-                "Einen geben: focus ändern 4 freitag",
-                "To give one: focus edit 4 friday"
+                "Etwas aufschreiben: focus + Text",
+                "Write something down: focus + text"
             ))
         );
     }
+    // Without a date: today's first, then important topics, then the oldest.
+    undated.sort_by_key(|t| {
+        (
+            t.status != Status::Today,
+            store.topic_rank(t),
+            t.since,
+            t.nr,
+        )
+    });
     list.sort_by_key(|t| {
         (
             t.due,
@@ -542,9 +552,10 @@ pub fn agenda(store: &Store) -> String {
         )
     });
 
-    // 0 overdue, 1 to 7 today up to in six days, 8 later.
+    // 0 overdue, 1 to 7 today up to in six days, 8 later, 9 no due date.
     let group = |t: &Task| -> i64 {
-        let n = crate::date::diff(t.due.unwrap_or(today), today);
+        let Some(due) = t.due else { return 9 };
+        let n = crate::date::diff(due, today);
         if n < 0 {
             0
         } else if n <= 6 {
@@ -567,10 +578,12 @@ pub fn agenda(store: &Store) -> String {
         match g {
             0 => mid.push(date::due_label(d, today)),
             8 => mid.push(date::due_short(d, today)),
+            9 => mid.push(date::age_label(t.since, today)),
             _ => {}
         }
+        let mut mid = mid.join(" · ");
         if t.every.is_some() {
-            mid.insert(0, "↻".into());
+            mid = format!("↻ {mid}").trim_end().to_string();
         }
         Row {
             nr: t.nr,
@@ -581,16 +594,17 @@ pub fn agenda(store: &Store) -> String {
             },
             text: t.display(),
             marker: t.marker(),
-            mid: (mid.join(" "), if g == 0 { Tone::Alarm } else { Tone::Dim }),
+            mid: (mid, if g == 0 { Tone::Alarm } else { Tone::Dim }),
             right: topic_cell(store, t),
             faded: false,
         }
     };
 
     let mut blocks: Vec<Block> = Vec::new();
-    for g in 0..=8 {
+    for g in 0..=9 {
         let rows: Vec<Row> = list
             .iter()
+            .chain(&undated)
             .filter(|t| group(t) == g)
             .map(|t| agenda_row(t, g))
             .collect();
@@ -603,6 +617,7 @@ pub fn agenda(store: &Store) -> String {
             1 => (tr!("HEUTE", "TODAY"), date::exact(day)),
             2 => (tr!("MORGEN", "TOMORROW"), date::exact(day)),
             8 => (tr!("SPÄTER", "LATER"), String::new()),
+            9 => (tr!("OHNE TERMIN", "NO DUE DATE"), String::new()),
             _ => (date::weekday(day).to_uppercase(), date::short(day)),
         };
         blocks.push(Block {
@@ -615,20 +630,27 @@ pub fn agenda(store: &Store) -> String {
 
     let mut out = header(
         &tr!("Termine", "Due dates"),
-        &tr!("{} mit Termin", "{} with a due date", list.len()),
+        &if undated.is_empty() {
+            tr!("{} mit Termin", "{} with a due date", list.len())
+        } else {
+            tr!(
+                "{} mit Termin · {} ohne",
+                "{} with a due date · {} without",
+                list.len(),
+                undated.len()
+            )
+        },
         width,
     );
     out.push('\n');
     out.push_str(&layout(&blocks, width));
     let mut parts = Vec::new();
-    if list.iter().any(|t| t.status == Status::Today) {
+    if list
+        .iter()
+        .chain(&undated)
+        .any(|t| t.status == Status::Today)
+    {
         parts.push(tr!("▶ steht auf heute", "▶ is on today"));
-    }
-    if without > 0 {
-        parts.push(tr!(
-            "{without} ohne Termin: focus alles",
-            "{without} without a due date: focus all"
-        ));
     }
     parts.push(tr!(
         "für heute auswählen: focus planen",
@@ -1644,7 +1666,7 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
         ("focus öffnen 4", "öffnet den Link aus den Notizen"),
         ("focus jetzt", "zeigt nur eine Aufgabe, mit Uhr"),
         ("focus alles", "zeigt alle Aufgaben in vier Feldern"),
-        ("focus termine", "zeigt alles mit Termin, nach Tagen"),
+        ("focus termine", "zeigt alle offenen Aufgaben nach Tagen"),
         (
             "focus planen",
             "zeigt, was heute dran sein sollte, nach Fälligkeit",
@@ -1740,7 +1762,7 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
         ("focus open 4", "opens the link from the notes"),
         ("focus now", "shows just one task, with a clock"),
         ("focus all", "shows all tasks in four quadrants"),
-        ("focus agenda", "shows everything with a due date, by day"),
+        ("focus agenda", "shows every open task by day"),
         ("focus plan", "shows what should be on today, by due date"),
         ("focus topics", "shows your topics and how they're going"),
         (
