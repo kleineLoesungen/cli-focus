@@ -70,6 +70,8 @@ pub fn run(store: &mut Store) -> Result<(), String> {
         }
         if term::is_interactive() {
             clean_archive(store)?;
+        } else {
+            print!("{}", archive_hint(store));
         }
         return Ok(());
     }
@@ -93,6 +95,7 @@ pub fn run(store: &mut Store) -> Result<(), String> {
                 " To go through them: focus review in a terminal window."
             )
         );
+        print!("{}", archive_hint(store));
         return Ok(());
     }
 
@@ -145,7 +148,8 @@ pub fn run(store: &mut Store) -> Result<(), String> {
                             " Fine, that's enough for today."
                         )
                     );
-                    return Ok(());
+                    store.save()?;
+                    return clean_archive(store);
                 }
                 ('f', _) => Some(ops::done(store, nr)),
                 ('x', _) => Some(ops::strike(store, nr).map(|_| tr!(" gestrichen", " dropped"))),
@@ -191,9 +195,26 @@ pub fn run(store: &mut Store) -> Result<(), String> {
     clean_archive(store)
 }
 
+/// Without a terminal nothing can wait for a key, so the last step of the
+/// review becomes the archive plus the commands that delete from it.
+/// Empty when there is no archive.
+fn archive_hint(store: &Store) -> String {
+    if ops::archived_count(store) == 0 {
+        return String::new();
+    }
+    format!(
+        "{} {}\n",
+        view::archive(store),
+        term::dim(trs!(
+            "Endgültig löschen: focus archiv löschen <Nr> · alle: focus archiv löschen alle",
+            "Delete for good: focus archive delete <no> · all: focus archive delete all"
+        ))
+    )
+}
+
 /// The last step of the review: show done and dropped tasks and ask whether
 /// any of them should go for good. Without an archive there is no step.
-pub fn clean_archive(store: &mut Store) -> Result<(), String> {
+fn clean_archive(store: &mut Store) -> Result<(), String> {
     let count = ops::archived_count(store);
     if count == 0 {
         return Ok(());
@@ -210,25 +231,8 @@ pub fn clean_archive(store: &mut Store) -> Result<(), String> {
     println!();
     match key {
         'a' => {
-            let sure = term::ask_no(&match (i18n::en(), count) {
-                (false, 1) => " 1 Aufgabe endgültig löschen? [j/N] ".to_string(),
-                (false, n) => format!(" {n} Aufgaben endgültig löschen? [j/N] "),
-                (true, 1) => " Delete 1 task for good? [y/N] ".to_string(),
-                (true, n) => format!(" Delete {n} tasks for good? [y/N] "),
-            })
-            .map_err(term::io_err)?;
-            if sure {
-                let n = ops::purge_all(store);
-                println!(" {}", term::green(&ops::purged_message(n)));
-            } else {
-                println!(
-                    "{}",
-                    tr!(
-                        " Das Archiv bleibt, wie es ist.",
-                        " The archive stays as it is."
-                    )
-                );
-            }
+            let n = ops::purge_all(store);
+            println!(" {}", term::green(&ops::purged_message(n)));
         }
         'e' | 'o' => one_by_one(store)?,
         _ => println!(

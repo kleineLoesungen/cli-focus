@@ -436,32 +436,32 @@ fn list_after_change(store: &Store) {
     }
 }
 
-/// `focus archiv` shows, `archiv leeren` deletes everything, `archiv löschen 4 5`
-/// single ones. Both irreversible; everything at once only after a question in the terminal.
+/// `focus archiv` shows, `archiv löschen 4 5` deletes single tasks for good,
+/// `archiv löschen alle` everything. Naming the tasks or "alle" is the
+/// confirmation, so it works the same in the terminal and the browser.
 fn archive_command(store: &mut Store, rest: &[String]) -> Result<(), String> {
     match rest.first().map(|w| i18n::word(w)).as_deref() {
         None => print!("{}", view::archive(store)),
-        Some("leeren") => {
-            if ops::archived_count(store) == 0 {
-                print!("{}", view::archive(store));
-            } else if !term::is_interactive() {
-                return Err(tr!(
-                    "Das ganze Archiv löschen geht nur im Terminal, mit Rückfrage. Einzelne: focus archiv löschen <Nr>",
-                    "Clearing the whole archive only works in a terminal, after asking. Single ones: focus archive delete <no>"
-                ));
-            } else {
-                review::clean_archive(store)?;
-            }
-        }
         Some("löschen" | "loeschen" | "streichen") => {
-            for nr in numbers(&rest[1..], "archiv löschen")? {
-                println!("{}", ops::purge(store, nr)?);
+            let args = &rest[1..];
+            // Only "alle" on its own; mixed with numbers it is a typo, not a wish.
+            if args.len() == 1 && i18n::word(&args[0]) == "alle" {
+                if ops::archived_count(store) == 0 {
+                    print!("{}", view::archive(store));
+                } else {
+                    let n = ops::purge_all(store);
+                    println!(" {}", term::green(&ops::purged_message(n)));
+                }
+            } else {
+                for nr in numbers(args, "archiv löschen")? {
+                    println!("{}", ops::purge(store, nr)?);
+                }
             }
         }
         Some(other) => {
             return Err(tr!(
-                "„{other}“ kenne ich beim Archiv nicht. Es gibt: focus archiv leeren, focus archiv löschen <Nr>",
-                "I don't know “{other}” for the archive. There is: focus archive clear, focus archive delete <no>"
+                "„{other}“ kenne ich beim Archiv nicht. Es gibt: focus archiv löschen <Nr> · focus archiv löschen alle",
+                "I don't know “{other}” for the archive. There is: focus archive delete <no> · focus archive delete all"
             ));
         }
     }

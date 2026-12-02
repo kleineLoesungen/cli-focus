@@ -1589,9 +1589,9 @@ fn archive_entries_are_deleted_for_good() {
             .contains("Im Archiv gibt es keine Aufgabe 3")
     );
 
-    // Everything at once only after a question in the terminal.
+    // A word the archive doesn't know names the two that exist.
     let err = s.fails(&["archiv", "leeren"]);
-    assert!(err.contains("nur im Terminal"), "{err}");
+    assert!(err.contains("focus archiv löschen alle"), "{err}");
     assert!(s.ok(&["archiv"]).contains("Steuer"));
 
     // In English the words are different.
@@ -1599,6 +1599,45 @@ fn archive_entries_are_deleted_for_good() {
     assert!(out.contains("Deleted for good: Steuer"), "{out}");
     assert!(s.ok(&["archiv"]).contains("Im Archiv ist nichts."));
     assert!(s.ok(&["alles"]).contains("Keller"));
+}
+
+#[test]
+fn deleting_all_of_the_archive_needs_no_second_question() {
+    let s = Sandbox::new("archiv-alle");
+    s.ok(&["+", "Brot"]);
+    s.ok(&["+", "Keller"]);
+    s.ok(&["+", "Steuer"]);
+    s.ok(&["fertig", "1"]);
+    s.ok(&["streichen", "2"]);
+
+    let out = s.ok(&["archiv", "löschen", "alle"]);
+    assert!(out.contains("2 Aufgaben endgültig gelöscht."), "{out}");
+    assert!(s.ok(&["archiv"]).contains("Im Archiv ist nichts."));
+    // Open tasks stay.
+    assert!(s.ok(&["alles"]).contains("Steuer"));
+
+    // "alle" mixed with numbers is rejected rather than deleting everything.
+    s.ok(&["fertig", "3"]);
+    s.fails(&["archiv", "löschen", "alle", "3"]);
+    assert!(s.ok(&["archiv"]).contains("Steuer"));
+
+    let en = s.ok_lang("en", &["archive", "delete", "all"]);
+    assert!(en.contains("1 task deleted for good."), "{en}");
+}
+
+#[test]
+fn review_without_a_terminal_shows_the_archive_with_how_to_delete() {
+    let s = Sandbox::new("aufraeumen-archiv");
+    s.ok(&["+", "Brot"]);
+    s.ok(&["fertig", "1"]);
+
+    let out = s.ok(&["aufräumen"]);
+    assert!(out.contains("Nichts aufzuräumen."), "{out}");
+    assert!(out.contains("ERLEDIGT") && out.contains("Brot"), "{out}");
+    assert!(out.contains("focus archiv löschen alle"), "{out}");
+
+    let en = s.ok_lang("en", &["review"]);
+    assert!(en.contains("focus archive delete all"), "{en}");
 }
 
 #[test]

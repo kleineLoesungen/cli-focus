@@ -271,8 +271,8 @@ focus archive
 `focus restore 2` brings the task back, onto today if it was there. Done and
 dropped tasks keep their number while they're in the archive, and are **gone
 for good after 14 days**. Sooner if you like: `focus archive delete 2` deletes
-task 2 for good, `focus archive clear` asks once more and then deletes
-everything. Their notes go with them, and `focus restore` can't bring them back.
+task 2 for good, `focus archive delete all` everything, in the terminal and in
+the browser alike. Their notes go with them, and `focus restore` can't bring them back.
 
 ### Where am I stuck in a topic?
 
@@ -490,8 +490,11 @@ on today) and `[m] back to me`.
 
 At the end comes the archive, if there's anything in it: Focus lists what's
 done and dropped and asks `Delete for good? [a] all · [o] one by one · Enter
-keeps all`. `[a]` asks once more before deleting everything; `[o]` goes through
-them one by one with `[d] delete`, Enter keeps it, `q` stops.
+keeps all`. `[a]` deletes them all, `[o]` goes through them one by one:
+`[d]` deletes, Enter keeps it, `q` stops. The question also comes if you
+stopped earlier with `q`. Without a
+terminal, for example in the browser, `focus review` shows the archive with the
+commands to delete from it.
 
 ---
 
@@ -506,7 +509,7 @@ them one by one with `[d] delete`, Enter keeps it, `q` stops.
 | `focus 4` · `note 4 …` · `note 4.2 …` · `open 4` | a task with its notes · add a note · change one · open a link |
 | `focus drop 4` | get rid of it (14 days in the archive) |
 | `focus archive` · `focus restore 4` | see what's done · bring it back |
-| `focus archive delete 4` · `archive clear` | delete one · everything, for good |
+| `focus archive delete 4` · `archive delete all` | delete one · everything, for good |
 | `focus now` | just one task, with a clock |
 | `focus all` | the four quadrants |
 | `focus agenda` | everything with a due date, by day |

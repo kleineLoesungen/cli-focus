@@ -5,6 +5,22 @@ All notable changes to Focus are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0
 anything may still change.
 
+## [0.3.7] - 2026-12-02
+
+### Changed
+
+- Deleting from the archive is one command: `focus archive delete 4` for one
+  task, `focus archive delete all` for everything, the same in the terminal
+  and the browser.
+- `focus review` offers the archive step even after stopping with `q`, and
+  `[a]` deletes everything without a second question.
+- Without a terminal, for example in the browser, `focus review` ends with the
+  archive and the commands to delete from it.
+
+### Removed
+
+- `focus archive clear`: use `focus archive delete all`.
+
 ## [0.3.6] - 2026-12-02
 
 ### Added
@@ -123,6 +139,7 @@ First release under the name `focus`.
   without a topic, `focus web`, search, archive with restore, repeats.
 - Releases for macOS and Linux with Homebrew formula and install script.
 
+[0.3.7]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.3...v0.3.4
