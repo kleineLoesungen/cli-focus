@@ -386,6 +386,22 @@ Focus sucht in Text, Thema, Personen und Notizen. Mehrere Wörter müssen alle
 vorkommen, Groß- und Kleinschreibung ist egal, und `pruefen` findet auch
 `prüfen`. Was im Archiv passt, steht blass darunter.
 
+Auch Notizen an Themen werden gefunden, sie stehen oben. Damit taugen sie als
+kleiner Spickzettel je Thema: Zugänge, Adressen, Abläufe, die du immer wieder
+nachschlägst. Der Themenname zählt dabei mit:
+
+```
+focus notiz #arbeit VPN: vpn.firma.de, Profil „Büro“
+focus suche arbeit vpn
+```
+```
+ NOTIZEN AN THEMEN
+   #arbeit.1  VPN: vpn.firma.de, Profil „Büro“
+```
+
+Alle Notizen eines Themas zeigt `focus #arbeit`, einen Link darin öffnet
+`focus öffnen #arbeit.1`.
+
 ### Unterwegs: nachsehen und aufschreiben
 
 ```
@@ -503,7 +519,7 @@ einzeln durch, `[l]` löscht, Enter behält, `q` hört auf.
 | `focus themen umbenennen a b` | Thema umbenennen oder zusammenlegen |
 | `focus @anna` · `focus personen` | eine Person · alle Personen |
 | `focus abgeben 4 @tom` · `focus warten` | abgeben · was bei anderen liegt |
-| `focus suche wort …` | Aufgaben finden, auch in Notizen und im Archiv |
+| `focus suche wort …` | Aufgaben und Notizen an Themen finden, auch im Archiv |
 | `focus aufräumen` | Liegengebliebenes durchgehen |
 | `focus datei` | die Aufgabendatei im Texteditor öffnen |
 | `focus datei verschieben ort` | die Aufgabendatei an einen anderen Ort legen |

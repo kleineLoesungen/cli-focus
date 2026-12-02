@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: focus web
-  version: 0.3.5
+  version: 0.3.6
   summary: Local HTTP interface behind `focus web`.
   description: |
     `focus web` starts a small server on `127.0.0.1` (port 4711, or the one

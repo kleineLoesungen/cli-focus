@@ -5,6 +5,20 @@ All notable changes to Focus are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0
 anything may still change.
 
+## [0.3.6] - 2026-12-02
+
+### Added
+
+- `focus search` also finds notes on topics and shows them first, with
+  their name (`#work.1`) for `focus note` and `focus open`. The topic name
+  counts as part of the note, so `focus search work vpn` finds the VPN note
+  of #work. Topic notes work as a small cheat sheet per topic.
+
+### Fixed
+
+- In `focus web`, clicking a note name like `#work.2` shows the topic
+  `#work` with its notes instead of an empty topic “Work.2”.
+
 ## [0.3.5] - 2026-12-01
 
 ### Added
@@ -109,6 +123,7 @@ First release under the name `focus`.
   without a topic, `focus web`, search, archive with restore, repeats.
 - Releases for macOS and Linux with Homebrew formula and install script.
 
+[0.3.6]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.2...v0.3.3
