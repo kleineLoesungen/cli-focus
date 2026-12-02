@@ -274,7 +274,8 @@ focus archiv
 Erledigtes und Gestrichenes behält seine Nummer, solange es im Archiv steht,
 und ist nach **14 Tagen endgültig weg**. Früher geht auch: `focus archiv löschen 2`
 löscht Aufgabe 2 endgültig, `focus archiv leeren` fragt noch einmal nach und
-löscht dann alles. Notizen gehen mit, und `focus zurück` holt sie nicht mehr.
+löscht dann alles. Im Browser gibt es keine Rückfrage per Taste; dort bestätigt
+`focus archiv leeren ja`. Notizen gehen mit, und `focus zurück` holt sie nicht mehr.
 
 ### Woran hänge ich in einem Thema?
 
@@ -493,7 +494,8 @@ auf heute) und `[z] zurück zu mir`.
 Zum Schluss kommt das Archiv, wenn etwas drinsteht: Focus listet Erledigtes und
 Gestrichenes und fragt `Unwiderruflich löschen? [a] alle · [e] einzeln · Enter
 behält alle`. `[a]` fragt vor dem Löschen noch einmal nach; `[e]` geht sie
-einzeln durch, `[l]` löscht, Enter behält, `q` hört auf.
+einzeln durch, `[l]` löscht, Enter behält, `q` hört auf. Ohne Terminal, etwa
+im Browser, zeigt `focus aufräumen` das Archiv mit den Befehlen zum Löschen.
 
 ---
 

@@ -70,6 +70,8 @@ pub fn run(store: &mut Store) -> Result<(), String> {
         }
         if term::is_interactive() {
             clean_archive(store)?;
+        } else {
+            print!("{}", archive_hint(store));
         }
         return Ok(());
     }
@@ -93,6 +95,7 @@ pub fn run(store: &mut Store) -> Result<(), String> {
                 " To go through them: focus review in a terminal window."
             )
         );
+        print!("{}", archive_hint(store));
         return Ok(());
     }
 
@@ -189,6 +192,23 @@ pub fn run(store: &mut Store) -> Result<(), String> {
         ))
     );
     clean_archive(store)
+}
+
+/// Without a terminal nothing can wait for a key, so the last step of the
+/// review becomes the archive plus the commands that delete from it.
+/// Empty when there is no archive.
+fn archive_hint(store: &Store) -> String {
+    if ops::archived_count(store) == 0 {
+        return String::new();
+    }
+    format!(
+        "{} {}\n",
+        view::archive(store),
+        term::dim(trs!(
+            "Endgültig löschen: focus archiv löschen <Nr> · alle: focus archiv leeren",
+            "Delete for good: focus archive delete <no> · all: focus archive clear"
+        ))
+    )
 }
 
 /// The last step of the review: show done and dropped tasks and ask whether

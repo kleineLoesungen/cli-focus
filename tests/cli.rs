@@ -1589,9 +1589,9 @@ fn archive_entries_are_deleted_for_good() {
             .contains("Im Archiv gibt es keine Aufgabe 3")
     );
 
-    // Everything at once only after a question in the terminal.
-    let err = s.fails(&["archiv", "leeren"]);
-    assert!(err.contains("nur im Terminal"), "{err}");
+    // Everything at once needs a confirmation; without a terminal, a second call.
+    let out = s.ok(&["archiv", "leeren"]);
+    assert!(out.contains("focus archiv leeren ja"), "{out}");
     assert!(s.ok(&["archiv"]).contains("Steuer"));
 
     // In English the words are different.
@@ -1599,6 +1599,38 @@ fn archive_entries_are_deleted_for_good() {
     assert!(out.contains("Deleted for good: Steuer"), "{out}");
     assert!(s.ok(&["archiv"]).contains("Im Archiv ist nichts."));
     assert!(s.ok(&["alles"]).contains("Keller"));
+}
+
+#[test]
+fn clearing_the_archive_without_a_terminal_asks_for_a_second_call() {
+    let s = Sandbox::new("archiv-leeren");
+    s.ok(&["+", "Brot"]);
+    s.ok(&["+", "Keller"]);
+    s.ok(&["fertig", "1"]);
+    s.ok(&["streichen", "2"]);
+
+    let out = s.ok(&["archiv", "leeren"]);
+    assert!(out.contains("Wirklich alle 2 endgültig löschen?"), "{out}");
+    assert!(s.ok(&["archiv"]).contains("Brot"));
+
+    let out = s.ok(&["archiv", "leeren", "ja"]);
+    assert!(out.contains("2 Aufgaben endgültig gelöscht."), "{out}");
+    assert!(s.ok(&["archiv"]).contains("Im Archiv ist nichts."));
+}
+
+#[test]
+fn review_without_a_terminal_shows_the_archive_with_how_to_delete() {
+    let s = Sandbox::new("aufraeumen-archiv");
+    s.ok(&["+", "Brot"]);
+    s.ok(&["fertig", "1"]);
+
+    let out = s.ok(&["aufräumen"]);
+    assert!(out.contains("Nichts aufzuräumen."), "{out}");
+    assert!(out.contains("ERLEDIGT") && out.contains("Brot"), "{out}");
+    assert!(out.contains("focus archiv leeren"), "{out}");
+
+    let en = s.ok_lang("en", &["review"]);
+    assert!(en.contains("focus archive clear"), "{en}");
 }
 
 #[test]

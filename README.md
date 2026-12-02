@@ -272,7 +272,8 @@ focus archive
 dropped tasks keep their number while they're in the archive, and are **gone
 for good after 14 days**. Sooner if you like: `focus archive delete 2` deletes
 task 2 for good, `focus archive clear` asks once more and then deletes
-everything. Their notes go with them, and `focus restore` can't bring them back.
+everything. In the browser there's no key to press; there `focus archive clear
+yes` confirms. Their notes go with them, and `focus restore` can't bring them back.
 
 ### Where am I stuck in a topic?
 
@@ -491,7 +492,9 @@ on today) and `[m] back to me`.
 At the end comes the archive, if there's anything in it: Focus lists what's
 done and dropped and asks `Delete for good? [a] all · [o] one by one · Enter
 keeps all`. `[a]` asks once more before deleting everything; `[o]` goes through
-them one by one with `[d] delete`, Enter keeps it, `q` stops.
+them one by one with `[d] delete`, Enter keeps it, `q` stops. Without a
+terminal, for example in the browser, `focus review` shows the archive with the
+commands to delete from it.
 
 ---
 

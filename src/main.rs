@@ -437,20 +437,40 @@ fn list_after_change(store: &Store) {
 }
 
 /// `focus archiv` shows, `archiv leeren` deletes everything, `archiv löschen 4 5`
-/// single ones. Both irreversible; everything at once only after a question in the terminal.
+/// single ones. Both irreversible, so everything at once needs a confirmation:
+/// a key in the terminal, a second call with `ja` elsewhere (browser, pipes).
 fn archive_command(store: &mut Store, rest: &[String]) -> Result<(), String> {
     match rest.first().map(|w| i18n::word(w)).as_deref() {
         None => print!("{}", view::archive(store)),
         Some("leeren") => {
-            if ops::archived_count(store) == 0 {
+            let count = ops::archived_count(store);
+            let confirmed = rest
+                .get(1)
+                .is_some_and(|w| matches!(w.to_lowercase().as_str(), "ja" | "yes"));
+            if count == 0 {
                 print!("{}", view::archive(store));
-            } else if !term::is_interactive() {
-                return Err(tr!(
-                    "Das ganze Archiv löschen geht nur im Terminal, mit Rückfrage. Einzelne: focus archiv löschen <Nr>",
-                    "Clearing the whole archive only works in a terminal, after asking. Single ones: focus archive delete <no>"
-                ));
-            } else {
+            } else if confirmed {
+                let n = ops::purge_all(store);
+                store.save()?;
+                println!(" {}", term::green(&ops::purged_message(n)));
+            } else if term::is_interactive() {
                 review::clean_archive(store)?;
+            } else {
+                print!("{}", view::archive(store));
+                println!(
+                    " {}",
+                    match (i18n::en(), count) {
+                        (false, 1) =>
+                            "Wirklich endgültig löschen? Dann: focus archiv leeren ja".to_string(),
+                        (false, n) => format!(
+                            "Wirklich alle {n} endgültig löschen? Dann: focus archiv leeren ja"
+                        ),
+                        (true, 1) =>
+                            "Really delete it for good? Then: focus archive clear yes".to_string(),
+                        (true, n) =>
+                            format!("Really delete all {n} for good? Then: focus archive clear yes"),
+                    }
+                );
             }
         }
         Some("löschen" | "loeschen" | "streichen") => {
