@@ -14,6 +14,11 @@ anything may still change.
   counts as part of the note, so `focus search work vpn` finds the VPN note
   of #work. Topic notes work as a small cheat sheet per topic.
 
+### Fixed
+
+- In `focus web`, clicking a note name like `#work.2` shows the topic
+  `#work` with its notes instead of an empty topic “Work.2”.
+
 ## [0.3.5] - 2026-12-01
 
 ### Added

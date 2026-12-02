@@ -443,8 +443,11 @@ fn linkify(s: &str, offset: usize, nrs: &[(usize, usize, String)]) -> String {
             .next_back()
             .is_none_or(|p| p.is_whitespace() || p == '(');
         if at_word_start && let Some(tag) = tag_at(here) {
-            let tag = escape(tag);
-            out.push_str(&format!("<a href=\"#\" data-cmd=\"{tag}\">{tag}</a>"));
+            out.push_str(&format!(
+                "<a href=\"#\" data-cmd=\"{}\">{}</a>",
+                escape(tag_command(tag)),
+                escape(tag)
+            ));
             i += tag.len();
             continue;
         }
@@ -453,6 +456,19 @@ fn linkify(s: &str, offset: usize, nrs: &[(usize, usize, String)]) -> String {
         i += c.len_utf8();
     }
     out
+}
+
+/// What clicking a tag runs. A note name like `#work.2` isn't a topic of its
+/// own: it shows its topic `#work`, notes included.
+fn tag_command(tag: &str) -> &str {
+    match tag.rsplit_once('.') {
+        Some((topic, n))
+            if tag.starts_with('#') && !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) =>
+        {
+            topic
+        }
+        _ => tag,
+    }
 }
 
 /// `#topic` or `@person` at the start of `s`, without trailing punctuation.
@@ -535,6 +551,10 @@ mod tests {
         assert!(h.contains(">#haus</a>,"), "{h}");
         assert!(!to_html(" Alles zu einer Person: focus @name").contains("data-cmd"));
         assert!(!to_html(" C#-Kurs").contains("data-cmd"));
+        // A note name shows its topic; a person with a dot stays as it is.
+        let h = to_html("   #arbeit.2  Wiki");
+        assert!(h.contains("data-cmd=\"#arbeit\">#arbeit.2</a>"), "{h}");
+        assert!(to_html(" bei @anna.2 ").contains("data-cmd=\"@anna.2\""));
         let h = to_html(" https://x.de/a#teil");
         assert_eq!(h.matches("<a ").count(), 1, "{h}");
     }
