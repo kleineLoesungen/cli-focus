@@ -444,7 +444,8 @@ fn archive_command(store: &mut Store, rest: &[String]) -> Result<(), String> {
         None => print!("{}", view::archive(store)),
         Some("löschen" | "loeschen" | "streichen") => {
             let args = &rest[1..];
-            if args.first().is_some_and(|w| i18n::word(w) == "alle") {
+            // Only "alle" on its own; mixed with numbers it is a typo, not a wish.
+            if args.len() == 1 && i18n::word(&args[0]) == "alle" {
                 if ops::archived_count(store) == 0 {
                     print!("{}", view::archive(store));
                 } else {

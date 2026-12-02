@@ -1616,7 +1616,11 @@ fn deleting_all_of_the_archive_needs_no_second_question() {
     // Open tasks stay.
     assert!(s.ok(&["alles"]).contains("Steuer"));
 
+    // "alle" mixed with numbers is rejected rather than deleting everything.
     s.ok(&["fertig", "3"]);
+    s.fails(&["archiv", "löschen", "alle", "3"]);
+    assert!(s.ok(&["archiv"]).contains("Steuer"));
+
     let en = s.ok_lang("en", &["archive", "delete", "all"]);
     assert!(en.contains("1 task deleted for good."), "{en}");
 }

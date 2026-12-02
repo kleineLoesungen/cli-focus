@@ -214,7 +214,7 @@ fn archive_hint(store: &Store) -> String {
 
 /// The last step of the review: show done and dropped tasks and ask whether
 /// any of them should go for good. Without an archive there is no step.
-pub fn clean_archive(store: &mut Store) -> Result<(), String> {
+fn clean_archive(store: &mut Store) -> Result<(), String> {
     let count = ops::archived_count(store);
     if count == 0 {
         return Ok(());
