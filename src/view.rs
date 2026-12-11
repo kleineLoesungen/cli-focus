@@ -6,7 +6,7 @@ use std::path::Path;
 use jiff::civil::Date;
 
 use crate::store::{self, KEEP_DAYS, Status, Store, Task};
-use crate::{date, i18n, notes, tags, term, tr, trs};
+use crate::{date, i18n, list, notes, tags, term, tr, trs};
 
 #[derive(Clone, Copy)]
 enum Tone {
@@ -1608,6 +1608,192 @@ fn topic_note_block(notes: &[(String, String)], width: usize) -> String {
     out
 }
 
+/// `focus liste`: every list with its date and how many of its tasks are done.
+pub fn lists(store: &Store) -> String {
+    if store.lists.is_empty() {
+        return format!(
+            "\n {}\n {}\n",
+            trs!("Noch keine Listen.", "No lists yet."),
+            term::dim(trs!(
+                "Anlegen: focus liste jourfixe bis freitag",
+                "To make one: focus list standup until friday"
+            ))
+        );
+    }
+    let name_w = store
+        .lists
+        .iter()
+        .map(|l| term::text_width(&l.name))
+        .max()
+        .unwrap_or(0);
+    let mut out = format!("\n {}\n", term::bold(trs!("LISTEN", "LISTS")));
+    for l in &store.lists {
+        let tasks = list_tasks(store, &l.nrs);
+        let done = tasks.iter().filter(|t| t.status == Status::Done).count();
+        out.push_str(&format!(
+            "   {}  {}  {}\n",
+            term::pad_right(&l.name, name_w),
+            tr!("bis {}", "until {}", list::until_label(l.until)),
+            term::dim(&tr!(
+                "{} Aufgaben · {done} erledigt",
+                "{} tasks · {done} done",
+                tasks.len()
+            ))
+        ));
+    }
+    out.push_str(&format!(
+        "\n {}\n",
+        term::dim(trs!(
+            "Ansehen: focus liste <Name> · neu: focus liste <Name> bis <Termin>",
+            "To see one: focus list <name> · new: focus list <name> until <date>"
+        ))
+    ));
+    out
+}
+
+/// The tasks behind a list's numbers, in list order. Done and dropped ones
+/// count as long as they are in the archive.
+fn list_tasks<'a>(store: &'a Store, nrs: &[u32]) -> Vec<&'a Task> {
+    nrs.iter()
+        .filter_map(|&nr| {
+            store
+                .tasks
+                .iter()
+                .find(|t| t.nr == nr && (t.is_active() || t.is_restorable(store.today)))
+        })
+        .collect()
+}
+
+/// `focus liste jourfixe`: the list's tasks by state, in the order they were added.
+pub fn list(store: &Store, i: usize) -> String {
+    let l = &store.lists[i];
+    let width = term::list_width();
+    let tasks = list_tasks(store, &l.nrs);
+    let with = |states: &[Status]| -> Vec<&Task> {
+        tasks
+            .iter()
+            .filter(|t| states.contains(&t.status))
+            .copied()
+            .collect()
+    };
+    // A due date no longer matters once a task is done or dropped.
+    let faded = |t: &Task, mark: &'static str| {
+        let mut r = row(store, t, mark);
+        r.mid = (String::new(), Tone::Plain);
+        r.faded = true;
+        r
+    };
+    let blocks = vec![
+        Block {
+            title: tr!("OFFEN", "OPEN"),
+            hint: String::new(),
+            rows: with(&[Status::Today, Status::Open])
+                .into_iter()
+                .map(|t| {
+                    row(
+                        store,
+                        t,
+                        if t.status == Status::Today {
+                            "▶"
+                        } else {
+                            "·"
+                        },
+                    )
+                })
+                .collect(),
+            note: tasks
+                .is_empty()
+                .then(|| tr!("Noch nichts auf der Liste.", "Nothing on the list yet.")),
+        },
+        Block {
+            title: tr!("WARTE AUF", "WAITING FOR"),
+            hint: String::new(),
+            rows: with(&[Status::Waiting])
+                .into_iter()
+                .map(|t| waiting_row(store, t))
+                .collect(),
+            note: None,
+        },
+        Block {
+            title: tr!("ERLEDIGT", "DONE"),
+            hint: String::new(),
+            rows: with(&[Status::Done])
+                .into_iter()
+                .map(|t| faded(t, "✓"))
+                .collect(),
+            note: None,
+        },
+        Block {
+            title: tr!("GESTRICHEN", "DROPPED"),
+            hint: String::new(),
+            rows: with(&[Status::Archived])
+                .into_iter()
+                .map(|t| faded(t, "×"))
+                .collect(),
+            note: None,
+        },
+    ];
+    let mut out = String::from("\n");
+    out.push_str(&header(
+        &tr!("Liste {}", "List {}", l.name),
+        &tr!("bis {}", "until {}", list::until_label(l.until)),
+        width,
+    ));
+    out.push('\n');
+    out.push_str(&layout(&blocks, width));
+    out.push_str(&format!(
+        " {}\n",
+        term::dim(&tr!(
+            "Aufnehmen: focus liste {} <Nr> · herausnehmen: focus liste {} ohne <Nr>",
+            "Add: focus list {} <no> · take off: focus list {} without <no>",
+            l.name,
+            l.name
+        ))
+    ));
+    out
+}
+
+/// Every open or waiting task that isn't on the list yet, oldest first, to pick from.
+pub fn list_candidates(store: &Store, i: usize) -> String {
+    let l = &store.lists[i];
+    let mut open: Vec<&Task> = store
+        .tasks
+        .iter()
+        .filter(|t| t.is_active() && !l.nrs.contains(&t.nr))
+        .collect();
+    if open.is_empty() {
+        return String::new();
+    }
+    open.sort_by_key(|t| (t.since, t.nr));
+    let blocks = vec![Block {
+        title: tr!("ZUM AUFNEHMEN", "TO ADD"),
+        hint: tr!("von alt nach neu", "oldest first"),
+        rows: open
+            .iter()
+            .map(|t| match t.status {
+                Status::Waiting => waiting_row(store, t),
+                Status::Today => row(store, t, "▶"),
+                _ => row(store, t, "·"),
+            })
+            .collect(),
+        note: None,
+    }];
+    let mut out = String::from("\n");
+    out.push_str(&layout(&blocks, term::list_width()));
+    // The example uses real numbers from above, so it can be copied as it is.
+    let example: Vec<String> = open.iter().take(3).map(|t| t.nr.to_string()).collect();
+    out.push_str(&format!(
+        " {}\n",
+        term::dim(&tr!(
+            "Aufnehmen: focus liste {} {}",
+            "Add: focus list {} {}",
+            l.name,
+            example.join(" ")
+        ))
+    ));
+    out
+}
+
 /// `focus archiv` – done and dropped tasks of the last 14 days.
 pub fn archive(store: &Store) -> String {
     let today = store.today;
@@ -1748,6 +1934,10 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
             "focus aufräumen",
             "geht liegengebliebene Aufgaben mit dir durch",
         ),
+        (
+            "focus liste name bis freitag",
+            "sammelt Aufgaben für einen Termin: liste name 3 7, ohne 7",
+        ),
         ("focus datei", "öffnet deine Aufgabendatei im Texteditor"),
         (
             "focus datei verschieben ort",
@@ -1831,6 +2021,10 @@ pub fn help(path: &Path, away: Option<&str>) -> String {
         (
             "focus review",
             "goes through tasks that got stuck, with you",
+        ),
+        (
+            "focus list name until friday",
+            "gathers tasks for a meeting: list name 3 7, without 7",
         ),
         ("focus file", "opens your task file in a text editor"),
         (

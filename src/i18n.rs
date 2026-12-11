@@ -137,11 +137,13 @@ pub const COMMANDS: &[(&str, &str)] = &[
     ("unterwegs", "mobile"),
     ("notiz", "note"),
     ("öffnen", "open"),
+    ("liste", "list"),
 ];
 
 /// More English words for the same commands and for words within commands.
 const ALIASES: &[(&str, &str)] = &[
     ("add", "neu"),
+    ("lists", "liste"),
     ("upcoming", "termine"),
     ("calendar", "termine"),
     ("dates", "termine"),

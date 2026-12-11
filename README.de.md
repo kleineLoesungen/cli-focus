@@ -356,6 +356,32 @@ focus @anna
 
 `focus personen` listet alle, bei denen gerade etwas offen ist.
 
+### Ein Termin steht an: eine Liste
+
+Für den Jour fixe am Dienstag sammelst du, was du ansprechen willst:
+
+```
+focus liste jourfixe bis dienstag
+```
+```
+ ✓ Liste jourfixe angelegt, bis Dienstag 1.12.
+
+ ZUM AUFNEHMEN   von alt nach neu
+   2 · Angebot an Müller schicken                       fällig heute  #arbeit
+   8 · Vertrag prüfen                    fällig morgen · bei @tom  seit 12 Tagen
+  14 · Budget fürs nächste Jahr                                       #arbeit
+
+ Nummern für die Liste (Enter: später): 2 8 14
+```
+
+Alle offenen Aufgaben, die älteste oben. Die Nummern tippst du direkt ein, oder
+später mit `focus liste jourfixe 2 8 14`. `focus liste jourfixe` zeigt die
+Liste, geordnet in offen, warte auf, erledigt und gestrichen.
+`focus liste jourfixe ohne 8` nimmt eine Aufgabe wieder heraus. Am Tag nach dem
+Termin verschwindet die Liste von selbst, die Aufgaben bleiben. `focus liste`
+zeigt alle Listen, `focus liste jourfixe löschen` löscht eine vorher. Der Name ist
+ein Wort.
+
 ### Worauf warte ich noch?
 
 ```
@@ -523,6 +549,7 @@ Archiv mit den Befehlen zum Löschen.
 | `focus abgeben 4 @tom` · `focus warten` | abgeben · was bei anderen liegt |
 | `focus suche wort …` | Aufgaben und Notizen an Themen finden, auch im Archiv |
 | `focus aufräumen` | Liegengebliebenes durchgehen |
+| `focus liste name bis termin` · `liste name 3 7` · `liste name ohne 7` | Aufgaben für einen Termin sammeln · aufnehmen · herausnehmen |
 | `focus datei` | die Aufgabendatei im Texteditor öffnen |
 | `focus datei verschieben ort` | die Aufgabendatei an einen anderen Ort legen |
 | `focus unterwegs ordner` · `unterwegs link` · `unterwegs abgleichen` · `unterwegs aus` | Seite fürs Handy zum Ansehen, Datei für Neues |
@@ -576,7 +603,8 @@ montag          ab Mo 30.11.
 Alles steht in einer Textdatei, anfangs `Dokumente/Focus.md`. Du kannst sie mit
 jedem Editor lesen und ändern (`focus datei`); eine neue Zeile `- Fahrrad
 reparieren #haus` reicht, den Rest ergänzt Focus. Eingerückte Zeilen darunter
-sind Notizen zu dieser Aufgabe. Erledigtes und Gestrichenes
+sind Notizen zu dieser Aufgabe. Listen stehen am Ende unter `## Listen`, eine
+Zeile pro Liste. Erledigtes und Gestrichenes
 löscht Focus nach 14 Tagen. Kein Konto, keine Cloud – außer dein Mac sichert
 den Ordner Dokumente in iCloud, oder du legst die Datei selbst in einen
 Sync-Ordner oder schaltest `focus unterwegs` ein.
@@ -645,7 +673,8 @@ wie es mit einem Befehl geht.
 
 ## Was Focus absichtlich nicht kann
 
-Keine Prioritätsstufen, keine Unteraufgaben, kein Adressbuch, keine
+Keine Prioritätsstufen, keine Unteraufgaben (eine Liste sammelt nur für einen
+Termin und geht danach wieder), kein Adressbuch, keine
 Mitteilungen, kein Teilen mit anderen (die Seite fürs Handy ist für dich). Und kein viertes wichtiges Thema. Alles davon wäre
 etwas, das gepflegt werden will.
 

@@ -8,6 +8,7 @@ mod focus;
 mod i18n;
 mod input;
 mod link;
+mod list;
 mod manual;
 mod notes;
 mod ops;
@@ -361,6 +362,7 @@ fn dispatch(store: &mut Store, first: Option<&str>, args: &[String]) -> Result<(
             print!("{}", view::search(store, rest));
         }
         Some("aufräumen" | "aufraeumen") => review::run(store)?,
+        Some("liste" | "listen") => list::command(store, rest)?,
         Some("planen" | "plan") => plan::run(store)?,
         Some("unterwegs") => {
             let msg = away::command(rest)?;

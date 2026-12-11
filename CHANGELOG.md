@@ -5,6 +5,18 @@ All notable changes to Focus are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0
 anything may still change.
 
+## [0.3.8] - 2026-12-11
+
+### Added
+
+- `focus list`: gather tasks for a meeting. `focus list standup until monday`
+  makes a list and shows every open task, the oldest first; in a terminal
+  you type the numbers right away, elsewhere a hint shows the command.
+  `focus list standup 3 7` adds, `focus list standup without 7` takes off,
+  `focus list standup` shows it sorted into open, waiting for, done and
+  dropped. The day after its date the list is deleted by itself; the tasks
+  stay. In the file, lists are one line each under `## Lists`.
+
 ## [0.3.7] - 2026-12-02
 
 ### Changed
@@ -139,6 +151,7 @@ First release under the name `focus`.
   without a topic, `focus web`, search, archive with restore, repeats.
 - Releases for macOS and Linux with Homebrew formula and install script.
 
+[0.3.8]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.4...v0.3.5
