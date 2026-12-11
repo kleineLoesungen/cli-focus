@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 
 use jiff::civil::Date;
 
+use crate::list::{self, List};
 use crate::{config, date, tags, tr, trs};
 
 /// This many open tasks on today and topics above the line, as long as the
@@ -203,6 +204,7 @@ enum Section {
     Open,
     Done,
     Archive,
+    Lists,
     Notes,
     Unknown,
 }
@@ -224,6 +226,8 @@ pub struct Store {
     pub notes: Vec<String>,
     /// Notes for topics, by `tags::key` of the topic.
     pub topic_notes: HashMap<String, Vec<String>>,
+    /// `focus liste`: collections of tasks for one occasion.
+    pub lists: Vec<List>,
     /// Hints that came up while loading (e.g. moved to the archive).
     pub messages: Vec<String>,
     original: String,
@@ -285,6 +289,7 @@ impl Store {
             notes: Vec::new(),
             topic_notes: HashMap::new(),
             weekend: weekend_counts(),
+            lists: Vec::new(),
             messages: Vec::new(),
             original: text.to_string(),
         };
@@ -350,6 +355,15 @@ impl Store {
                     }
                 }
                 Section::Notes => store.notes.push(line.to_string()),
+                Section::Lists => {
+                    if trimmed.is_empty() {
+                        continue;
+                    }
+                    match List::from_line(trimmed) {
+                        Some(l) => store.lists.push(l),
+                        None => store.notes.push(line.to_string()),
+                    }
+                }
                 _ => {
                     if trimmed.is_empty() {
                         continue;
@@ -484,6 +498,13 @@ impl Store {
             keys.contains(&k) || notes.get(&k).is_some_and(|v| !v.is_empty())
         });
 
+        // Before new numbers are given out, so no list keeps a number that is free again.
+        for name in list::tidy(self) {
+            self.messages.push(tr!(
+                " Die Liste {name} ist abgelaufen und gelöscht. Die Aufgaben bleiben.",
+                " The list {name} has expired and is deleted. The tasks stay."
+            ));
+        }
         self.assign_numbers();
         if new_day {
             self.propose(&leftovers);
@@ -789,6 +810,13 @@ impl Store {
             }
         }
 
+        if !self.lists.is_empty() {
+            s.push_str(trs!("\n## Listen\n", "\n## Lists\n"));
+            for l in &self.lists {
+                s.push_str(&l.to_line());
+            }
+        }
+
         let first = self.notes.iter().position(|l| !l.trim().is_empty());
         let last = self.notes.iter().rposition(|l| !l.trim().is_empty());
         if let (Some(a), Some(b)) = (first, last) {
@@ -818,6 +846,8 @@ impl Store {
 
     /// Writes the file, but only if something changed.
     pub fn save(&mut self) -> Result<(), String> {
+        // A task deleted for good in this run leaves its lists now, not only next time.
+        list::tidy(self);
         self.assign_numbers();
         let text = self.render();
         if text == self.original {
@@ -864,6 +894,8 @@ fn section_of(heading: &str) -> Section {
         Section::Done
     } else if starts("archiv") {
         Section::Archive
+    } else if starts("liste") || starts("lists") {
+        Section::Lists
     } else if starts("notiz") || starts("notes") {
         Section::Notes
     } else {

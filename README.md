@@ -354,6 +354,31 @@ focus @anna
 
 `focus people` lists everyone you have something open with.
 
+### A meeting is coming up: a list
+
+For Tuesday's team meeting you gather what you want to bring up:
+
+```
+focus list standup until tuesday
+```
+```
+ ✓ List standup made, until Tuesday Dec 1
+
+ TO ADD   oldest first
+   2 · send offer to Miller                             due today  #work
+   8 · review contract                     due tomorrow · with @tom  for 12 days
+  14 · budget for next year                                        #work
+
+ Numbers for the list (Enter: later): 2 8 14
+```
+
+Every open task, the oldest on top. Type the numbers right away, or later with
+`focus list standup 2 8 14`. `focus list standup` shows the list, sorted into
+open, waiting for, done and dropped. `focus list standup without 8` takes a task
+off again. The day after the meeting the list disappears by itself; the tasks
+stay. `focus list` shows all lists, `focus list standup delete` deletes one
+early. The name is one word.
+
 ### What am I still waiting for?
 
 ```
@@ -522,6 +547,7 @@ commands to delete from it.
 | `focus delegate 4 @tom` · `focus waiting` | hand it off · what's with others |
 | `focus search word …` | find tasks and notes on topics, also in the archive |
 | `focus review` | go through what got stuck |
+| `focus list name until date` · `list name 3 7` · `list name without 7` | gather tasks for a meeting · add · take off |
 | `focus file` | open the task file in a text editor |
 | `focus file move place` | move the task file somewhere else |
 | `focus mobile folder` · `mobile link` · `mobile sync` · `mobile off` | page for your phone to look at, file for new things |
@@ -575,7 +601,8 @@ monday          from Mon Nov 30
 Everything is in one text file, at first `Documents/Focus.md`. You can read
 and edit it with any editor (`focus file`); a new line `- fix bike #home` is
 enough, Focus fills in the rest. Indented lines below a task are notes for
-that task. Done and dropped tasks are deleted after 14 days. No account, no
+that task. Lists are at the end under `## Lists`, one line per list. Done and
+dropped tasks are deleted after 14 days. No account, no
 cloud – unless your Mac backs up the Documents folder to iCloud, or you put the
 file into a sync folder yourself or turn on `focus mobile`.
 
@@ -646,7 +673,8 @@ browser; there Focus tells you how to do it with a command.
 
 ## What Focus deliberately can't do
 
-No priority levels, no subtasks, no address book, no notifications, no
+No priority levels, no subtasks (a list only gathers for one meeting and goes
+afterwards), no address book, no notifications, no
 sharing with others (the page for your phone is for you). And no fourth important
 topic. Each of those would be something that needs looking after.
 

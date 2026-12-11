@@ -1763,3 +1763,101 @@ fn search_finds_notes_on_topics() {
         "{en}"
     );
 }
+
+#[test]
+fn a_list_gathers_tasks_oldest_first_and_sorts_them_by_state() {
+    let s = Sandbox::new("liste");
+    s.ok_on("2026-11-20", &["+", "Budget", "klären"]);
+    s.ok_on("2026-11-25", &["+", "Angebot", "prüfen"]);
+    s.ok(&["+", "Fotos", "schicken"]);
+    s.ok(&["+", "Keller"]);
+
+    // Without a terminal: every task to pick from, oldest first, with a hint instead of a question.
+    let made = s.ok(&["liste", "jourfixe", "bis", "dienstag"]);
+    assert!(made.contains("Liste jourfixe angelegt"), "{made}");
+    let budget = made.find("Budget").unwrap();
+    let angebot = made.find("Angebot").unwrap();
+    let keller = made.find("Keller").unwrap();
+    assert!(budget < angebot && angebot < keller, "{made}");
+    assert!(
+        made.contains("Aufnehmen: focus liste jourfixe 1 2 3"),
+        "{made}"
+    );
+
+    s.ok(&["liste", "jourfixe", "1", "2", "3", "4"]);
+    s.ok(&["abgeben", "3", "@tom"]);
+    s.ok(&["fertig", "2"]);
+    s.ok(&["streichen", "4"]);
+    let out = s.ok(&["liste", "jourfixe"]);
+    for (block, task) in [
+        ("OFFEN", "Budget"),
+        ("WARTE AUF", "Fotos"),
+        ("ERLEDIGT", "Angebot"),
+        ("GESTRICHEN", "Keller"),
+    ] {
+        let b = out.find(block).unwrap_or_else(|| panic!("{block}: {out}"));
+        assert!(out[b..].find(task).is_some(), "{task} after {block}: {out}");
+    }
+
+    let without = s.ok(&["liste", "jourfixe", "ohne", "1"]);
+    assert!(!without.contains("Budget"), "{without}");
+    let file = fs::read_to_string(s.file()).unwrap();
+    assert!(
+        file.contains("## Listen\n- jourfixe · bis 01.12.2026 · 2, 3, 4\n"),
+        "{file}"
+    );
+
+    let all = s.ok(&["liste"]);
+    assert!(
+        all.contains("jourfixe") && all.contains("3 Aufgaben · 1 erledigt"),
+        "{all}"
+    );
+
+    let en = s.ok_lang("en", &["list", "jourfixe"]);
+    assert!(en.contains("WAITING FOR") && en.contains("DROPPED"), "{en}");
+}
+
+#[test]
+fn a_list_goes_after_its_date_and_the_tasks_stay() {
+    let s = Sandbox::new("liste-ablauf");
+    s.ok(&["+", "Budget"]);
+    s.ok(&["liste", "jourfixe", "bis", "morgen"]);
+    s.ok(&["liste", "jourfixe", "1"]);
+
+    let next = s.ok_on("2026-11-28", &["liste"]);
+    assert!(next.contains("Die Liste jourfixe ist abgelaufen"), "{next}");
+    assert!(next.contains("Noch keine Listen"), "{next}");
+    let file = fs::read_to_string(s.file()).unwrap();
+    assert!(
+        !file.contains("## Listen") && file.contains("Budget"),
+        "{file}"
+    );
+}
+
+#[test]
+fn a_list_says_what_is_wrong() {
+    let s = Sandbox::new("liste-fehler");
+    s.ok(&["+", "Budget"]);
+    assert!(
+        s.fails(&["liste", "jourfixe"])
+            .contains("focus liste jourfixe bis freitag")
+    );
+    assert!(
+        s.fails(&["liste", "jourfixe", "1"])
+            .contains("gibt es nicht")
+    );
+    assert!(s.fails(&["liste", "3"]).contains("ein Wort mit Buchstaben"));
+    s.ok(&["liste", "jourfixe", "bis", "freitag"]);
+    assert!(
+        s.fails(&["liste", "jourfixe", "9"])
+            .contains("offene Aufgabe 9")
+    );
+    assert!(
+        s.fails(&["liste", "jourfixe", "ohne"])
+            .contains("Welche Aufgabe?")
+    );
+
+    let gone = s.ok(&["liste", "jourfixe", "löschen"]);
+    assert!(gone.contains("gelöscht. Die Aufgaben bleiben."), "{gone}");
+    assert!(fs::read_to_string(s.file()).unwrap().contains("Budget"));
+}

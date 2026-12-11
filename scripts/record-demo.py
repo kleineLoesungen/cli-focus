@@ -77,6 +77,12 @@ STEPS = [
     ("2026-11-26", {"de": "warten", "en": "waiting"},
      "Was bei anderen liegt: seit fast zwei Wochen, morgen fällig. Zeit nachzuhaken.",
      "What's with others: for almost two weeks, due tomorrow. Time to follow up."),
+    ("2026-11-26", {"de": "liste jourfixe bis montag", "en": "list standup until monday"},
+     "Montag ist Jour fixe. Eine Liste dafür zeigt alle Aufgaben, die älteste oben.",
+     "Monday is the team meeting. A list for it shows every task, the oldest on top."),
+    ("2026-11-26", {"de": "liste jourfixe 7 6 5", "en": "list standup 7 6 5"},
+     "Drei Nummern, fertig. Am Dienstag geht die Liste von selbst, die Aufgaben bleiben.",
+     "Three numbers, done. On Tuesday the list goes by itself; the tasks stay."),
 ]
 
 CLASSES = {"1": "b", "2": "d", "31": "red", "32": "green", "33": "yellow", "36": "cyan"}

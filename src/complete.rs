@@ -55,6 +55,7 @@ const COMMANDS_EN: &[(&str, &str, &str)] = &[
     ("Change", "drop", "drop a task"),
     ("Change", "restore", "bring back from the archive"),
     ("Change", "review", "go through what got stuck"),
+    ("Change", "list", "gather tasks for a meeting"),
     ("Notes", "note", "note or link for a task or topic"),
     ("Notes", "open", "open a link from the notes"),
     ("File and setup", "file", "open or move the task file"),
@@ -97,6 +98,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("Ändern", "streichen", "Aufgabe streichen"),
     ("Ändern", "zurück", "aus dem Archiv zurückholen"),
     ("Ändern", "aufräumen", "Liegengebliebenes durchgehen"),
+    ("Ändern", "liste", "Aufgaben für einen Termin sammeln"),
     ("Notizen", "notiz", "Notiz oder Link zu Aufgabe oder Thema"),
     ("Notizen", "öffnen", "Link aus den Notizen öffnen"),
     (
@@ -197,6 +199,42 @@ pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
             v.extend(archived(store, &mentioned));
             v
         }
+        "liste" | "listen" if prev.len() == 1 => store
+            .lists
+            .iter()
+            .map(|l| {
+                described(
+                    "",
+                    &l.name,
+                    &tr!("bis {}", "until {}", crate::list::until_label(l.until)),
+                )
+            })
+            .collect(),
+        "liste" | "listen" => match crate::list::find(store, &prev[1]) {
+            // A new list needs its date first.
+            None => dates(store.today, &prev[2..], cur),
+            Some(i) => {
+                let on = &store.lists[i].nrs;
+                if prev.len() >= 3 && i18n::word(&prev[2]) == "ohne" {
+                    return nrs(&|t| on.contains(&t.nr));
+                }
+                let mut v = Vec::new();
+                if prev.len() == 2 {
+                    v.push(described(
+                        "",
+                        trs!("ohne", "without"),
+                        trs!("Aufgabe herausnehmen", "take a task off"),
+                    ));
+                    v.push(described(
+                        "",
+                        trs!("löschen", "delete"),
+                        trs!("Liste jetzt löschen", "delete the list now"),
+                    ));
+                }
+                v.extend(nrs(&|t| !on.contains(&t.nr)));
+                v
+            }
+        },
         "jetzt" if prev.len() == 1 => nrs(&|t| t.status != Status::Waiting),
         "abgeben" if prev.len() == 1 => nrs(&|t| t.status != Status::Waiting),
         "abgeben" if prev.len() == 2 => persons(store),
