@@ -5,6 +5,14 @@ All notable changes to Focus are listed here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0
 anything may still change.
 
+## [0.3.9] - 2026-12-18
+
+### Fixed
+
+- Tab after `focus list` shows how to make a new list, also in the browser,
+  instead of nothing or the only existing name. After a new name it offers
+  `until` and dates, without repeats.
+
 ## [0.3.8] - 2026-12-11
 
 ### Added
@@ -151,6 +159,7 @@ First release under the name `focus`.
   without a topic, `focus web`, search, archive with restore, repeats.
 - Releases for macOS and Linux with Homebrew formula and install script.
 
+[0.3.9]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/kleineLoesungen/cli-focus/compare/v0.3.5...v0.3.6

@@ -128,6 +128,12 @@ const COMMANDS: &[(&str, &str, &str)] = &[
 
 /// Instead of our own suggestions: the shell should offer folders and files.
 const FILES: &str = "__dateien__";
+/// Only shown, never inserted: for places where the next word is free text.
+const HINT: &str = "__hinweis__";
+
+fn hint(text: &str) -> Item {
+    item("", HINT, text)
+}
 
 /// Suggestions for the last word in `words` (it may be empty).
 pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
@@ -199,20 +205,33 @@ pub fn candidates(store: &Store, words: &[String]) -> Vec<Item> {
             v.extend(archived(store, &mentioned));
             v
         }
-        "liste" | "listen" if prev.len() == 1 => store
-            .lists
-            .iter()
-            .map(|l| {
+        "liste" | "listen" if prev.len() == 1 => {
+            // A new name can't be completed, so say how to make a list.
+            let mut v = vec![hint(trs!(
+                "neue Liste: focus liste <Name> bis <Termin>",
+                "new list: focus list <name> until <date>"
+            ))];
+            v.extend(store.lists.iter().map(|l| {
                 described(
                     "",
                     &l.name,
                     &tr!("bis {}", "until {}", crate::list::until_label(l.until)),
                 )
-            })
-            .collect(),
+            }));
+            v
+        }
         "liste" | "listen" => match crate::list::find(store, &prev[1]) {
             // A new list needs its date first.
-            None => dates(store.today, &prev[2..], cur),
+            None if prev.len() == 2 => {
+                let mut v = vec![described(
+                    "",
+                    trs!("bis", "until"),
+                    trs!("bis wann die Liste gilt", "how long the list lasts"),
+                )];
+                v.extend(list_dates(store.today, &prev[2..], cur));
+                v
+            }
+            None => list_dates(store.today, &prev[2..], cur),
             Some(i) => {
                 let on = &store.lists[i].nrs;
                 if prev.len() >= 3 && i18n::word(&prev[2]) == "ohne" {
@@ -565,6 +584,15 @@ fn dates(today: jiff::civil::Date, before: &[String], cur: &str) -> Vec<Item> {
         .collect()
 }
 
+/// Like `dates`, without repeats: a list lasts until one day.
+fn list_dates(today: jiff::civil::Date, before: &[String], cur: &str) -> Vec<Item> {
+    let repeats = trs!("Wiederholungen", "Repeats");
+    dates(today, before, cur)
+        .into_iter()
+        .filter(|i| i.group != repeats)
+        .collect()
+}
+
 /// The first step: fixed days, weekdays, then the beginnings of longer dates.
 fn first_dates(today: jiff::civil::Date, en: bool) -> Vec<Item> {
     let dates = trs!("Termine", "Dates");
@@ -805,6 +833,7 @@ fn safe(value: &str) -> String {
 pub fn zsh_script(exe: &Path) -> String {
     let exe = format!("'{}'", exe.display().to_string().replace('\'', r"'\''"));
     let files = FILES;
+    let hint = HINT;
     format!(
         r#"# Tab-Vervollständigung für focus. Erzeugt von „focus _zsh“.
 # Jede Gruppe bekommt eine eigene Überschrift; die Reihenfolge kommt von focus.
@@ -816,6 +845,10 @@ _focus() {{
     if [[ $v == {files} ]]; then
       _files
       return
+    fi
+    if [[ $v == {hint} ]]; then
+      _message -r "$d"
+      continue
     fi
     if (( started )) && [[ $g != $grp ]]; then
       (( n++ ))
@@ -890,6 +923,18 @@ mod tests {
             vec!["#arbeit", "#eigenes-projekt", "#haus", "#ohne"]
         );
         assert!(values(&[""]).contains(&"warten".to_string()));
+    }
+
+    #[test]
+    fn a_new_list_shows_how_and_then_offers_until() {
+        // No list yet: only the hint, which the shell shows but never inserts.
+        assert_eq!(values(&["liste", ""]), vec![HINT]);
+        let after_name = values(&["liste", "jourfixe", ""]);
+        assert_eq!(after_name[0], "bis");
+        assert!(after_name.contains(&"morgen".to_string()), "{after_name:?}");
+        assert!(values(&["liste", "jourfixe", "bis", ""]).contains(&"morgen".to_string()));
+        // A list lasts until one day; repeats don't fit.
+        assert!(!after_name.contains(&"jeden".to_string()), "{after_name:?}");
     }
 
     #[test]
