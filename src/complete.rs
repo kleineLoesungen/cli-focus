@@ -926,6 +926,17 @@ mod tests {
     }
 
     #[test]
+    fn the_shell_shows_a_hint_but_never_inserts_it() {
+        let script = zsh_script(Path::new("/bin/focus"));
+        assert!(
+            script.contains(&format!(
+                "[[ $v == {HINT} ]]; then\n      _message -r \"$d\"\n      continue"
+            )),
+            "{script}"
+        );
+    }
+
+    #[test]
     fn a_new_list_shows_how_and_then_offers_until() {
         // No list yet: only the hint, which the shell shows but never inserts.
         assert_eq!(values(&["liste", ""]), vec![HINT]);
