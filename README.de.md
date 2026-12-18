@@ -577,6 +577,10 @@ Bei anderen
 6   Fotos schicken  · bei @anna
 ```
 
+Wo das nächste Wort frei ist, etwa der Name einer neuen Liste nach
+`focus liste`, zeigt Tab stattdessen einen Hinweis:
+`neue Liste: focus liste <Name> bis <Termin>`.
+
 Beim Aufschreiben und Ändern zeigt Tab die Termine mit dem Tag daneben und
 führt Schritt für Schritt durch längere Angaben:
 

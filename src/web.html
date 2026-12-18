@@ -174,15 +174,22 @@ async function ergaenzen() {
   // has been typed is otherwise done by the shell.
   const start = line.lastIndexOf(' ') + 1;
   const word = line.slice(start).toLowerCase();
-  const items = text.split('\n').filter(Boolean).map((l) => l.split('\t'))
-    .filter(([, v]) => v && v !== '__dateien__' && v.toLowerCase().startsWith(word));
-  if (!items.length) return;
+  const rows = text.split('\n').filter(Boolean).map((l) => l.split('\t'));
+  // Hints are only shown: the next word is free text (a new name, say).
+  const hints = rows.filter(([, v]) => v === '__hinweis__');
+  const items = rows
+    .filter(([, v]) => v && v !== '__dateien__' && v !== '__hinweis__' && v.toLowerCase().startsWith(word));
+  if (!items.length && !(hints.length && !word)) return;
   const vals = [...new Set(items.map(([, v]) => v))];
-  let fill = vals[0];
-  for (const v of vals) { while (!v.startsWith(fill)) fill = fill.slice(0, -1); }
-  if (vals.length === 1) fill += ' ';
-  if (fill.length >= line.length - start) eingabe.value = line.slice(0, start) + fill;
-  if (vals.length > 1) {
+  // With a hint and nothing typed yet, show the choice instead of picking the only one.
+  if (vals.length && !(hints.length && !word)) {
+    let fill = vals[0];
+    for (const v of vals) { while (!v.startsWith(fill)) fill = fill.slice(0, -1); }
+    if (vals.length === 1) fill += ' ';
+    if (fill.length >= line.length - start) eingabe.value = line.slice(0, start) + fill;
+  }
+  if (vals.length > 1 || (hints.length && !word)) {
+    if (!word) items.unshift(...hints);
     let out = '', grp = null;
     for (const [g, v, d] of items) {
       if (g !== grp) { out += (grp === null ? '' : '\n') + (g ? ' <span class="b">' + escape(g) + '</span>\n' : ''); grp = g; }

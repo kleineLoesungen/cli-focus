@@ -576,6 +576,9 @@ With others
 6   send photos  · with @anna
 ```
 
+Where the next word is up to you, such as the name of a new list after
+`focus list`, Tab shows a hint instead: `new list: focus list <name> until <date>`.
+
 When you write down or edit a task, Tab shows dates with the day next to them
 and walks you through longer ones step by step:
 

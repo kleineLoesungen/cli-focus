@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: focus web
-  version: 0.3.8
+  version: 0.3.9
   summary: Local HTTP interface behind `focus web`.
   description: |
     `focus web` starts a small server on `127.0.0.1` (port 4711, or the one
@@ -79,7 +79,9 @@ paths:
       description: |
         Suggestions for the Tab key, the same ones the shell completion gets:
         one suggestion per line as group, value and shown text, separated by
-        tabs.
+        tabs. Two values are not inserted: `__dateien__` means the client
+        should offer files and folders, `__hinweis__` means the next word is
+        free text and the shown text is only a hint.
       parameters:
         - $ref: "#/components/parameters/XFocus"
       requestBody:
@@ -91,7 +93,13 @@ paths:
             text/plain:
               schema:
                 type: string
-              example: "For today\ttoday\ttoday           put a task on today"
+              examples:
+                command:
+                  summary: A command
+                  value: "For today\ttoday\ttoday           put a task on today"
+                hint:
+                  summary: A hint for free text, after `list`
+                  value: "\t__hinweis__\tnew list: focus list <name> until <date>"
         "403":
           $ref: "#/components/responses/Forbidden"
 components:
